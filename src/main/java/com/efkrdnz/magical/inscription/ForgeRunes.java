@@ -159,8 +159,8 @@ public final class ForgeRunes {
     }
 
     /**
-     * The weapon a design's runes make, as the forge would have made it: its hilt's grade, its first element
-     * and temper, and every form, modifier and operator on the plate. Empty when the plate has no hilt, no
+     * The weapon a design's runes make, as the forge would have made it: its hilt's grade, the blade's element
+     * and the first temper, and every form, modifier, operator and form's own element on the plate. Empty when the plate has no hilt, no
      * element or no form, which is no forged weapon.
      */
     public static Optional<ForgedWeapon> forgedFrom(Design design) {
@@ -197,27 +197,31 @@ public final class ForgeRunes {
     }
 
     /**
-     * The weapon rewritten to what this plate holds: its element and temper are the first of each on the
-     * plate, its program every form, modifier and operator on it, in the order the line reads them with every
-     * contact shut and then, for what that line does not reach, the order they are cut in.
+     * The weapon rewritten to what this plate holds: its element is the blade's as the line reads it with every
+     * contact shut (else the first on the plate), its temper the first on the plate, and its program every form,
+     * modifier, operator and form's own element on it, in the order that line reads them and then, for what it
+     * does not reach, the order they are cut in.
      */
     public static ForgedWeapon rewritten(ForgedWeapon weapon, Design design) {
         Circuit circuit = Circuit.compile(design);
         RuneProgram.Reading reading = RuneProgram.read(circuit, CircuitState.fresh(circuit), ~0);
         List<String> program = new ArrayList<>(reading.program());
         Map<String, Integer> left = new HashMap<>();
-        String element = null;
+        String element = reading.element().orElse(null);
         String temper = null;
         for (int cell : design.cellsOf(MarkKind.RUNE)) {
             String id = RuneIndex.id(design.at(cell).value());
             RuneIndex.Kind kind = RuneIndex.kind(id);
-            if (kind == RuneIndex.Kind.ELEMENT && element == null) {
-                element = id;
-            } else if (kind == RuneIndex.Kind.TEMPER && temper == null) {
+            if (kind == RuneIndex.Kind.TEMPER && temper == null) {
                 temper = id;
-            } else if (kind == RuneIndex.Kind.FORM || kind == RuneIndex.Kind.MODIFIER || kind == RuneIndex.Kind.OPERATOR) {
+            } else if (kind == RuneIndex.Kind.ELEMENT || kind == RuneIndex.Kind.FORM || kind == RuneIndex.Kind.MODIFIER
+                    || kind == RuneIndex.Kind.OPERATOR) {
+                element = element == null && kind == RuneIndex.Kind.ELEMENT ? id : element;
                 left.merge(id, 1, Integer::sum);
             }
+        }
+        if (element != null) {
+            left.merge(element, -1, Integer::sum); // the blade's own, which is not in the run
         }
         program.addAll(reading.unbound());
         for (String id : program) {

@@ -205,6 +205,24 @@ class ForgeKeptGlyphsTest {
                 plain.preloadOrder().stream().map(ForgeKeptGlyphs.Kept::id).toList());
     }
 
+    @Test
+    void aFormsOwnCoreIsKeptAndReadBackAsThatFormsOwn() {
+        for (Optional<String> temper : List.of(Optional.of("keen"), Optional.<String>empty())) {
+            // The run starts with the slash's own core: with no temper between, the grade keeps it off the blade's.
+            ForgeKeptChain split = new ForgeKeptChain("mythic", List.of("fire"), temper, List.of("slash", "spin"),
+                    List.of(), List.of("frost", "slash", "fire", "dark", "spin"), 40);
+            List<ForgeKeptGlyphs.Entry> entries = new java.util.ArrayList<>();
+            for (ForgeKeptGlyphs.Kept kept : split.preloadOrder()) {
+                entries.add(new ForgeKeptGlyphs.Entry.FromWeapon(kept));
+            }
+            ForgeKeptGlyphs.Resolution resolution = ForgeKeptGlyphs.resolve(entries, Optional.of(split));
+            assertTrue(resolution.ok(), "every core is backed, the forms' own included");
+            ForgeRecipe recipe = recipeOf(resolution);
+            assertEquals("fire", recipe.element(), temper.toString());
+            assertEquals(List.of("frost", "black_flame"), recipe.elementsByForm(), temper.toString());
+        }
+    }
+
     // --- helpers ---------------------------------------------------------------------------------
 
     private static ForgeKeptGlyphs.Resolution resolve(ForgeKeptGlyphs.Entry... entries) {

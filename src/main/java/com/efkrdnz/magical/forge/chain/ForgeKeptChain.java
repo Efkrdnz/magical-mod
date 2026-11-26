@@ -44,7 +44,12 @@ public record ForgeKeptChain(
     public List<String> idsOf(GlyphCategory category) {
         return switch (category) {
             case GRADE -> List.of(grade);
-            case ELEMENT -> elements;
+            case ELEMENT -> {
+                // The blade's own cores, then every core a form burns with of its own.
+                List<String> all = new ArrayList<>(elements);
+                all.addAll(runOfCategory(GlyphCategory.ELEMENT));
+                yield all;
+            }
             case TEMPER -> temper.map(List::of).orElseGet(List::of);
             case FORM -> forms;
             case MODIFIER -> modifiers;
@@ -63,12 +68,21 @@ public record ForgeKeptChain(
      */
     public List<ForgeKeptGlyphs.Kept> preloadOrder() {
         List<ForgeKeptGlyphs.Kept> out = new ArrayList<>();
-        out.add(new ForgeKeptGlyphs.Kept(grade, GlyphCategory.GRADE));
+        List<String> run = runOrder();
+        // Cores side by side fuse, so the blade's own may not touch a form's own at the head of the run: with
+        // no temper to sit between them, the grade does.
+        boolean touches = temper.isEmpty() && !run.isEmpty() && categoryOf(run.get(0)) == GlyphCategory.ELEMENT;
+        if (!touches) {
+            out.add(new ForgeKeptGlyphs.Kept(grade, GlyphCategory.GRADE));
+        }
         for (String element : elements) {
             out.add(new ForgeKeptGlyphs.Kept(element, GlyphCategory.ELEMENT));
         }
+        if (touches) {
+            out.add(new ForgeKeptGlyphs.Kept(grade, GlyphCategory.GRADE));
+        }
         temper.ifPresent(id -> out.add(new ForgeKeptGlyphs.Kept(id, GlyphCategory.TEMPER)));
-        for (String id : runOrder()) {
+        for (String id : run) {
             out.add(new ForgeKeptGlyphs.Kept(id, categoryOf(id)));
         }
         return List.copyOf(out);

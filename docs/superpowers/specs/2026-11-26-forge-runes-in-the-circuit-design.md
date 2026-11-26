@@ -217,6 +217,7 @@ What changed from the design above while it was built:
   the table added": circuitry cut round the runes comes off first, and the grindstone blanks it entirely.
 - **Elements and tempers are weapon-wide.** Gating one turns it on or off for the whole weapon (no element
   reached means a plain swing). Per-form elements need the strike to carry an element per step, and wait.
+  (Elements are per-form now: see "As built (per-form elements)".)
 - **No new payloads.** The network version went to 40 for the new mark kind.
 
 ## As built (phase 2)
@@ -246,3 +247,23 @@ What changed from the design above while it was built:
   is forged from the plate; cut into a forged weapon, they are fitted to it.
 - **A fix found on the way**: the review's liveness reading did not know runes, so a caster behind a rune
   line was said to get no charge. It does now.
+
+## As built (per-form elements)
+
+Phase 1 left elements weapon-wide; this lifts that.
+
+- **At the Runeforge.** Cores drawn side by side fuse (Mythic and up), as before. The first core drawn is the
+  blade's: every form burns with it unless it has its own. Every later core is a form's own, and it is read
+  exactly as a modifier is: it goes to the next form drawn after it, or, drawn after the last form, to the
+  first. So `high fire slash frost spin` is a fire slash and a frost spin. A forked press is one press and
+  burns with one core; a second core landing on one press is refused (`ELEMENT_FORM_TAKEN`), because it
+  would be paid for and never burn.
+- **Slots and price.** A grade holds 1, 1, 2, 3, 4 or 5 cores from Crude to Divine (a fused pair spends two),
+  and a form's own core costs 4 mana points and 5 stability. Every core, the forms' own included, must pass
+  the fusion gate.
+- **On the plate.** The binding rule now covers elements as it covers modifiers: an element after a form is
+  that form's, an element with no form behind it is the blade's. The forge lays a form's core after its
+  form, so gating that core (a contact before it) switches the form between its own core and the blade's,
+  or, when the blade's own core is cut off the line too, makes the first form's own core the blade's.
+- **The strike** burns with its press's own core; a payload with its own, else the blade's.
+- **Old weapons** keep their one element: they have no form cores to read.

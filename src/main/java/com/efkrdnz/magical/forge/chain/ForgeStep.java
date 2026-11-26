@@ -7,16 +7,27 @@ import com.efkrdnz.magical.forge.ModifierStack;
 
 /**
  * One press of the left mouse button: the form (or forked group of forms) that fires, the modifiers
- * that shape it, and an optional payload nested inside it.
+ * that shape it, the element it burns with, and an optional payload nested inside it.
  *
  * @param forms   form glyph ids; one normally, two to four under a fork
  * @param mods    the modifiers attached to this step, and to this step only
  * @param payload a nested step that fires on impact, on a timer, or when this one expires
+ * @param element this step's own element (a core path, fused or not), or empty for the weapon's
  */
-public record ForgeStep(List<String> forms, ModifierStack mods, Optional<Payload> payload) {
+public record ForgeStep(List<String> forms, ModifierStack mods, Optional<Payload> payload, Optional<String> element) {
 
     public ForgeStep {
         forms = List.copyOf(forms);
+    }
+
+    /** A step that burns with the weapon's element. */
+    public ForgeStep(List<String> forms, ModifierStack mods, Optional<Payload> payload) {
+        this(forms, mods, payload, Optional.empty());
+    }
+
+    /** This step's element, or {@code weapon}'s when it has none of its own. */
+    public String elementOr(String weapon) {
+        return element.orElse(weapon);
     }
 
     /** A plain step: one form, no payload. */
@@ -40,6 +51,6 @@ public record ForgeStep(List<String> forms, ModifierStack mods, Optional<Payload
 
     /** This step carrying {@code nested}, replacing any payload it already had. */
     public ForgeStep withPayload(Payload nested) {
-        return new ForgeStep(forms, mods, Optional.of(nested));
+        return new ForgeStep(forms, mods, Optional.of(nested), element);
     }
 }

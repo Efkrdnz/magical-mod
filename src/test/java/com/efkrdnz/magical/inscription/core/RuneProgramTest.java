@@ -26,6 +26,7 @@ class RuneProgramTest {
     private static final List<String> MODIFIERS = List.of("pierce", "reach", "haste", "echo", "seeking", "leech",
             "binding", "brand", "shatter", "guard", "chorus", "tithe", "carry");
     private static final List<String> OPERATORS = List.of("fork", "trigger", "fuse", "wake");
+    private static final List<String> ELEMENTS = List.of("frost", "venom", "black_flame", "plasma");
 
     // ------------------------------------------------------------------ the index
 
@@ -64,6 +65,10 @@ class RuneProgramTest {
                 List.of("slash", "trigger", "thrust", "spin"),
                 List.of("fuse", "fuse", "wave", "slam", "wake"),
                 List.of("reach", "fork"),
+                List.of("slash", "frost", "spin"),
+                List.of("slash", "spin", "frost"),
+                List.of("frost", "fork", "slash", "spin", "venom", "thrust"),
+                List.of("trigger", "wave", "black_flame", "slam"),
                 List.of()));
         Random random = new Random(1906);
         for (int i = 0; i < 400; i++) {
@@ -81,6 +86,46 @@ class RuneProgramTest {
                 assertEquals(ForgeChainCompiler.compile(program), ForgeChainCompiler.compile(reading.program()), what);
             }
         }
+    }
+
+    @Test
+    void aFormsOwnCoreIsLaidAfterItAndBurnsOnlyThere() {
+        Design laid = RuneLayout.lay(PlateKind.BLADE, "high", Optional.of("fire"), Optional.empty(),
+                List.of("slash", "frost", "spin"));
+        RuneProgram.Reading reading = RuneProgram.at(Circuit.compile(laid));
+        assertEquals(Optional.of("fire"), reading.element(), "the core before every form is the blade's");
+        assertEquals(List.of("slash", "frost", "spin"), reading.program());
+        assertEquals(List.of("fire", "frost"), ForgeChainCompiler.compile(reading.program()).formElements("fire"));
+    }
+
+    @Test
+    void aContactOnAFormsCoreGatesThatCoreAlone() {
+        Design design = line(PlateKind.BLADE, rune("high"), rune("fire"), rune("slash"), rune("spin"),
+                Mark.contact(Trigger.SNEAK, false, Facing.EAST), rune("frost"), end());
+        Circuit circuit = Circuit.compile(design);
+        RuneProgram.Reading standing = RuneProgram.read(circuit, CircuitState.fresh(circuit), 0);
+        RuneProgram.Reading sneaking = RuneProgram.read(circuit, CircuitState.fresh(circuit), Trigger.SNEAK.bit());
+        assertEquals(List.of("fire", "fire"), ForgeChainCompiler.compile(standing.program()).formElements("fire"));
+        assertEquals(List.of("fire", "frost"), ForgeChainCompiler.compile(sneaking.program()).formElements("fire"),
+                "the spin burns with frost only while its wielder sneaks");
+    }
+
+    @Test
+    void aSecondCoreOnOneFormDoesNothing() {
+        Design design = line(PlateKind.BLADE, rune("high"), rune("fire"), rune("slash"), rune("frost"), rune("venom"),
+                end());
+        RuneProgram.Reading reading = RuneProgram.at(Circuit.compile(design));
+        assertEquals(List.of("frost", "slash"), reading.program());
+        assertEquals(List.of("venom"), reading.unbound());
+        List<String> keys = Review.of(Circuit.compile(design), MaterialRow.NETHERITE, Review.Book.OPEN).stream()
+                .map(p -> p.phrase().key()).toList();
+        assertTrue(keys.contains("inscription.magical.review.rune_second_core"), keys.toString());
+    }
+
+    @Test
+    void withNoBladeCoreOnTheLineTheFirstFormsCoreIsTheBlades() {
+        Design design = line(PlateKind.BLADE, rune("high"), rune("slash"), rune("frost"), end());
+        assertEquals(Optional.of("frost"), RuneProgram.at(Circuit.compile(design)).element());
     }
 
     @Test
@@ -350,8 +395,8 @@ class RuneProgramTest {
         int length = 1 + random.nextInt(13);
         List<String> program = new ArrayList<>();
         for (int i = 0; i < length; i++) {
-            int roll = random.nextInt(10);
-            List<String> from = roll < 4 ? FORMS : roll < 8 ? MODIFIERS : OPERATORS;
+            int roll = random.nextInt(12);
+            List<String> from = roll < 4 ? FORMS : roll < 8 ? MODIFIERS : roll < 10 ? OPERATORS : ELEMENTS;
             program.add(from.get(random.nextInt(from.size())));
         }
         return program;

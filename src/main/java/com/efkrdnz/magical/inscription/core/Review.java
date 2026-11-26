@@ -186,7 +186,9 @@ public final class Review {
             return;
         }
         for (String id : RuneProgram.unboundAnyway(circuit)) {
-            problems.add(warn(-1, "rune_unbound", runeName(id)));
+            // An element is never without a form (it is then the blade's): one in the unbound is a second core.
+            problems.add(warn(-1, RuneIndex.kind(id) == RuneIndex.Kind.ELEMENT ? "rune_second_core" : "rune_unbound",
+                    runeName(id)));
         }
     }
 

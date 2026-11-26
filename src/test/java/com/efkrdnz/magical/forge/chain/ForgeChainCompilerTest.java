@@ -266,4 +266,54 @@ class ForgeChainCompilerTest {
                     id + " is a modifier glyph but compiles to no modifier kind");
         }
     }
+
+    // --- a core of a form's own ----------------------------------------------------------------
+
+    @Test
+    void aCoreInTheRunIsTheNextStepsOwn() {
+        ForgeProgram program = ForgeChainCompiler.compile(List.of("slash", "frost", "pierce", "spin"));
+
+        assertEquals(java.util.Optional.empty(), program.stepAt(0).element());
+        assertEquals(java.util.Optional.of("frost"), program.stepAt(1).element());
+        assertTrue(program.stepAt(1).mods().has(ForgeModifierKind.PIERCE));
+        assertEquals(List.of("fire", "frost"), program.formElements("fire"));
+    }
+
+    @Test
+    void aFusedCoreIsACoreToo() {
+        assertTrue(ForgeChainCompiler.isElement("black_flame"));
+        assertTrue(ForgeChainCompiler.isElement("frost"));
+        assertFalse(ForgeChainCompiler.isElement("slash"));
+        assertEquals(java.util.Optional.of("black_flame"),
+                ForgeChainCompiler.compile(List.of("black_flame", "slash")).stepAt(0).element());
+    }
+
+    @Test
+    void aCoreLeftAtTheEndGoesToTheFirstStepWhenItHasNone() {
+        assertEquals(java.util.Optional.of("frost"),
+                ForgeChainCompiler.compile(List.of("slash", "spin", "frost")).stepAt(0).element());
+        ForgeProgram taken = ForgeChainCompiler.compile(List.of("venom", "slash", "spin", "frost"));
+        assertEquals(java.util.Optional.of("venom"), taken.stepAt(0).element(), "the first held wins");
+        assertEquals(java.util.Optional.empty(), taken.stepAt(1).element());
+    }
+
+    @Test
+    void aPayloadBurnsWithItsOwnCore() {
+        ForgeProgram program = ForgeChainCompiler.compile(List.of("trigger", "wave", "frost", "slam"));
+
+        assertEquals(1, program.length());
+        assertEquals(java.util.Optional.empty(), program.stepAt(0).element());
+        assertEquals(java.util.Optional.of("frost"), program.stepAt(0).payload().get().step().element());
+        assertEquals(List.of("fire", "frost"), program.formElements("fire"));
+    }
+
+    @Test
+    void theClashIsTheSecondCoreOnOneStep() {
+        assertEquals(-1, ForgeChainCompiler.elementClash(List.of("slash", "frost", "spin", "venom")));
+        assertEquals(3, ForgeChainCompiler.elementClash(List.of("frost", "slash", "spin", "venom")));
+        assertEquals(2, ForgeChainCompiler.elementClash(List.of("frost", "pierce", "venom", "slash")));
+        assertEquals(3, ForgeChainCompiler.elementClash(List.of("fork", "slash", "frost", "venom", "spin")));
+        assertEquals(-1, ForgeChainCompiler.elementClash(List.of("fork", "slash", "spin", "frost")),
+                "a core left at the end goes to a first step that has none");
+    }
 }

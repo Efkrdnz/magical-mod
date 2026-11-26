@@ -40,13 +40,25 @@ public enum ForgeGrade {
     }
 
     /**
-     * How many element runes a chain of this grade may hold.
-     *
-     * <p>Two means the smith may fuse a pair. It sits at MYTHIC and above on top of the class and
-     * skill gates, which finally gives MYTHIC a reason to exist rather than being a cheaper DIVINE.
+     * How many element runes a chain of this grade may hold: the blade's own core and then one more for
+     * each form that is to burn with its own. A fused pair spends two.
      */
     public int elementSlots() {
-        return ordinal() >= MYTHIC.ordinal() ? 2 : 1;
+        return switch (this) {
+            case CRUDE, FINE -> 1;
+            case HIGH -> 2;
+            case MASTER -> 3;
+            case MYTHIC -> 4;
+            case DIVINE -> 5;
+        };
+    }
+
+    /**
+     * Whether a chain of this grade may fuse two cores into one. It sits at MYTHIC and above on top of the
+     * class and skill gates, which finally gives MYTHIC a reason to exist rather than being a cheaper DIVINE.
+     */
+    public boolean fuses() {
+        return ordinal() >= MYTHIC.ordinal();
     }
 
     /**

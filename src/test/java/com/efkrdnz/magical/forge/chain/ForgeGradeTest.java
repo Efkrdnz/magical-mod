@@ -64,7 +64,8 @@ class ForgeGradeTest {
         assertEquals(70, divine.manaPercent(),
                 "Divine spends less than Mythic so per-rune mana still bites at the top grade");
         assertEquals(4, divine.operatorSlots());
-        assertEquals(2, divine.elementSlots());
+        assertEquals(5, divine.elementSlots(), "the blade's core and one for four forms of their own");
+        assertTrue(divine.fuses());
         assertEquals(55, divine.classXp());
         assertEquals(11.0f, divine.baseDamage());
         assertEquals(0.80f, divine.sigilAcceptScore());

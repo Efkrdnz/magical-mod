@@ -322,6 +322,13 @@ public final class ForgeComboService {
         }
         int index = Math.min(state.index(), program.length() - 1);
         ForgeStep step = program.stepAt(index);
+        // The press burns with its step's own core where it has one, and with the blade's otherwise.
+        if (step.element().isPresent()) {
+            Optional<ElementDefinition> own = ForgeElements.get(ForgeIds.id(step.element().get()));
+            if (own.isPresent()) {
+                element = own;
+            }
+        }
         List<FormDefinition> forms = new ArrayList<>(step.width());
         for (String formId : step.forms()) {
             ForgeForms.get(ForgeIds.id(formId)).ifPresent(forms::add);

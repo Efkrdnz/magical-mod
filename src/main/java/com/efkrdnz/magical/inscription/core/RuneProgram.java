@@ -11,8 +11,9 @@ import java.util.Optional;
  * <p>One rule: <b>a rune is active while charge from the hilt reaches it, and it belongs to the nearest form
  * behind it.</b> Following the line out from the hilt (the grade rune), a modifier after a form is that
  * form's, a form after a form is the next step of the combo, an operator between two forms works on them as
- * the forge reads it, and an element or a temper is the weapon's wherever it stands. What the charge does
- * not reach does nothing.
+ * the forge reads it, an element after a form is the core that form burns with (the first, if two reach it),
+ * an element with no form behind it is the blade's, which every form without one of its own burns with, and
+ * a temper is the weapon's wherever it stands. What the charge does not reach does nothing.
  *
  * <p>The walk is taken at the moment of a swing and asks the circuit only what its parts let through: a rune
  * always passes charge, a contact while it is closed (by the triggers now, and its normally-closed flag), a
@@ -58,10 +59,12 @@ public final class RuneProgram {
      * What a plate's runes say now.
      *
      * @param grade    the hilt's grade, or null when the plate has no hilt
-     * @param elements the elements the charge reaches, in the order it reaches them
+     * @param elements the elements the charge reaches with no form behind them (the blade's), in the order it
+     *                 reaches them; a form's own element is in {@code program}, before the form
      * @param tempers  the tempers the charge reaches, in that order
      * @param program  forms, modifiers and operators in the forge's draw order
-     * @param unbound  modifiers the charge reaches with no form behind them, which do nothing
+     * @param unbound  modifiers the charge reaches with no form behind them, and second elements on a form that
+     *                 has one, which do nothing
      * @param outputs  the event runes the charge reaches, each bound to the form behind it
      */
     public record Reading(String grade, List<String> elements, List<String> tempers, List<String> program,
@@ -74,8 +77,20 @@ public final class RuneProgram {
             outputs = List.copyOf(outputs);
         }
 
+        /**
+         * The blade's element: the first the charge reaches with no form behind it, or, where none does, the
+         * first a form burns with of its own. Empty when the charge reaches no element at all.
+         */
         public Optional<String> element() {
-            return elements.isEmpty() ? Optional.empty() : Optional.of(elements.get(0));
+            if (!elements.isEmpty()) {
+                return Optional.of(elements.get(0));
+            }
+            for (String id : program) {
+                if (RuneIndex.kind(id) == RuneIndex.Kind.ELEMENT) {
+                    return Optional.of(id);
+                }
+            }
+            return Optional.empty();
         }
 
         public Optional<String> temper() {
@@ -103,6 +118,7 @@ public final class RuneProgram {
         private final List<String> ops;
         private final String form;
         private final List<String> mods = new ArrayList<>();
+        private String element;
 
         private Step(List<String> ops, String form) {
             this.ops = List.copyOf(ops);
@@ -177,7 +193,15 @@ public final class RuneProgram {
                         ops.add(id);
                         context = new Context(context.owner(), ops);
                     }
-                    case ELEMENT -> elements.add(id);
+                    case ELEMENT -> {
+                        if (context.owner() < 0) {
+                            elements.add(id);
+                        } else if (steps.get(context.owner()).element == null) {
+                            steps.get(context.owner()).element = id;
+                        } else {
+                            unbound.add(id); // a second core on one form burns with nothing
+                        }
+                    }
                     case TEMPER -> tempers.add(id);
                     default -> {
                     }
@@ -195,6 +219,9 @@ public final class RuneProgram {
         List<String> program = new ArrayList<>();
         for (Step step : steps) {
             program.addAll(step.ops);
+            if (step.element != null) {
+                program.add(step.element);
+            }
             program.addAll(step.mods);
             program.add(step.form);
         }

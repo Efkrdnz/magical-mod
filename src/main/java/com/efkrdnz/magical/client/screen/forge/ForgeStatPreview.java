@@ -104,12 +104,16 @@ public final class ForgeStatPreview implements ForgePreviewText {
     /** One line per Art the chain unlocks: the element tested against each form it carries. */
     private static List<Component> artLines(ForgeRecipe recipe) {
         List<Component> lines = new ArrayList<>();
-        Set<String> seen = new LinkedHashSet<>(recipe.forms());
-        for (String formId : seen) {
-            if (!ForgeSpecials.has(ForgeIds.id(recipe.element()), ForgeIds.id(formId))) {
+        Set<String> seen = new LinkedHashSet<>();
+        List<String> elements = recipe.elementsByForm();
+        for (int i = 0; i < recipe.forms().size(); i++) {
+            String formId = recipe.forms().get(i);
+            // Each form against the element it burns with, its own or the blade's.
+            String element = i < elements.size() ? elements.get(i) : recipe.element();
+            if (!seen.add(element + "/" + formId) || !ForgeSpecials.has(ForgeIds.id(element), ForgeIds.id(formId))) {
                 continue;
             }
-            ForgeArt art = ForgeArt.of(recipe.element(), formId).orElse(null);
+            ForgeArt art = ForgeArt.of(element, formId).orElse(null);
             if (art != null) {
                 lines.add(Component.translatable("screen.magical.forge_stat_art",
                         Component.translatable(art.langKey()), ForgePreviewPanel.glyphName(formId)));

@@ -352,12 +352,19 @@ public final class BlacksmithForgeService {
      * that something is.
      */
     private static Optional<ForgeResultPayload> checkFusionGate(PlayerMagicState state, ForgeRecipe recipe) {
-        Optional<ForgeFusion> fusion = ForgeFusions.byElement(ForgeIds.id(recipe.element()));
-        if (fusion.isEmpty()) {
-            return Optional.empty();
+        // Every core the chain burns with, the blade's and each form's own: a form's fused core is a fusion too.
+        for (String element : recipe.elements()) {
+            Optional<ForgeFusion> fusion = ForgeFusions.byElement(ForgeIds.id(element));
+            if (fusion.isEmpty()) {
+                continue;
+            }
+            Optional<ForgeResultPayload> refused = ForgeGate.checkFusion(fusion.get(), state)
+                    .map(error -> ForgeResultPayload.fail(error, fusion.get().ordinal()));
+            if (refused.isPresent()) {
+                return refused;
+            }
         }
-        return ForgeGate.checkFusion(fusion.get(), state)
-                .map(error -> ForgeResultPayload.fail(error, fusion.get().ordinal()));
+        return Optional.empty();
     }
 
     // --- step 7: material and grade cap ------------------------------------------------------

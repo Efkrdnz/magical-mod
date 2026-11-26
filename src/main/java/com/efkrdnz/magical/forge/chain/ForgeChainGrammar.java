@@ -57,8 +57,11 @@ public final class ForgeChainGrammar {
         if (elements.isEmpty()) {
             return invalid(ForgeError.MISSING_ELEMENT, 0);
         }
-        if (elements.size() > 2) {
-            return invalid(ForgeError.DUPLICATE_ELEMENT, elements.get(2));
+        List<List<Integer>> cores = coresOf(elements);
+        for (List<Integer> core : cores) {
+            if (core.size() > 2) {
+                return invalid(ForgeError.DUPLICATE_ELEMENT, core.get(2));
+            }
         }
         RecognizedGlyph gradeGlyph = glyphs.get(grades.get(0));
         Optional<ForgeGrade> resolved = ForgeGrade.byName(gradeGlyph.id());
@@ -66,6 +69,9 @@ public final class ForgeChainGrammar {
             return invalid(ForgeError.BAD_PAYLOAD, grades.get(0));
         }
         ForgeGrade grade = resolved.get();
+        if (elements.size() > grade.elementSlots()) {
+            return invalid(ForgeError.TOO_MANY_ELEMENTS, grade.elementSlots());
+        }
 
         List<String> forms = idsOf(glyphs, GlyphCategory.FORM);
         if (forms.isEmpty()) {
@@ -90,11 +96,42 @@ public final class ForgeChainGrammar {
         if (modifiers.contains(SEEKING_MODIFIER) && forms.stream().noneMatch(PROJECTILE_FORMS::contains)) {
             return invalid(ForgeError.SEEKING_NEEDS_PROJECTILE, 0);
         }
-        ElementOutcome element = resolveElement(glyphs, elements, grade);
-        if (element.failure() != null) {
-            return element.failure();
+        List<String> resolvedCores = new ArrayList<>(cores.size());
+        for (List<Integer> core : cores) {
+            ElementOutcome element = resolveElement(glyphs, core, grade);
+            if (element.failure() != null) {
+                return element.failure();
+            }
+            resolvedCores.add(element.id());
         }
-        return valid(glyphs, grade, element.id(), forms, modifiers, programOf(glyphs), tempers);
+        List<Integer> places = new ArrayList<>();
+        List<String> program = programOf(glyphs, cores, resolvedCores, places);
+        int clash = ForgeChainCompiler.elementClash(program);
+        if (clash >= 0) {
+            return invalid(ForgeError.ELEMENT_FORM_TAKEN, places.get(clash));
+        }
+        return valid(glyphs, grade, resolvedCores.get(0), forms, modifiers, program, tempers);
+    }
+
+    /**
+     * The element runes in cores: runs of them drawn one straight after another. A core of one stands for
+     * itself and a core of two fuses ({@link #resolveElement}); a third in a row is a duplicate.
+     *
+     * <p>The first core is the blade's own element, which every form burns with unless it has one of its
+     * own. Every later core is a form's: it goes into the run where it was drawn and, like a modifier, is
+     * given to the next form drawn after it (one drawn after the last form goes to the first).
+     */
+    private static List<List<Integer>> coresOf(List<Integer> elements) {
+        List<List<Integer>> cores = new ArrayList<>();
+        for (int index : elements) {
+            List<Integer> last = cores.isEmpty() ? null : cores.get(cores.size() - 1);
+            if (last != null && last.get(last.size() - 1) == index - 1) {
+                last.add(index);
+            } else {
+                cores.add(new ArrayList<>(List.of(index)));
+            }
+        }
+        return cores;
     }
 
     private static ForgeValidation valid(
@@ -129,7 +166,7 @@ public final class ForgeChainGrammar {
         if (elements.size() == 1) {
             return new ElementOutcome(first, null);
         }
-        if (grade.elementSlots() < 2) {
+        if (!grade.fuses()) {
             return new ElementOutcome(null, invalid(ForgeError.FUSION_NEEDS_GRADE, elements.get(1)));
         }
         String second = glyphs.get(elements.get(1)).id();
@@ -253,15 +290,29 @@ public final class ForgeChainGrammar {
      * relative to the form that follows it, so dropping it would leave the chain compiling as
      * though it had never been drawn - charged for at the forge, absent from the weapon.
      *
-     * <p>Grade, element and temper are lifted out before this and are properties of the blade
-     * rather than steps of the program.
+     * <p>Grade, temper and the blade's own element are lifted out before this and are properties of
+     * the blade rather than steps of the program. A form's own element stays in, where it was drawn.
      */
-    private static List<String> programOf(List<RecognizedGlyph> glyphs) {
+    private static List<String> programOf(List<RecognizedGlyph> glyphs, List<List<Integer>> cores,
+            List<String> resolvedCores, List<Integer> places) {
         List<String> out = new ArrayList<>();
-        for (RecognizedGlyph glyph : glyphs) {
+        for (int i = 0; i < glyphs.size(); i++) {
+            RecognizedGlyph glyph = glyphs.get(i);
             switch (glyph.category()) {
-                case FORM, MODIFIER, OPERATOR -> out.add(glyph.id());
-                case GRADE, ELEMENT, TEMPER -> {
+                case FORM, MODIFIER, OPERATOR -> {
+                    out.add(glyph.id());
+                    places.add(i);
+                }
+                case ELEMENT -> {
+                    // A form's own core goes in where it was drawn, once, as what it resolved to.
+                    for (int core = 1; core < cores.size(); core++) {
+                        if (cores.get(core).get(0) == i) {
+                            out.add(resolvedCores.get(core));
+                            places.add(i);
+                        }
+                    }
+                }
+                case GRADE, TEMPER -> {
                     // properties of the weapon, not steps of the program
                 }
             }

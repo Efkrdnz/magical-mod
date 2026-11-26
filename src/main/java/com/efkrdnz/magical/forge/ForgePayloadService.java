@@ -44,13 +44,17 @@ public final class ForgePayloadService {
         if (form.isEmpty()) {
             return;
         }
+        // A payload burns with its own core where it has one, and with the blade's where it has none - not
+        // with its carrier's, which may be a core of the carrier's own.
+        ElementDefinition element = ForgeElements.get(ForgeIds.id(step.elementOr(carrier.weapon().element().getPath())))
+                .orElse(carrier.element());
         // The carrier's own archetype rather than a hardcoded sword: a payload thrown off a
         // greatsword should keep the greatsword's reach and recovery, not a sword's.
         StrikeSpec spec = ForgeStrikeMath.resolve(form.get().stats(), temperOf(carrier.weapon()),
                 carrier.archetype(), step.mods().without(ForgeModifierKind.ECHO), carrier.weapon().grade(),
                 carrier.weapon().quality(), carrier.weaponAttack(), false, 0f, false, carrier.comboIndex(),
-                carrier.element().kind()).withDamageScale(PAYLOAD_SCALE);
-        ForgeStrikeEntity.spawn(level, owner, spec, carrier.weapon(), carrier.element(), form.get(),
+                element.kind()).withDamageScale(PAYLOAD_SCALE);
+        ForgeStrikeEntity.spawn(level, owner, spec, carrier.weapon(), element, form.get(),
                 position, direction, false, StrikeLoadout.NO_PRIMARY_TARGET, carrier.archetype());
     }
 

@@ -6,12 +6,13 @@ import java.util.Optional;
 /**
  * A validated rune chain, ready to be applied to a weapon.
  *
- * @param element           element glyph id
+ * @param element           the blade's own element: a core path, fused or not
  * @param grade             grade sigil
  * @param temper            optional temper glyph id
  * @param forms             form glyph ids in draw order
  * @param modifiers         distinct modifier glyph ids in draw order
- * @param program           forms and modifiers together, in the order they were drawn
+ * @param program           forms, modifiers, operators and each form's own element, in the order they
+ *                          were drawn
  * @param meanGlyphQuality  mean 0..100 quality of every glyph in the chain
  */
 public record ForgeRecipe(
@@ -37,5 +38,23 @@ public record ForgeRecipe(
      */
     public ForgeProgram compiled() {
         return ForgeChainCompiler.compile(program);
+    }
+
+    /** Every element the chain burns with: the blade's, then each form's own, in draw order. */
+    public List<String> elements() {
+        List<String> out = new java.util.ArrayList<>();
+        out.add(element);
+        out.addAll(formElements());
+        return List.copyOf(out);
+    }
+
+    /** The element each of {@link #forms} burns with, in the same order. */
+    public List<String> elementsByForm() {
+        return compiled().formElements(element);
+    }
+
+    /** The elements of forms that burn with their own, in draw order. */
+    public List<String> formElements() {
+        return program.stream().filter(ForgeChainCompiler::isElement).toList();
     }
 }

@@ -7,11 +7,11 @@ import java.util.Optional;
 /**
  * Lays a forged weapon's runes on its plate, wired so the plate fires exactly what was drawn.
  *
- * <p>One line, the spine: the hilt (the grade) first, then the element and the temper, then each form
- * followed by its own modifiers, with the operators in their places between forms, and an End. The forge's
- * draw order puts a modifier before the form it belongs to ({@code reach reach slash}); on the plate a rune
- * belongs to the nearest form behind it ({@link RuneProgram}), so each modifier is laid after the first form
- * of the step the forge gives it to ({@link #owners}).
+ * <p>One line, the spine: the hilt (the grade) first, then the blade's element and the temper, then each form
+ * followed by its own element and modifiers, with the operators in their places between forms, and an End.
+ * The forge's draw order puts a modifier or a form's own element before the form it belongs to
+ * ({@code reach reach slash}); on the plate a rune belongs to the nearest form behind it ({@link RuneProgram}),
+ * so each is laid after the first form of the step the forge gives it to ({@link #owners}).
  *
  * <p>The spine runs along the plate's middle row when it fits there, and otherwise snakes back and forth
  * across the rows from the top, turning on conduit corners. Pure, and the same on every machine.
@@ -32,7 +32,7 @@ public final class RuneLayout {
         int[] owner = owners(program);
         for (int i = 0; i < program.size(); i++) {
             RuneIndex.Kind kind = RuneIndex.kind(program.get(i));
-            if (kind == RuneIndex.Kind.MODIFIER && owner[i] >= 0) {
+            if (held(kind) && owner[i] >= 0) {
                 continue; // laid after the form it belongs to
             }
             line.add(program.get(i));
@@ -48,8 +48,8 @@ public final class RuneLayout {
     }
 
     /**
-     * For each modifier, the place of the first form of the step the forge gives it to, or -1 for one it
-     * gives to none; -1 for everything that is not a modifier. The forge holds a modifier until the next
+     * For each modifier or form's own element, the place of the first form of the step the forge gives it to,
+     * or -1 for one it gives to none; -1 for everything else. The forge holds a modifier until the next
      * step is built, a fork holds its step open for two to four forms, a fork left open at the end takes
      * what is still held, and what is held at the end of a closed chain goes to the first step.
      */
@@ -62,7 +62,7 @@ public final class RuneLayout {
         int firstStep = -1;
         for (int i = 0; i < program.size(); i++) {
             RuneIndex.Kind kind = RuneIndex.kind(program.get(i));
-            if (kind == RuneIndex.Kind.MODIFIER) {
+            if (held(kind)) {
                 held.add(i);
             } else if (kind == RuneIndex.Kind.OPERATOR && "fork".equals(program.get(i))) {
                 width = Math.min(MAX_FORK_WIDTH, Math.max(2, width + 1));
@@ -84,6 +84,11 @@ public final class RuneLayout {
             owner[mod] = last;
         }
         return owner;
+    }
+
+    /** Whether the forge holds a rune of this kind for the next step: a modifier, or a form's own element. */
+    private static boolean held(RuneIndex.Kind kind) {
+        return kind == RuneIndex.Kind.MODIFIER || kind == RuneIndex.Kind.ELEMENT;
     }
 
     /** The plate with the spine on it, or null when the plate has no room for it. */

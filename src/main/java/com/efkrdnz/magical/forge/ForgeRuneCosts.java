@@ -21,6 +21,12 @@ import com.efkrdnz.magical.forge.chain.ForgeRules;
  */
 public record ForgeRuneCosts(int mana, int stability) {
 
+    /** Mana percentage points a form's own element core adds, on top of the blade's free one. */
+    public static final int FORM_CORE_MANA = 4;
+
+    /** Stability a form's own element core spends: a second fire in the blade is a strain. */
+    public static final int FORM_CORE_STABILITY = -5;
+
     /**
      * Totals a recipe, or empty when it names a rune this build does not know.
      *
@@ -29,7 +35,10 @@ public record ForgeRuneCosts(int mana, int stability) {
      * and charging it in full would make a stack impossible rather than expensive.
      */
     public static Optional<ForgeRuneCosts> of(ForgeRecipe recipe) {
-        return of(recipe.modifiers(), recipe.temper());
+        int cores = recipe.formElements().size();
+        return of(recipe.modifiers(), recipe.temper())
+                .map(costs -> new ForgeRuneCosts(costs.mana() + FORM_CORE_MANA * cores,
+                        costs.stability() + FORM_CORE_STABILITY * cores));
     }
 
     public static Optional<ForgeRuneCosts> of(List<String> modifierRun, Optional<String> temperId) {

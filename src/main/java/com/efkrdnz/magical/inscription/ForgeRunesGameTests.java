@@ -306,4 +306,32 @@ public final class ForgeRunesGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "forge_runes_10")
+    public static void aFormBurnsWithItsOwnCoreAndNotTheBlades(GameTestHelper helper) {
+        // A fire blade whose slash was drawn with a frost core of its own: on the plate, frost after the slash.
+        ForgedWeapon weapon = new ForgedWeapon(ForgeIds.id("fire"), ForgeGrade.HIGH, Optional.empty(),
+                List.of(ForgeIds.id("slash"), ForgeIds.id("spin")), List.of(),
+                List.of(ForgeIds.id("frost"), ForgeIds.id("slash"), ForgeIds.id("spin")), 60, 0L);
+        ItemStack stack = new ItemStack(Items.IRON_SWORD);
+        ForgedWeapons.write(stack, weapon);
+        ServerPlayer player = holding(helper, stack, "forge-runes-10");
+        ForgeRunes.inscribe(player, player.getMainHandItem(), weapon);
+        helper.runAtTickTime(2, () -> {
+            java.util.Map<String, Integer> laid = new java.util.HashMap<>();
+            Design plate = Inscription.of(player.getMainHandItem()).design();
+            for (int cell : plate.cellsOf(MarkKind.RUNE)) {
+                laid.merge(RuneIndex.id(plate.at(cell).value()), 1, Integer::sum);
+            }
+            helper.assertTrue(laid.getOrDefault("fire", 0) == 1 && laid.getOrDefault("frost", 0) == 1,
+                    "the forge lays both cores: " + laid);
+            ForgeComboService.onStrike(player, PRESS);
+            List<ForgeStrikeEntity> struck = helper.getLevel().getEntitiesOfClass(ForgeStrikeEntity.class,
+                    player.getBoundingBox().inflate(16.0D));
+            helper.assertTrue(!struck.isEmpty(), "the slash swings");
+            helper.assertTrue(struck.get(0).element() == com.efkrdnz.magical.forge.ForgeElementKind.FROST,
+                    "the slash burns with its own frost, not the blade's fire: " + struck.get(0).element());
+            helper.succeed();
+        });
+    }
 }

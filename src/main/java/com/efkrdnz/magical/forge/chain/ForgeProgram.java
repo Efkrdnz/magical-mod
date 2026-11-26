@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.forge.chain;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -15,6 +16,25 @@ public record ForgeProgram(List<ForgeStep> steps) {
 
     public ForgeProgram {
         steps = List.copyOf(steps);
+    }
+
+    /**
+     * The element of every form, in the order the forms were drawn (a step's forms, then the forms of its
+     * payload): its step's own, or {@code weapon} where the step has none.
+     */
+    public List<String> formElements(String weapon) {
+        List<String> out = new ArrayList<>();
+        for (ForgeStep step : steps) {
+            for (int i = 0; i < step.width(); i++) {
+                out.add(step.elementOr(weapon));
+            }
+            step.payload().ifPresent(payload -> {
+                for (int i = 0; i < payload.step().width(); i++) {
+                    out.add(payload.step().elementOr(weapon));
+                }
+            });
+        }
+        return out;
     }
 
     /** How many presses the chain takes before it wraps. Never zero for a forged weapon. */

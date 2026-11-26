@@ -138,7 +138,7 @@ public final class ForgeChainStrip {
     private static int budget(GlyphCategory category, ForgeGrade grade) {
         return switch (category) {
             case GRADE, TEMPER -> 1;
-            // Two at Mythic and above, so a fused pair does not read as a mistake.
+            // The blade's core and one for each form that burns with its own; a fused pair spends two.
             case ELEMENT -> grade.elementSlots();
             case FORM -> grade.formSlots();
             case MODIFIER -> grade.modifierSlots();

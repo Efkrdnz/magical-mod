@@ -97,7 +97,7 @@ public final class ForgePreviewPanel {
         String heading = gradeName(recipe.grade()).getString() + " " + glyphName(recipe.element()).getString();
         graphics.drawString(font, font.plainSubstrByWidth(heading, width), x, y, elementColor(recipe.element()), false);
         int lineY = y + LINE_HEIGHT;
-        lineY = drawLine(graphics, font, joined(recipe.forms()), x, lineY, width, MagicalGuiStyle.TEXT_PRIMARY);
+        lineY = drawLine(graphics, font, formsLine(recipe), x, lineY, width, MagicalGuiStyle.TEXT_PRIMARY);
         lineY = drawLine(graphics, font, modifierLine(recipe), x, lineY, width, MagicalGuiStyle.TEXT_PRIMARY);
         lineY = drawLine(graphics, font, temperLine(recipe, quality), x, lineY, width, MagicalGuiStyle.TEXT_PRIMARY);
         lineY = drawLine(graphics, font, Component.translatable("screen.magical.forge_quality", quality),
@@ -138,6 +138,24 @@ public final class ForgePreviewPanel {
         return recipe.temper()
                 .map(ForgePreviewPanel::glyphName)
                 .orElseGet(() -> Component.translatable("tooltip.magical.forge.no_temper", quality));
+    }
+
+    /** The forms in draw order, each that burns with a core of its own followed by that core. */
+    private static Component formsLine(ForgeRecipe recipe) {
+        String separator = Component.translatable("tooltip.magical.forge.chain_sep").getString();
+        List<String> elements = recipe.elementsByForm();
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < recipe.forms().size(); i++) {
+            if (text.length() > 0) {
+                text.append(separator);
+            }
+            String element = i < elements.size() ? elements.get(i) : recipe.element();
+            text.append(element.equals(recipe.element())
+                    ? glyphName(recipe.forms().get(i)).getString()
+                    : Component.translatable("tooltip.magical.forge.form_element", glyphName(recipe.forms().get(i)),
+                            glyphName(element)).getString());
+        }
+        return Component.literal(text.toString());
     }
 
     private static Component joined(List<String> ids) {
@@ -222,13 +240,19 @@ public final class ForgePreviewPanel {
      * drawing to it. The message names what the fusion wants rather than only that it is refused.
      */
     private static Optional<PredictedError> checkFusion(ForgeRecipe recipe, PlayerMagicState state) {
-        Optional<ForgeFusion> fusion = ForgeFusions.byElement(ForgeIds.id(recipe.element()));
-        if (fusion.isEmpty()) {
-            return Optional.empty();
+        for (String element : recipe.elements()) {
+            Optional<ForgeFusion> fusion = ForgeFusions.byElement(ForgeIds.id(element));
+            if (fusion.isEmpty()) {
+                continue;
+            }
+            Optional<PredictedError> refused = ForgeGate.checkFusion(fusion.get(), state)
+                    .map(error -> new PredictedError(error, Component.translatable(
+                            error.langKey(), Component.translatable(fusion.get().requirementKey()))));
+            if (refused.isPresent()) {
+                return refused;
+            }
         }
-        return ForgeGate.checkFusion(fusion.get(), state)
-                .map(error -> new PredictedError(error, Component.translatable(
-                        error.langKey(), Component.translatable(fusion.get().requirementKey()))));
+        return Optional.empty();
     }
 
     private static Optional<PredictedError> checkMana(ForgeRecipe recipe, PlayerMagicState state) {

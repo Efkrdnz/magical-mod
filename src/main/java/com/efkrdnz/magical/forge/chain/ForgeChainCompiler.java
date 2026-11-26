@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import com.efkrdnz.magical.forge.ForgeModifierKind;
 import com.efkrdnz.magical.forge.ModifierStack;
+import com.efkrdnz.magical.forge.fusion.ForgeFusion;
 import com.efkrdnz.magical.forge.glyph.ForgeGlyphLibrary;
 import com.efkrdnz.magical.forge.glyph.GlyphCategory;
 
@@ -50,12 +51,17 @@ public final class ForgeChainCompiler {
      * immediately before the rune drawn first, and reading it as attaching to nothing would quietly
      * charge the player mana and stability for a rune that never fires.
      *
+     * <p>An element in the run is held the same way and gives the next step its own element in place
+     * of the weapon's; the first one held wins, and one left at the end goes to the first step if that
+     * has none of its own. The weapon's own element is never in the run: the grammar lifts it out.
+     *
      * <p>Weapons forged before programs existed do not come through here at all; they kept no draw
      * order to read and go through {@link #fromLegacy} instead.
      */
     public static ForgeProgram compile(List<String> program) {
         List<ForgeStep> steps = new ArrayList<>();
         List<String> pending = new ArrayList<>();
+        String element = null;
         List<String> group = new ArrayList<>();
         int forkWidth = 1;
         TriggerKind trigger = null;
@@ -75,9 +81,11 @@ public final class ForgeChainCompiler {
                     if (group.size() < forkWidth) {
                         break;
                     }
-                    ForgeStep built = new ForgeStep(List.copyOf(group), stackOf(pending), Optional.empty());
+                    ForgeStep built = new ForgeStep(List.copyOf(group), stackOf(pending), Optional.empty(),
+                            Optional.ofNullable(element));
                     group.clear();
                     pending.clear();
+                    element = null;
                     forkWidth = 1;
                     if (carrier >= 0) {
                         // This form is the payload of the step before it, not a press of its own.
@@ -96,6 +104,7 @@ public final class ForgeChainCompiler {
                     }
                 }
                 case MODIFIER -> pending.add(id);
+                case ELEMENT -> element = element == null ? id : element;
                 case OPERATOR -> {
                     forkWidth = widenFork(id, forkWidth);
                     trigger = triggerOf(id).orElse(trigger);
@@ -104,14 +113,19 @@ public final class ForgeChainCompiler {
                     }
                 }
                 default -> {
-                    // grade, element and temper are lifted out before the run reaches here
+                    // grade and temper are lifted out before the run reaches here
                 }
             }
         }
         // A fork drawn with fewer forms after it than it asked for still fires what it got.
         if (!group.isEmpty()) {
-            steps.add(new ForgeStep(List.copyOf(group), stackOf(pending), Optional.empty()));
+            steps.add(new ForgeStep(List.copyOf(group), stackOf(pending), Optional.empty(), Optional.ofNullable(element)));
             pending.clear();
+            element = null;
+        }
+        if (element != null && !steps.isEmpty() && steps.get(0).element().isEmpty()) {
+            ForgeStep first = steps.get(0);
+            steps.set(0, new ForgeStep(first.forms(), first.mods(), first.payload(), Optional.of(element)));
         }
         return new ForgeProgram(wrapTrailing(steps, pending));
     }
@@ -161,7 +175,7 @@ public final class ForgeChainCompiler {
                 merged = merged.plus(kind.get());
             }
         }
-        steps.set(0, new ForgeStep(first.forms(), merged, first.payload()));
+        steps.set(0, new ForgeStep(first.forms(), merged, first.payload(), first.element()));
         return steps;
     }
 
@@ -192,8 +206,63 @@ public final class ForgeChainCompiler {
         return ModifierStack.of(kinds);
     }
 
+    /**
+     * The program index of the first element in the run that lands on a step which already has one, or
+     * -1 when every step gets at most one. The grammar refuses such a chain: the second core would be
+     * paid for and never burn.
+     */
+    public static int elementClash(List<String> program) {
+        int group = 0;
+        int width = 1;
+        int held = -1;
+        int first = -1;
+        boolean firstHas = false;
+        for (int i = 0; i < program.size(); i++) {
+            Optional<GlyphCategory> category = categoryOf(program.get(i));
+            if (category.isEmpty()) {
+                continue;
+            }
+            switch (category.get()) {
+                case ELEMENT -> {
+                    if (held >= 0) {
+                        return i;
+                    }
+                    held = i;
+                }
+                case OPERATOR -> width = widenFork(program.get(i), width);
+                case FORM -> {
+                    group++;
+                    if (group >= width) {
+                        if (first < 0) {
+                            first = i;
+                            firstHas = held >= 0;
+                        }
+                        group = 0;
+                        width = 1;
+                        held = -1;
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        if (group > 0) {
+            held = -1; // an open fork at the end takes what is held
+        }
+        return held >= 0 && firstHas ? held : -1;
+    }
+
+    /** Whether an id in the run is an element: a core glyph, or what two of them fuse into. */
+    public static boolean isElement(String id) {
+        return categoryOf(id).filter(category -> category == GlyphCategory.ELEMENT).isPresent();
+    }
+
     private static Optional<GlyphCategory> categoryOf(String id) {
-        return ForgeGlyphLibrary.byId(id).map(template -> template.category());
+        Optional<GlyphCategory> glyph = ForgeGlyphLibrary.byId(id).map(template -> template.category());
+        if (glyph.isPresent()) {
+            return glyph;
+        }
+        return ForgeFusion.byResult(id).isPresent() ? Optional.of(GlyphCategory.ELEMENT) : Optional.empty();
     }
 
     /**

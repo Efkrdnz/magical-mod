@@ -119,13 +119,86 @@ class ForgeChainGrammarTest {
     }
 
     @Test
-    void aSecondElementBelowMythicIsRejectedAtItsIndex() {
+    void aSecondElementPastTheGradesCoresIsRejected() {
         ForgeValidation.Invalid invalid =
                 invalid(List.of(grade("crude"), element("fire"), form("slash"), element("void")));
 
-        assertEquals(ForgeError.FUSION_NEEDS_GRADE, invalid.error());
-        assertEquals(3, invalid.argument());
+        assertEquals(ForgeError.TOO_MANY_ELEMENTS, invalid.error());
+        assertEquals(1, invalid.argument(), "a crude sigil holds the blade's core and nothing more");
     }
+
+    @Test
+    void twoCoresSideBySideBelowMythicAreAFusionItCannotMake() {
+        ForgeValidation.Invalid invalid =
+                invalid(List.of(grade("high"), element("fire"), element("frost"), form("slash")));
+
+        assertEquals(ForgeError.FUSION_NEEDS_GRADE, invalid.error());
+        assertEquals(2, invalid.argument());
+    }
+
+    // --- a core of a form's own ----------------------------------------------------------------
+
+    @Test
+    void aLaterCoreIsTheNextFormsOwnAndTheFirstIsTheBlades() {
+        ForgeRecipe recipe = validRecipe(List.of(
+                grade("high"), element("fire"), form("slash"), element("frost"), form("spin")));
+
+        assertEquals("fire", recipe.element(), "the first core is the blade's");
+        assertEquals(List.of("slash", "frost", "spin"), recipe.program());
+        ForgeProgram program = recipe.compiled();
+        assertEquals(Optional.empty(), program.stepAt(0).element(), "the slash burns with the blade's");
+        assertEquals(Optional.of("frost"), program.stepAt(1).element());
+        assertEquals(List.of("fire", "frost"), recipe.elementsByForm());
+        assertEquals(List.of("fire", "frost"), recipe.elements());
+    }
+
+    @Test
+    void theBladesCoreIsTheFirstDrawnWhereverItStands() {
+        ForgeRecipe recipe = validRecipe(List.of(
+                grade("high"), form("slash"), element("fire"), form("spin"), element("frost")));
+
+        assertEquals("fire", recipe.element());
+        assertEquals(List.of("frost", "fire"), recipe.elementsByForm(),
+                "a core after the last form goes round to the first, as a modifier does");
+    }
+
+    @Test
+    void aFormsOwnCoreMayBeAFusion() {
+        ForgeRecipe recipe = validRecipe(List.of(
+                grade("mythic"), element("frost"), form("slash"), element("fire"), element("dark"), form("spin")));
+
+        assertEquals("frost", recipe.element());
+        assertEquals(List.of("frost", "black_flame"), recipe.elementsByForm());
+    }
+
+    @Test
+    void twoCoresForOneFormAreRefused() {
+        ForgeValidation.Invalid invalid = invalid(List.of(grade("master"), element("fire"), form("slash"),
+                element("frost"), modifier("pierce"), element("venom"), form("spin")));
+
+        assertEquals(ForgeError.ELEMENT_FORM_TAKEN, invalid.error());
+        assertEquals(5, invalid.argument(), "the second core is the one that would never burn");
+    }
+
+    @Test
+    void aForkedPressBurnsWithOneCore() {
+        ForgeValidation.Invalid invalid = invalid(List.of(grade("master"), element("fire"), modifier("pierce"),
+                element("frost"), new RecognizedGlyph("fork", GlyphCategory.OPERATOR, 70), form("slash"),
+                element("venom"), form("spin")));
+
+        assertEquals(ForgeError.ELEMENT_FORM_TAKEN, invalid.error(), "slash and spin are one press");
+        assertEquals(6, invalid.argument());
+    }
+
+    @Test
+    void aTrailingCoreMayNotTakeAFirstFormThatHasOne() {
+        ForgeValidation.Invalid invalid = invalid(List.of(grade("master"), element("fire"), modifier("pierce"),
+                element("frost"), form("slash"), form("spin"), element("venom")));
+
+        assertEquals(ForgeError.ELEMENT_FORM_TAKEN, invalid.error());
+        assertEquals(6, invalid.argument());
+    }
+
 
     @Test
     void aThirdElementIsRejectedHoweverGoodTheGrade() {

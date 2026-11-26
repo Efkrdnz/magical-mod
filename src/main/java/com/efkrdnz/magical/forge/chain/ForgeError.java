@@ -69,7 +69,16 @@ public enum ForgeError {
      * The weapon carries an inscription of the table's making. The forge works on a blank weapon, or a
      * forged one whose plate holds its runes and nothing more: what is cut round them comes off first.
      */
-    MUST_BE_BLANK;
+    MUST_BE_BLANK,
+
+    /** More element cores than the grade holds. The argument is how many it holds. */
+    TOO_MANY_ELEMENTS,
+
+    /**
+     * A form's own core landed on a step that already has one, so it would be paid for and never burn. The
+     * argument is the index of the second core.
+     */
+    ELEMENT_FORM_TAKEN;
 
     /** Translation key of the message shown to the player. */
     public String langKey() {

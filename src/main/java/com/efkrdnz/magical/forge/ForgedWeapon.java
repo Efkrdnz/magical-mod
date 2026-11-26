@@ -93,6 +93,18 @@ public record ForgedWeapon(ResourceLocation element, ForgeGrade grade, Optional<
                 : ForgeChainCompiler.compile(paths(program));
     }
 
+    /**
+     * The element each of {@link #forms} burns with, in the same order: its step's own, or the weapon's. A
+     * weapon forged before forms had elements of their own burns every form with its one.
+     */
+    public List<ResourceLocation> elementsByForm() {
+        List<ResourceLocation> out = new ArrayList<>();
+        for (String path : compiled().formElements(element.getPath())) {
+            out.add(path.equals(element.getPath()) ? element : ResourceLocation.fromNamespaceAndPath(element.getNamespace(), path));
+        }
+        return out;
+    }
+
     private static List<String> paths(List<ResourceLocation> ids) {
         List<String> out = new ArrayList<>(ids.size());
         for (ResourceLocation id : ids) {

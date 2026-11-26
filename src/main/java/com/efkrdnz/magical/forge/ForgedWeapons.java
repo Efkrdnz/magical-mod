@@ -91,8 +91,27 @@ public final class ForgedWeapons {
                 forged.temper().flatMap(ForgedWeapons::localPath),
                 localPaths(forged.forms()),
                 localPaths(forged.modifiers()),
-                localPaths(forged.program()),
+                keptRun(forged.program()),
                 forged.quality()));
+    }
+
+    /**
+     * The run as kept glyphs: a form's own fused core goes back as the pair of cores that made it, side by side,
+     * which the grammar reads as that fusion again.
+     */
+    private static List<String> keptRun(List<ResourceLocation> program) {
+        List<String> out = new ArrayList<>();
+        for (ResourceLocation id : program) {
+            if (localPath(id).isEmpty()) {
+                continue;
+            }
+            if (ForgeFusions.byElement(id).isPresent()) {
+                out.addAll(ForgeFusions.componentsOf(id));
+            } else {
+                out.add(id.getPath());
+            }
+        }
+        return out;
     }
 
     private static Optional<String> localPath(ResourceLocation id) {
@@ -160,12 +179,15 @@ public final class ForgedWeapons {
      */
     private static Optional<Component> artsLine(ForgedWeapon weapon) {
         MutableComponent joined = null;
-        Set<ResourceLocation> seen = new LinkedHashSet<>();
-        for (ResourceLocation formId : weapon.forms()) {
-            if (!seen.add(formId)) {
+        List<ResourceLocation> elements = weapon.elementsByForm();
+        Set<String> pairs = new LinkedHashSet<>();
+        for (int i = 0; i < weapon.forms().size(); i++) {
+            ResourceLocation formId = weapon.forms().get(i);
+            ResourceLocation element = i < elements.size() ? elements.get(i) : weapon.element();
+            if (!pairs.add(element + "/" + formId)) {
                 continue;
             }
-            Optional<ForgeArt> art = ForgeSpecials.art(weapon.element(), formId);
+            Optional<ForgeArt> art = ForgeSpecials.art(element, formId);
             if (art.isEmpty()) {
                 continue;
             }
@@ -188,8 +210,17 @@ public final class ForgedWeapons {
 
     private static Component chainLine(ForgedWeapon weapon) {
         MutableComponent chain = null;
-        for (ResourceLocation formId : weapon.forms()) {
+        List<ResourceLocation> elements = weapon.elementsByForm();
+        for (int i = 0; i < weapon.forms().size(); i++) {
+            ResourceLocation formId = weapon.forms().get(i);
             Component name = glyphName(formId, ForgeForms.get(formId).isPresent());
+            ResourceLocation element = i < elements.size() ? elements.get(i) : weapon.element();
+            if (!element.equals(weapon.element())) {
+                // A form that burns with its own core says so, in that core's colour.
+                name = Component.translatable("tooltip.magical.forge.form_element", name,
+                        glyphName(element, ForgeElements.get(element).isPresent()))
+                        .withColor(ForgeElements.get(element).map(ElementDefinition::primaryColor).orElse(UNKNOWN_ELEMENT_COLOR));
+            }
             chain = chain == null ? name.copy() : chain.append(Component.translatable("tooltip.magical.forge.chain_sep")).append(name);
         }
         return Component.translatable("tooltip.magical.forge.chain", chain == null ? Component.empty() : chain)
