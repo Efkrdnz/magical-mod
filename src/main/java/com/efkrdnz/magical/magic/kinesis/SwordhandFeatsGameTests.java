@@ -263,9 +263,9 @@ public final class SwordhandFeatsGameTests {
         });
         helper.runAtTickTime(120, () -> {
             helper.assertTrue(right(player).isEmpty() && player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed[0], "it was not let go of");
-            int theirs = theirsBefore.made();
+            int kept = theirsBefore.made();
             int lent = lentBefore.made();
-            helper.assertTrue(theirs == 5, "five blocks were theirs and " + theirs + " came of them");
+            helper.assertTrue(kept == 5, "five blocks were theirs and " + kept + " came of them");
             helper.assertTrue(lent == 0, "ground that was only lent came back as " + lent);
             done(helper, player);
         });
