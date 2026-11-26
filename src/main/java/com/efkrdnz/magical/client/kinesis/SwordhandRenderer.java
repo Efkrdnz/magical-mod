@@ -180,23 +180,6 @@ final class SwordhandRenderer {
             hangs(minecraft, wielder, arms.stack(side), kind, stand, rest, isArmed ? presence : 0.0F);
             return;
         }
-        if (steel.finisher() == Finisher.IMPALE || steel.finisher() == Finisher.SKEWER) {
-            ClientFinishers.Skewered on = ClientFinishers.skewered(wielder.getId(), partial);
-            if (on != null) {
-                Vec3 eye = stand.eye();
-                BladePose pose = EdgePose.point(t, act.before, kind, held, right, stand.local(on.grip()), stand.local(eye.add(on.blade())), stand.local(eye.add(on.edge())));
-                hand(frame, stand, pose, right, presence, age);
-                if (isArmed) {
-                    // As long as the row it is through: blended in with the thrust, and back to itself going home.
-                    double through = Math.max(pose.length(), on.reach());
-                    double share = Math.min(1.0D, t / 6.0D) * (1.0D - Math.max(0.0D, Math.min(1.0D, (t - 35.0D) / 9.0D)));
-                    float length = (float) (pose.length() + (through - pose.length()) * share);
-                    WEAPONS.add(new Weapon(arms.stack(side), kind, stand.at(pose.at()), stand.way(pose.blade()), stand.way(pose.edge()), length * presence,
-                            light(minecraft, wielder.getEyePosition()), null));
-                }
-                return;
-            }
-        }
         EdgePose edge = EdgePose.sheathe(t, act.before, kind, held, right);
         BladePose pose = edge.pose();
         hand(frame, stand, pose, right, presence, age);

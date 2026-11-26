@@ -82,11 +82,6 @@ final class Debris {
 
     /** All of it at once, out from {@code from}: each stiff part a piece, and the rest in chunks. */
     static List<Debris> shatter(Collection<Face> faces, Matter matter, Vec3 from, Vec3 velocity, double force, RandomSource random) {
-        return shatter(faces, matter, from, velocity, force, null, 0.0D, random);
-    }
-
-    /** Out from a line through {@code from} along {@code axis}, and spun about it by {@code spin}, as from a blade turned in it. */
-    static List<Debris> shatter(Collection<Face> faces, Matter matter, Vec3 from, Vec3 velocity, double force, Vec3 axis, double spin, RandomSource random) {
         Map<String, List<Face>> groups = new TreeMap<>();
         for (Face face : faces) {
             Vec3 off = face.middle().subtract(from);
@@ -101,14 +96,8 @@ final class Debris {
                 middle = middle.add(face.middle());
             }
             Vec3 out = middle.scale(1.0D / group.size()).subtract(from);
-            if (axis != null) {
-                out = out.subtract(axis.scale(out.dot(axis)));
-            }
             Vec3 way = out.lengthSqr() < 1.0E-4D ? new Vec3(0.0D, 1.0D, 0.0D) : out.normalize();
             Vec3 thrown = velocity.add(way.scale(force * (0.7D + random.nextDouble() * 0.6D))).add(0.0D, force * 0.6D, 0.0D);
-            if (axis != null) {
-                thrown = thrown.add(axis.cross(way).scale(spin));
-            }
             pieces.add(piece(group, List.of(), matter, thrown, 0.35F + random.nextFloat() * 0.4F, 24 + random.nextInt(18), 0, random));
         }
         return pieces;

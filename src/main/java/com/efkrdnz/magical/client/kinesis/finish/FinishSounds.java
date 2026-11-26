@@ -61,21 +61,8 @@ final class FinishSounds {
             // Each piece makes its own.
             case REND, WHIRL, CLUB -> { }
             case UNSTRUNG -> play(level, at, MagicalSounds.PUPPET_SNAP.get(), 1.0F, pitch * 0.8F);
-            case IMPALE, SKEWER -> {
-                play(level, at, MagicalSounds.KINESIS_CRUNCH.get(), 0.8F, pitch * 0.9F);
-                burst(level, at, matter);
-            }
             case CLICK -> play(level, at, matter.isWet() ? MagicalSounds.KINESIS_RIP.get() : MagicalSounds.KINESIS_SNAP.get(), 0.9F, pitch * 1.1F);
         }
-    }
-
-    /** Run onto a blade, and the blade turned in it. */
-    static void skewered(ClientLevel level, Vec3 at, Matter matter, double size) {
-        play(level, at, matter.isWet() ? MagicalSounds.KINESIS_RIP.get() : MagicalSounds.KINESIS_SNAP.get(), 0.7F, pitch(size) * 0.8F);
-    }
-
-    static void twist(ClientLevel level, Vec3 at, double size) {
-        play(level, at, MagicalSounds.SWORDHAND_TWIST.get(), 1.0F, pitch(size));
     }
 
     /** Something heavy struck with something as heavy. */

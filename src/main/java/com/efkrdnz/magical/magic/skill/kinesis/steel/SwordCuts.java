@@ -123,8 +123,7 @@ public final class SwordCuts {
         Runnable deal = () -> landed.set(SwordArms.strike(player.serverLevel(), player, body, SwordArms.one(swing.arm()), 1,
                 player.damageSources().indirectMagic(player, player), worth, MagicContent.SWORDHAND_CUT.id()));
         if (swing.kind().hasEdge() && swing.cut().isSwing()) {
-            // A thrust leaves what it kills on the point.
-            FinishService.dealing(player, body, swing.cut().isStraight() ? FinishService.Way.POINT : FinishService.Way.EDGE, swing.side(), deal);
+            FinishService.dealing(player, body, FinishService.Way.EDGE, swing.side(), deal);
         } else {
             deal.run();
         }

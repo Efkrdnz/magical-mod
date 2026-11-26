@@ -10,7 +10,6 @@ import com.efkrdnz.magical.magic.kinesis.finish.Finisher.End;
 import com.efkrdnz.magical.magic.kinesis.finish.Grip;
 import com.efkrdnz.magical.magic.kinesis.finish.Hedgehog;
 import com.efkrdnz.magical.magic.kinesis.finish.Severed;
-import com.efkrdnz.magical.magic.kinesis.finish.Skewer;
 import com.efkrdnz.magical.magic.kinesis.finish.Slice;
 import com.efkrdnz.magical.magic.kinesis.finish.Staging;
 import com.efkrdnz.magical.magic.kinesis.steel.EdgePose;
@@ -75,9 +74,6 @@ final class FinishScene {
     private boolean hasStruck;
     private boolean isLetGo;
     private boolean isSliding;
-    /** Of one on a blade: it is on, and the blade is turning. */
-    private boolean isOnBlade;
-    private boolean isTwisting;
     /** Where the fingers of a hand that snaps them were last drawn. */
     private Vec3 snapping;
 
@@ -234,24 +230,6 @@ final class FinishScene {
         Vec3 viewer = group.viewer(partial);
         Vec3 meet = stage(group.meet(partial), partial);
         show.stand(meet, viewer == null ? meet.subtract(0.0D, 0.0D, 3.0D) : stage(viewer, partial));
-        Skewer skewer = show.skewer();
-        if (skewer != null && follow != null) {
-            // The blade is along the line they are all held on, from the grip in the wielder's hand.
-            int side = (group.hands & HandPair.RIGHT) != 0 ? 1 : -1;
-            Vec3 grip = follow.at(Skewer.spot(0.0D, side), partial);
-            Vec3 far = follow.at(Skewer.spot(1.0D, side), partial);
-            skewer.at(stage(grip, partial), Anatomy.turned(far.subtract(grip), -yaw(partial)), side);
-        }
-    }
-
-    /** The sword a thrust left in it, in the world: its grip and the way its blade goes; null for one with none. */
-    Vec3[] blade(float partial) {
-        Skewer skewer = show.skewer();
-        if (skewer == null || follow == null) {
-            return null;
-        }
-        stand(partial);
-        return new Vec3[] {world(skewer.grip(), partial), Anatomy.turned(skewer.blade(time(partial)), yaw(partial))};
     }
 
     // ---- the clock ----
@@ -278,9 +256,6 @@ final class FinishScene {
         } else if (!hasStruck) {
             work(level, t);
             beat(level, t);
-            if (show.skewer() != null) {
-                skewered(level, t);
-            }
             if (show.finisher() == Finisher.SHEATHE && at == 0 && !isSliding && t >= EdgePose.SLIDES) {
                 isSliding = true;
                 Vec3 viewer = group.viewer(1.0F);
@@ -300,21 +275,6 @@ final class FinishScene {
         group.settle(born, level.random);
         if (hasStruck && matter.isWet() && !isLoose[0] && isWounded()) {
             matter.drip(level, world(show.isTorn() ? show.stump(oneOf(), t) : show.wound(0, t), 0.0F), size * 0.1D);
-        }
-    }
-
-    /** On the blade, and the blade turned in it: what is heard of it, and what runs down it. */
-    private void skewered(ClientLevel level, double t) {
-        if (!isOnBlade && t >= Skewer.ON) {
-            isOnBlade = true;
-            FinishSounds.skewered(level, world(show.wound(0, t), 0.0F), matter, size);
-        }
-        if (!isTwisting && at == 0 && t >= Skewer.HUNG) {
-            isTwisting = true;
-            FinishSounds.twist(level, world(show.wound(0, t), 0.0F), size);
-        }
-        if (isOnBlade && matter.isWet() && age % 3 == at % 3) {
-            matter.drip(level, world(show.skewer().through(t), 0.0F), size * 0.1D);
         }
     }
 
@@ -520,17 +480,7 @@ final class FinishScene {
             return;
         }
         switch (show.finisher().end()) {
-            case BURST -> {
-                double force = 0.14D + 0.05D * Math.min(2.0D, size);
-                Skewer skewer = show.skewer();
-                if (skewer != null && skewer.isPlaced()) {
-                    // Out from the blade, and round with the turn of it.
-                    Vec3 axis = Anatomy.turned(skewer.blade(t), yaw(0.0F));
-                    born.addAll(Debris.shatter(faces, matter, world(skewer.through(t), 0.0F), axis.scale(0.04D), force * 1.2D, axis, force * 0.9D, level.random));
-                } else {
-                    born.addAll(Debris.shatter(faces, matter, middle, Vec3.ZERO, force, level.random));
-                }
-            }
+            case BURST -> born.addAll(Debris.shatter(faces, matter, middle, Vec3.ZERO, 0.14D + 0.05D * Math.min(2.0D, size), level.random));
             case PULP -> matter.burst(level, middle, new Vec3(0.0D, 0.04D, 0.0D), size * 0.6D, 10);
             case LIMBS -> limb(piece, faces, t, born, level);
             case WHOLE -> {

@@ -64,7 +64,7 @@ public final class FinishHands {
             case CLASH, KNOCK, MASH, STACK, CLUB -> show.together.hand(isRight, t, home, homeSize);
             case PIERCE -> show.pierced.hand(isRight, t);
             // No hand is on what swords do.
-            case FLATTEN, SHEATHE, QUARTER, HEDGEHOG, SEVER, DICE, IMPALE, SKEWER -> null;
+            case FLATTEN, SHEATHE, QUARTER, HEDGEHOG, SEVER, DICE -> null;
             // The strings do it, from the wielder's own hand.
             case UNSTRUNG -> null;
         };

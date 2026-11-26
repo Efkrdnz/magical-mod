@@ -16,9 +16,7 @@ public enum Grip {
     /** On strings: jerked up, and it is dead already, but the strings come out of it one by one. */
     STRUNG(14, 50),
     /** A web of wire went through it: dead already, in nine pieces. */
-    WEB(3, 34),
-    /** A thrust went through it, and it is on the blade: held there, and the sword turned in it. Not where it was struck. */
-    POINT(32, 44);
+    WEB(3, 34);
 
     private static final Grip[] VALUES = values();
 

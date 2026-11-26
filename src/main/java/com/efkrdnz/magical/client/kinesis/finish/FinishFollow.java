@@ -87,14 +87,6 @@ final class FinishFollow {
         return FinishPlace.feet(eye, offset, lastReach + (reach - lastReach) * partial, height, floor);
     }
 
-    /** Where another place before the same wielder is, as this one is drawn: a point of the blade of a thrust. */
-    Vec3 at(FinishPlace.Spot other, float partial) {
-        Entity who = level.getEntity(wielder);
-        Vec3 from = who != null ? who.getEyePosition(partial) : eye;
-        float pitchNow = lastPitch + (pitch - lastPitch) * partial;
-        return from.add(FinishPlace.offset(other, lookYaw(partial), pitchNow));
-    }
-
     /** Degrees, as {@link FinishPlace#stageYaw}. */
     float stageYaw(float partial) {
         return there != null ? spot.angle() : FinishPlace.stageYaw(spot, lookYaw(partial));

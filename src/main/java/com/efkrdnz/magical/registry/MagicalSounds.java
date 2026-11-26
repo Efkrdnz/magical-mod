@@ -145,7 +145,6 @@ public final class MagicalSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_PIN = kinesis("swordhand_pin");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_UNPIN = kinesis("swordhand_unpin");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_SHEATHE = kinesis("swordhand_sheathe");
-    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_TWIST = kinesis("swordhand_twist");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_HOME = kinesis("swordhand_home");
     public static final DeferredHolder<SoundEvent, SoundEvent> PAIR_FOUND = kinesis("pair_found");
     public static final DeferredHolder<SoundEvent, SoundEvent> PUPPET_FLICK = kinesis("puppet_flick");

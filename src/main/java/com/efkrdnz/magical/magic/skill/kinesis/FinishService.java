@@ -12,7 +12,6 @@ import com.efkrdnz.magical.magic.kinesis.ReadyPose;
 import com.efkrdnz.magical.magic.kinesis.finish.FinishPlace;
 import com.efkrdnz.magical.magic.kinesis.finish.Finisher;
 import com.efkrdnz.magical.magic.kinesis.finish.Grip;
-import com.efkrdnz.magical.magic.kinesis.finish.Skewer;
 import com.efkrdnz.magical.magic.kinesis.puppet.Wire;
 import com.efkrdnz.magical.magic.skill.kinesis.steel.SwordhandService;
 import com.efkrdnz.magical.network.FinisherPayload;
@@ -74,8 +73,6 @@ public final class FinishService implements KinesisService.Job {
         FLAT(MagicContent.TELEKINESIS_BRAWL),
         /** An edge in a hand. */
         EDGE(MagicContent.SWORDHAND_CUT),
-        /** The point of one, thrust through: it stays on the blade. */
-        POINT(MagicContent.SWORDHAND_CUT),
         /** The swords of a Host. */
         HOST(MagicContent.SWORDHAND_HOST),
         /** A wire, which waits for nobody either. */
@@ -130,12 +127,6 @@ public final class FinishService implements KinesisService.Job {
     public static int hands(ServerPlayer player) {
         FinishService now = BY_WIELDER.get(player.getUUID());
         return now == null ? 0 : now.hands;
-    }
-
-    /** How many hands, or what, a finisher of theirs is done with: null for none. */
-    public static Grip grip(ServerPlayer player) {
-        FinishService now = BY_WIELDER.get(player.getUUID());
-        return now == null ? null : now.grip;
     }
 
     /** Whether a Host of theirs is at one. */
@@ -298,21 +289,19 @@ public final class FinishService implements KinesisService.Job {
         LivingEntity first = bodies.getFirst().victim;
         boolean isSmall = bodies.size() == 1 && Math.max(first.getBbWidth(), first.getBbHeight()) < SMALL;
         int other = HandPair.BOTH & ~striking;
-        if ((!isSmall || way == Way.EDGE) && way != Way.POINT && hands != HandPair.BOTH
+        if ((!isSmall || way == Way.EDGE) && hands != HandPair.BOTH
                 && (ReadyHands.pair(wielder).free(ReadyHands.busyBut(wielder, striking), ReadyHands.now(wielder)) & other) != 0) {
             hands = HandPair.BOTH;
         }
         if (way == Way.EDGE) {
             grip = hands == HandPair.BOTH && SwordhandService.hasEdge(wielder, HandPair.LEFT) && SwordhandService.hasEdge(wielder, HandPair.RIGHT) ? Grip.EDGES : Grip.EDGE;
-        } else if (way == Way.POINT) {
-            grip = Grip.POINT;
         } else {
             grip = hands == HandPair.BOTH ? Grip.BOTH : Grip.ONE;
         }
         total = grip.total();
         BrawlService.interrupt(wielder, hands);
         ReadyHands.letFall(wielder, hands);
-        if (way == Way.EDGE || way == Way.POINT) {
+        if (way == Way.EDGE) {
             SwordhandService.finishes(wielder, hands);
         }
     }
@@ -323,8 +312,6 @@ public final class FinishService implements KinesisService.Job {
         int seed = asked != null ? asked.asking() : wielder.getRandom().nextInt() & Integer.MAX_VALUE;
         if (grip.isSteel()) {
             bodies.forEach(body -> body.stand(there(body.victim)));
-        } else if (grip == Grip.POINT) {
-            skewer();
         } else if (bodies.size() > 1) {
             fan();
         } else {
@@ -339,16 +326,6 @@ public final class FinishService implements KinesisService.Job {
     private FinishPlace.Spot there(LivingEntity body) {
         Vec3 to = body.position().subtract(wielder.position());
         return FinishPlace.Spot.there((float) Math.toDegrees(Math.atan2(-to.x, to.z)), way == Way.HOST ? HUNG : 0.0D);
-    }
-
-    /** On the blade, nearest first, packed toward the hilt along the line it is held on. */
-    private void skewer() {
-        bodies.sort(Comparator.comparingDouble(body -> body.victim.distanceToSqr(wielder)));
-        double[] depths = Skewer.depths(bodies.stream().mapToDouble(body -> body.victim.getBbWidth()).toArray(), SwordhandService.blade(wielder, striking));
-        int side = (striking & HandPair.RIGHT) != 0 ? 1 : -1;
-        for (int i = 0; i < bodies.size(); i++) {
-            bodies.get(i).stand(Skewer.spot(depths[i], side));
-        }
     }
 
     /** Each keeps the place in the row it had, so that none crosses another. */

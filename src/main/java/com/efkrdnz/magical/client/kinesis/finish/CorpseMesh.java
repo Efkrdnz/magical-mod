@@ -106,7 +106,7 @@ final class CorpseMesh {
         List<Face> staged = new ArrayList<>();
         boolean isBent = switch (finisher) {
             // Flattening is the same all over, so it needs no grain.
-            case RIP, DRAW, FLICK, TOSS, FLATTEN, SNAP, CLUB, SHEATHE, QUARTER, SEVER, DICE, IMPALE, SKEWER -> false;
+            case RIP, DRAW, FLICK, TOSS, FLATTEN, SNAP, CLUB, SHEATHE, QUARTER, SEVER, DICE -> false;
             // And of one that is taken apart the pieces are there already, unless it has none.
             case REND, CLICK, WHIRL, UNSTRUNG -> anatomy.isBare();
             default -> true;

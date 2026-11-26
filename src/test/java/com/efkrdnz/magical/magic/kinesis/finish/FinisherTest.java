@@ -34,31 +34,6 @@ class FinisherTest {
     }
 
     @Test
-    void aThrustImpalesOneAndSkewersARowAndSometimesSheathes() {
-        assertEquals(List.of(Finisher.SHEATHE, Finisher.IMPALE), Finisher.suiting(Grip.POINT, ZOMBIE));
-        assertEquals(List.of(Finisher.SHEATHE, Finisher.IMPALE), Finisher.suiting(Grip.POINT, SPIDER));
-        assertTrue(Finisher.SKEWER.suits(Grip.POINT, List.of(ZOMBIE, SPIDER, CHICK)));
-        assertFalse(Finisher.IMPALE.suits(Grip.POINT, List.of(ZOMBIE, SPIDER)));
-        assertFalse(Finisher.SKEWER.suits(Grip.POINT, List.of(ZOMBIE)));
-        for (Grip grip : new Grip[] {Grip.EDGE, Grip.EDGES, Grip.HOST, Grip.ONE, Grip.BOTH, Grip.FLAT}) {
-            assertFalse(Finisher.IMPALE.suits(grip, ZOMBIE), grip.name());
-            assertFalse(Finisher.SKEWER.suits(grip, List.of(ZOMBIE, SPIDER)), grip.name());
-        }
-        // Two in three on the point, a third a Sheathe; and the last one is no bar, or the two would take turns.
-        for (List<Anatomy> bodies : List.of(List.of(ZOMBIE), List.of(ZOMBIE, SPIDER))) {
-            Finisher point = bodies.size() == 1 ? Finisher.IMPALE : Finisher.SKEWER;
-            int onPoint = 0;
-            for (int seed = 0; seed < 300; seed++) {
-                Finisher picked = Finisher.pick(Grip.POINT, bodies, seed, point);
-                assertTrue(picked == point || picked == Finisher.SHEATHE, picked.name());
-                onPoint += picked == point ? 1 : 0;
-            }
-            assertEquals(200, onPoint);
-        }
-        assertEquals(Finisher.SKEWER, Finisher.pick(Grip.POINT, List.of(ZOMBIE, SPIDER), Finisher.SKEWER.asking(), null));
-    }
-
-    @Test
     void aHeadThatIsTheWholeBodyIsNoHead() {
         AABB all = new AABB(-0.5, 0, -0.5, 0.5, 1, 0.5);
         assertNull(Anatomy.measured(all, all, null, all).head());

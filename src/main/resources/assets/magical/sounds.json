@@ -343,11 +343,6 @@
     "subtitle": "subtitles.magical.kinesis.swordhand_sheathe",
     "sounds": [ { "name": "magical:kinesis/swordhand_sheathe" } ]
   },
-  "kinesis.swordhand_twist": {
-    "category": "player",
-    "subtitle": "subtitles.magical.kinesis.swordhand_twist",
-    "sounds": [ { "name": "magical:kinesis/swordhand_twist" } ]
-  },
   "kinesis.swordhand_home": {
     "category": "player",
     "subtitle": "subtitles.magical.kinesis.swordhand_home",

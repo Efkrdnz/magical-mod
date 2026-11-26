@@ -41,8 +41,6 @@ public final class FinishShow {
     final Sliced sliced;
     /** Null for one no swords are in. */
     final Hedgehog hedgehog;
-    /** Null for one that is not on a blade. */
-    final Skewer skewer;
     private final Vec3 pull;
     /** Where all of them meet, and the wielder's eyes, on this one's stage at the moment. */
     Vec3 meet;
@@ -72,7 +70,6 @@ public final class FinishShow {
         this.pierced = finisher == Finisher.PIERCE ? new Pierced(this) : null;
         this.sliced = finisher.end() == End.SLICES ? new Sliced(this, severed) : null;
         this.hedgehog = finisher == Finisher.HEDGEHOG ? new Hedgehog(this) : null;
-        this.skewer = finisher == Finisher.IMPALE || finisher == Finisher.SKEWER ? new Skewer(this) : null;
         this.pull = pull();
     }
 
@@ -115,7 +112,7 @@ public final class FinishShow {
     // ---- the clock ----
 
     double grab() {
-        return grip == Grip.WIRE || grip == Grip.STRUNG || grip == Grip.WEB ? 0.0D : grip == Grip.ONE ? 4.0D : grip.isSteel() || grip == Grip.POINT ? 5.0D : 7.0D;
+        return grip == Grip.WIRE || grip == Grip.STRUNG || grip == Grip.WEB ? 0.0D : grip == Grip.ONE ? 4.0D : grip.isSteel() ? 5.0D : 7.0D;
     }
 
     /** 0 as the hands have closed, 1 at the death. */
@@ -203,11 +200,6 @@ public final class FinishShow {
         return hedgehog;
     }
 
-    /** Null for one that is not on a blade. */
-    public Skewer skewer() {
-        return skewer;
-    }
-
     /** Whether the hands are not on it: they are the wielder's, wherever it is. */
     public boolean isRemote() {
         return torn != null && (isGroup || finisher == Finisher.CLICK || finisher == Finisher.WHIRL || finisher == Finisher.UNSTRUNG) || finisher == Finisher.MASH;
@@ -225,9 +217,6 @@ public final class FinishShow {
     /** The middle of the body, wherever it has been brought. */
     public Vec3 middle(double t) {
         Vec3 middle = body.core().getCenter();
-        if (skewer != null) {
-            return skewer.bend(middle, t);
-        }
         return torn != null ? torn.middle(t) : together != null ? together.bend(middle, false, t) : hedgehog != null ? middle.add(hedgehog.jolt(t)) : middle;
     }
 
@@ -379,7 +368,7 @@ public final class FinishShow {
         if (sliced != null) {
             return sliced.wound(piece, t);
         }
-        if (hedgehog != null || skewer != null) {
+        if (hedgehog != null) {
             return middle(t);
         }
         Vec3 middle = body.torso().getCenter();
@@ -435,7 +424,6 @@ public final class FinishShow {
             case PIERCE -> pierced.bend(point, isHead, -1, t);
             case SHEATHE, QUARTER, SEVER, DICE -> sliced.bend(point, anchor, t);
             case HEDGEHOG -> point.add(hedgehog.jolt(t));
-            case IMPALE, SKEWER -> skewer.bend(point, t);
         };
     }
 

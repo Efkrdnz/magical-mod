@@ -2,13 +2,11 @@ package com.efkrdnz.magical.client.kinesis.finish;
 
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.client.hud.MagicalClientConfig;
-import com.efkrdnz.magical.magic.kinesis.HandPair;
 import com.efkrdnz.magical.magic.kinesis.finish.Anatomy;
 import com.efkrdnz.magical.magic.kinesis.finish.FinishPlace;
 import com.efkrdnz.magical.magic.kinesis.finish.Finisher;
 import com.efkrdnz.magical.magic.kinesis.finish.Grip;
 import com.efkrdnz.magical.magic.kinesis.finish.Hedgehog;
-import com.efkrdnz.magical.magic.kinesis.finish.Skewer;
 import com.efkrdnz.magical.magic.kinesis.steel.HostPose;
 import com.efkrdnz.magical.network.FinisherEndPayload;
 import com.efkrdnz.magical.network.FinisherPayload;
@@ -24,7 +22,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -43,8 +40,6 @@ public final class ClientFinishers {
     private static final int FLAT_LIMIT = 12;
     /** Degrees. */
     private static final float KICK = 2.2F;
-    /** Blocks a skewer's blade is drawn out past the farthest body on it. */
-    private static final double REACH_PAST = 0.55D;
 
     private static final List<FinishScene> SCENES = new ArrayList<>();
     private static final List<Debris> DEBRIS = new ArrayList<>();
@@ -180,46 +175,11 @@ public final class ClientFinishers {
     public static Steel steel(int wielder, float partial) {
         for (FinishScene scene : SCENES) {
             FinishGroup group = scene.group();
-            if (group.wielder == wielder && (group.grip == Grip.EDGE || group.grip == Grip.EDGES || group.grip == Grip.POINT) && !scene.isLetGo()) {
+            if (group.wielder == wielder && (group.grip == Grip.EDGE || group.grip == Grip.EDGES) && !scene.isLetGo()) {
                 return new Steel(group.finisher, scene.ticks(partial), scene.beat(0), scene.beat(1));
             }
         }
         return null;
-    }
-
-    /** The sword a thrust of theirs has bodies on: its grip, the way its blade goes, and the way its edge is turned. */
-    public record Skewered(Vec3 grip, Vec3 blade, Vec3 edge, double reach) {}
-
-    /** Null for none: from the nearest of them, since the blade is the same through all of them. */
-    public static Skewered skewered(int wielder, float partial) {
-        double reach = 0.0D;
-        Vec3[] found = null;
-        FinishScene first = null;
-        for (FinishScene scene : SCENES) {
-            if (scene.wielder() != wielder) {
-                continue;
-            }
-            Vec3[] blade = scene.blade(partial);
-            if (blade == null) {
-                continue;
-            }
-            // Out past the farthest of them, so that it is seen to go through every one.
-            reach = Math.max(reach, scene.stood(partial).subtract(blade[0]).dot(blade[1].normalize()) + REACH_PAST);
-            if (scene.at() == 0) {
-                found = blade;
-                first = scene;
-            }
-        }
-        if (found == null) {
-            return null;
-        }
-        Vec3 way = found[1].normalize();
-        Vec3 square = way.cross(new Vec3(0.0D, 1.0D, 0.0D));
-        Vec3 edge = square.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : square.normalize();
-        double turned = Skewer.turned(first.ticks(partial), (first.group().hands & HandPair.RIGHT) != 0 ? 1 : -1);
-        // The edge turns with the twist: Rodrigues about the blade.
-        Vec3 twisted = edge.scale(Math.cos(turned)).add(way.cross(edge).scale(Math.sin(turned))).add(way.scale(way.dot(edge) * (1.0D - Math.cos(turned))));
-        return new Skewered(found[0], way, twisted, reach);
     }
 
     /** Whether the swords of a Host of theirs are in somebody. */

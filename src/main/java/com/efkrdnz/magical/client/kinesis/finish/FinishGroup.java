@@ -3,7 +3,6 @@ package com.efkrdnz.magical.client.kinesis.finish;
 import com.efkrdnz.magical.client.kinesis.finish.CorpseMesh.Face;
 import com.efkrdnz.magical.entity.steel.SwordHostEntity;
 import com.efkrdnz.magical.magic.kinesis.HandPair;
-import com.efkrdnz.magical.magic.kinesis.finish.Skewer;
 import com.efkrdnz.magical.magic.kinesis.finish.Among;
 import com.efkrdnz.magical.magic.kinesis.finish.Anatomy;
 import com.efkrdnz.magical.magic.kinesis.finish.FinishPlace.Spot;
@@ -56,9 +55,6 @@ final class FinishGroup {
 
     /** What swords kill stands as it stood. */
     Staging staging(int at, CorpseMesh corpse) {
-        if (grip == Grip.POINT) {
-            return Staging.standing(Skewer.facing(spots.get(at), (hands & HandPair.RIGHT) != 0 ? 1 : -1), corpse.anatomy);
-        }
         return grip.isSteel() ? Staging.standing(Math.toRadians(spots.get(at).angle()) - corpse.yaw, corpse.anatomy) : Staging.of(finisher, corpse.anatomy);
     }
 
@@ -131,7 +127,7 @@ final class FinishGroup {
 
     /** The hands that are drawn with one of them: each has its own, or the last or the first has both. */
     int handsOf(int at) {
-        if (grip.isSteel() || grip == Grip.POINT) {
+        if (grip.isSteel()) {
             // There is a sword in each, and that is drawn with the swords.
             return 0;
         }

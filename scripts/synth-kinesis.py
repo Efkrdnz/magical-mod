@@ -719,17 +719,6 @@ def swordhand_home():
     return tick + second * 0.8 + sweep(t, 420.0, 190.0, 40.0) * np.exp(-t * 34.0) * 0.7 + rung(t, 2637.0, STEEL, 3.6) * 0.22
 
 
-def swordhand_twist():
-    """The blade turned in what is on it: steel grinding round inside something wet, and creaking as it goes."""
-    t = seconds(0.6)
-    turn = np.clip(t / 0.5, 0, 1)
-    tail = np.where(t < 0.46, 1.0, np.exp(-(t - 0.46) * 26.0))
-    creak = sweep(t, 190.0, 92.0, 4.0) * (0.55 + 0.45 * np.sin(2 * np.pi * np.cumsum(34.0 + 34.0 * turn) / RATE)) * np.minimum(t / 0.05, 1.0) * tail
-    grind = moving_air("swordhand_twist", t, 450.0, 4200.0, 0.5 + 0.4 * turn) * np.minimum(t / 0.08, 1.0) * tail
-    wet = moving_air("swordhand_twist/wet", t, 160.0, 1400.0, 0.3 * turn) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(11.0 + 9.0 * turn) / RATE) ** 2) * tail
-    return creak * 0.55 + grind * 0.3 + wet * 0.35 + rung(t, 1320.0, STEEL, 3.0) * 0.05
-
-
 def puppet_flick():
     """A finger goes, and a line pays out behind what it threw."""
     t = seconds(0.55)
@@ -839,7 +828,7 @@ def main():
                  swordhand_draw, swordhand_light, swordhand_heavy, swordhand_thrust, swordhand_part, swordhand_string, swordhand_loose,
                  swordhand_catch, swordhand_host, swordhand_unison,
                  swordhand_grow, swordhand_fall, swordhand_sunder, swordhand_shut, swordhand_pull, swordhand_make, swordhand_pin, swordhand_unpin,
-                 swordhand_sheathe, swordhand_home, swordhand_twist,
+                 swordhand_sheathe, swordhand_home,
                  puppet_flick, puppet_hook, puppet_reel, puppet_strain, puppet_wire, puppet_snap, pair_found):
         write(make.__name__, make())
 

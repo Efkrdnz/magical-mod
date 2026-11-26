@@ -28,9 +28,6 @@ public record EdgePose(BladePose pose, Vec3 mouth, Vec3 into) {
     private static final double DRAWN = 38.5D;
     private static final double OVER = 44.0D;
     private static final double THUMB = 0.14D;
-    /** Ticks: the thrust is where the show has it, and it starts home. */
-    private static final double POINT_ON = 6.0D;
-    private static final double POINT_DOWN = 35.0D;
     /** Of a sword, what is never in: to the far side of its guard. */
     private static final double HILT = 0.4D;
     /** Of both: they are crossed, and stay so until a hand draws back for its cut. */
@@ -81,24 +78,6 @@ public record EdgePose(BladePose pose, Vec3 mouth, Vec3 into) {
         }
         double u = BladePose.smooth((t - DRAWN) / (OVER - DRAWN));
         return new EdgePose(BladePose.made(there.toward(BladePose.rest(kind, f, side), u), f, 0.0D, BladePose.FIST, true), null, null);
-    }
-
-    /**
-     * Impale and Skewer: the thrust is brought to where the blade is, through them, and held there while it is lifted
-     * and turned; then it is taken home. {@code at}, {@code blade} and {@code edge} are the sword's, as the show says.
-     */
-    public static BladePose point(double t, Cut before, WeaponKind kind, Frame f, boolean right, Vec3 at, Vec3 blade, Vec3 edge) {
-        BladePose last = swung(Math.min(t, SWUNG), before, kind, f, right);
-        Key on = new Key(at, blade, edge);
-        if (t < POINT_ON) {
-            double u = BladePose.smooth(t / POINT_ON);
-            return BladePose.made(new Key(last.at(), last.blade(), last.edge()).toward(on, u), f, last.weight() * (1.0D - u), BladePose.FIST, true);
-        }
-        if (t < POINT_DOWN) {
-            return BladePose.made(on, f, 0.0D, BladePose.FIST, true);
-        }
-        double u = BladePose.smooth((t - POINT_DOWN) / (OVER - POINT_DOWN));
-        return BladePose.made(on.toward(BladePose.rest(kind, f, right ? 1.0D : -1.0D), u), f, 0.0D, BladePose.FIST, true);
     }
 
     /** How much of the blade is out, of 1. */

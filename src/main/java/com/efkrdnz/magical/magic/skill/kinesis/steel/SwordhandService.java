@@ -746,12 +746,6 @@ public final class SwordhandService {
         return hand != null && hand.isArmed() && hand.hurled == null && hand.kind.hasEdge();
     }
 
-    /** How long the blade in this hand is, as its swing has it; a plain sword's for an empty one. */
-    public static double blade(ServerPlayer player, int side) {
-        ItemStack arm = arm(player, side);
-        return SwordWeapons.blade(arm.isEmpty() ? new ItemStack(net.minecraft.world.item.Items.IRON_SWORD) : arm, rung(player), stats(player).size());
-    }
-
     /** These hands are at a body that dies of their swords, until it has. */
     public static void finishes(ServerPlayer player, int hands) {
         SwordhandService wielder = WIELDERS.get(player.getUUID());

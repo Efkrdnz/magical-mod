@@ -63,11 +63,7 @@ public enum Finisher {
     /** Jerked up on its strings, turned over, and its limbs drawn off up them one by one, the head last. */
     UNSTRUNG(Grip.STRUNG, End.LIMBS),
     /** Through a web of wire: two cuts each way at once, and nine pieces. */
-    DICE(Grip.WEB, End.SLICES),
-    /** Run through, lifted on the blade, and the sword turned in it until it bursts. */
-    IMPALE(Grip.POINT, End.BURST),
-    /** A row of them run through, packed down the blade together, and all of them burst at the turn of it. */
-    SKEWER(Grip.POINT, End.BURST);
+    DICE(Grip.WEB, End.SLICES);
 
     /**
      * What is left: a head and a body, two halves, bits, all of it to come apart later, pulp, a body without
@@ -84,8 +80,6 @@ public enum Finisher {
     private static final double ALL_CHEST = 1.4D;
     /** Of one that is the finisher for what it is, how many chances it has for another's one. */
     private static final int FAVOURED = 3;
-    /** Of a thrust, how many chances the point has against a Sheathe's one. */
-    private static final int POINTED = 2;
 
     private final Grip grip;
     private final End end;
@@ -106,15 +100,12 @@ public enum Finisher {
 
     /** Whether it is swords that do it, or a wire. */
     public boolean isSteel() {
-        return this == SHEATHE || this == QUARTER || this == HEDGEHOG || this == SEVER || this == UNSTRUNG || this == DICE
-                || this == IMPALE || this == SKEWER;
+        return this == SHEATHE || this == QUARTER || this == HEDGEHOG || this == SEVER || this == UNSTRUNG || this == DICE;
     }
 
     private boolean suitsSteel(Grip hands, int count) {
         return switch (this) {
-            case SHEATHE -> hands == Grip.EDGE || hands == Grip.EDGES || hands == Grip.POINT;
-            case IMPALE -> hands == Grip.POINT && count == 1;
-            case SKEWER -> hands == Grip.POINT && count > 1;
+            case SHEATHE -> hands == Grip.EDGE || hands == Grip.EDGES;
             case QUARTER -> hands == Grip.EDGES && count == 1;
             case HEDGEHOG -> hands == Grip.HOST;
             case SEVER -> hands == Grip.WIRE && count == 1;
@@ -125,7 +116,7 @@ public enum Finisher {
     }
 
     public boolean suits(Grip hands, Anatomy body) {
-        if (hands.isSteel() || hands == Grip.POINT || isSteel()) {
+        if (hands.isSteel() || isSteel()) {
             return suitsSteel(hands, 1);
         }
         if (hands == Grip.FLAT || this == FLATTEN) {
@@ -145,7 +136,7 @@ public enum Finisher {
             case REND, CLICK, WHIRL -> body.hasHead() && body.limbs().size() >= LIMBS;
             case MASH -> true;
             case PIERCE -> isBroad(body);
-            case CLASH, KNOCK, STACK, CLUB, FLATTEN, SHEATHE, QUARTER, HEDGEHOG, SEVER, UNSTRUNG, DICE, IMPALE, SKEWER -> false;
+            case CLASH, KNOCK, STACK, CLUB, FLATTEN, SHEATHE, QUARTER, HEDGEHOG, SEVER, UNSTRUNG, DICE -> false;
         };
     }
 
@@ -161,7 +152,7 @@ public enum Finisher {
         if (bodies.size() == 1) {
             return suits(hands, bodies.getFirst());
         }
-        if (hands.isSteel() || hands == Grip.POINT || isSteel()) {
+        if (hands.isSteel() || isSteel()) {
             return suitsSteel(hands, bodies.size());
         }
         if (hands == Grip.FLAT || grip != null && grip != hands) {
@@ -183,7 +174,6 @@ public enum Finisher {
             case CLASH, KNOCK -> 2;
             case STACK -> STACKED;
             case CLUB -> 5;
-            case SKEWER -> 3;
             default -> 1;
         };
     }
@@ -196,7 +186,6 @@ public enum Finisher {
             // One hand's work, where there are two.
             case CLICK -> bodies.size() > 1 && hands == Grip.BOTH ? 0 : 1;
             case CLASH, PIERCE -> FAVOURED;
-            case IMPALE, SKEWER -> POINTED;
             case MASH -> bodies.size() > 2 ? FAVOURED : 1;
             default -> 1;
         };
@@ -218,8 +207,7 @@ public enum Finisher {
                 chances.add(finisher);
             }
         }
-        // Of a thrust there are two to choose from, and never the last one would only be taking turns.
-        List<Finisher> others = hands == Grip.POINT ? chances : chances.stream().filter(finisher -> finisher != last).toList();
+        List<Finisher> others = chances.stream().filter(finisher -> finisher != last).toList();
         List<Finisher> from = others.isEmpty() ? chances : others;
         return from.get(Math.floorMod(seed, from.size()));
     }

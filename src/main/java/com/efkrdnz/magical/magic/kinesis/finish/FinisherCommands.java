@@ -60,7 +60,6 @@ public final class FinisherCommands {
             return bodies.size();
         }
         return FinishService.stage(player, bodies, finisher == Finisher.HEDGEHOG ? FinishService.Way.HOST
-                : finisher == Finisher.IMPALE || finisher == Finisher.SKEWER ? FinishService.Way.POINT
                 : finisher != null && finisher.isSteel() ? FinishService.Way.EDGE : FinishService.Way.HANDS);
     }
 
