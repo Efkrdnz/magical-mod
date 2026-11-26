@@ -108,7 +108,7 @@ All payload records in `network/` (24 payloads). `MagicalNetwork` registers them
 
 ### Classes
 
-`classes/MagicalClasses.java` — 62 classes (Blacksmith → Divinesmith, Warrior → Berserker/Warden, etc.) as `MagicalClassDefinition` records with parent class, XP cost, granted skill IDs. Tree-based progression tracked in `MagicalClassProgress`. `PlayerMagicState.evolveClass` validates prerequisites and grants skills.
+`classes/MagicalClasses.java` — 62 classes (Blacksmith → Divinesmith, Warrior → Berserker/Warden, etc., plus the hidden Sword Summoner → Sword Rider → Sword Saint → Sword God line and the Esper → Telekinetic → Far Hand → Hundred Hands → World Lifter → Unmoved Mover line) as `MagicalClassDefinition` records with parent class, XP cost, granted skill IDs. Tree-based progression tracked in `MagicalClassProgress`. `PlayerMagicState.evolveClass` validates prerequisites and grants skills.
 
 ### Passives & curses
 
