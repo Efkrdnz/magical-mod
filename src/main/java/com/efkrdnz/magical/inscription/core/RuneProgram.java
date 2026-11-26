@@ -37,7 +37,7 @@ public final class RuneProgram {
         /** As the forge's own fuse burns: {@code Payload.BASE_TIMER_TICKS}. */
         public static final int FUSE_TICKS = 8;
 
-        static Event of(String operator) {
+        public static Event of(String operator) {
             return switch (operator) {
                 case "trigger" -> IMPACT;
                 case "fuse" -> TIMER;

@@ -248,11 +248,25 @@ final class TableBench {
     }
 
     /** A drawing from somewhere else: onto this plate when it is one, or onto a practice plate. */
-    void receive(Drawing drawing) {
+    /**
+     * Lays a drawing on the table as Paste does. On a forged weapon its runes are matched to the weapon's own
+     * (a shared design never gives a weapon a rune it was not forged with, nor takes one away); on an item
+     * that was never forged they are left out. A practice plate takes them as they are.
+     */
+    com.efkrdnz.magical.inscription.core.RuneFit receive(Drawing drawing) {
         if (drawing.design().plate() != plate()) {
             takeDraft(drawing.design().plate());
         }
-        edit(drawing);
+        com.efkrdnz.magical.inscription.core.RuneFit fit = target == null
+                ? com.efkrdnz.magical.inscription.core.RuneFit.none(drawing.design())
+                : com.efkrdnz.magical.inscription.ForgeRunes.fitTo(target.stack(), drawing.design());
+        edit(fit.changed() ? new Drawing(fit.design(), drawing.name(), drawing.light(), drawing.flourish()) : drawing);
+        return fit;
+    }
+
+    /** Whether what is on the table is a forged weapon, whose runes a shared design can be laid onto. */
+    boolean forged() {
+        return target != null && com.efkrdnz.magical.forge.ForgedWeapons.get(target.stack()).isPresent();
     }
 
     boolean canUndo() {

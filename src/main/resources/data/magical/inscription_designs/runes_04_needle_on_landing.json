@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Needle on Landing",
+  "about": "A trigger after the last form: each slash that lands fires the caster behind it",
+  "tags": ["forge-runes", "sword"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "####*o"
+  ],
+  "parts": [
+    {"at": [0, 2], "rune": "high"},
+    {"at": [1, 2], "rune": "fire"},
+    {"at": [2, 2], "rune": "slash"},
+    {"at": [3, 2], "rune": "trigger"},
+    {"at": [4, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

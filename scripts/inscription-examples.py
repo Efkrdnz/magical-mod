@@ -26,7 +26,7 @@ TRIGGER_WORDS = {"button": "key held", "switch": "key tapped (switch)", "pin": "
                  "low": "low health", "burning": "burning", "wet": "wet", "night": "night", "enemy": "enemy near",
                  "thrown": "thrown", "landed": "landed", "stepped": "stepped on",
                  "powered": "redstone signal", "sighted": "target in sight", "fed": "network has mana"}
-PART_SYMBOLS = "cri><+@*|/"
+PART_SYMBOLS = "cri><+@*|/#"
 
 EXAMPLES = []
 
@@ -46,6 +46,14 @@ def cast(verses, at="look", origin="plate", level=0):
     out = {"spell": {"verses": ["magical:" + verse for verse in verses], "from": origin, "at": at}}
     if level:
         out["value"] = level
+    return out
+
+
+def rn(rune, facing=None):
+    """A forge rune, named as the Runeforge names it (written # in a row)."""
+    out = {"rune": rune}
+    if facing:
+        out["facing"] = facing
     return out
 
 
@@ -304,6 +312,26 @@ example("relay_watcher", "Watcher", "In a relay: a signal out of its front while
         ["core", "logic", "relay"], "core", CORE + [">─/─o"], [{}, t("sighted")],
         "run:10 cast:0 close:sighted run:10 cast:0")
 
+# ---------------------------------------------------------------- forge runes: a forged weapon's own runes, rewired
+# These fit only a forged weapon: laid on one, their runes are matched to the runes it was forged with, and
+# handed over as their own item, the weapon is forged from the plate. The hilt (the grade) starts the line.
+
+FORGED = ["forge-runes", "sword"]
+example("runes_01_sneak_reach", "Sneak Reach", "A second Reach behind a sneak contact: the slash reaches further while you sneak",
+        FORGED, "blade", ROW + ["####/#o"],
+        [rn("high"), rn("fire"), rn("slash"), rn("reach"), t("sneak"), rn("reach")], "run:10 cast:0")
+example("runes_02_night_fire", "Night Fire", "The element sits behind a night contact: by day the forged swing does not come",
+        FORGED, "blade", ROW + ["#/##o"], [rn("high"), t("night"), rn("fire"), rn("slash")], "run:10 cast:0")
+example("runes_03_grounded_thrust", "Grounded Thrust", "A Thrust follows the Slash as a second step only while your feet are on the ground",
+        FORGED, "blade", ROW + ["###/#o"],
+        [rn("high"), rn("fire"), rn("slash"), t("airborne", closed=True), rn("thrust")], "run:10 cast:0")
+example("runes_04_needle_on_landing", "Needle on Landing", "A trigger after the last form: each slash that lands fires the caster behind it",
+        FORGED, "blade", ROW + ["####*o"],
+        [rn("high"), rn("fire"), rn("slash"), rn("trigger"), cast(["needle"])], "run:10 cast:0")
+example("runes_05_heavy_in_the_air", "Heavy in the Air", "On an axe: the Heavy temper is reached only while you are in the air",
+        ["forge-runes", "axe"], "head", ["", "", "", ""] + ["###/#o"],
+        [rn("high"), rn("terra"), rn("cleave"), t("airborne"), rn("heavy")], "run:10 cast:0")
+
 # ---------------------------------------------------------------- the presets, read out of Preset.java
 
 PRESET_TAGS = {
@@ -332,13 +360,15 @@ def catalogue(documents):
     groups = {}
     for key, document in documents:
         tags = document["tags"]
-        group = "Start here" if "start-here" in tags else "Logic" if "logic" in tags else document["plate"]
+        group = ("Start here" if "start-here" in tags else "Logic" if "logic" in tags
+                 else "Forge runes" if "forge-runes" in tags else document["plate"])
         groups.setdefault(group, []).append((key, document))
-    order = ["Start here", "Logic"] + [plate for plate in ITEMS if plate in groups]
+    order = ["Start here", "Logic"] + (["Forge runes"] if "Forge runes" in groups else []) + [plate for plate in ITEMS if plate in groups]
     titles = {"blade": "Swords", "head": "Axes", "shaft": "Staffs", "boss": "Shields", "helm": "Helmets",
               "chest": "Chestplates", "legs": "Leggings", "boots": "Boots", "shell": "Shells (thrown)",
               "slab": "Slabs (set down)", "charm": "Charms (carried)",
-              "core": "Machine cores (turrets and relays)"}
+              "core": "Machine cores (turrets and relays)",
+              "Forge runes": "Forge runes (forged weapons only: matched to the weapon's own runes)"}
     lines = ["# Inscription examples", "",
              "Every design the mod ships, written by `scripts/inscription-examples.py`. Open the Inscription Table,",
              "press **Designs**, and pick one to lay it on the table; or `/magical inscription example <key>` (operators),",

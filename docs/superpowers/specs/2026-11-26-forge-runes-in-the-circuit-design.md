@@ -1,6 +1,6 @@
 # Forge runes in the circuit
 
-Date: 2026-11-26. Status: phases 1 and 2 built (see "As built" at the end). Builds on the Runeforge (`forge/`, the drawn rune chain) and
+Date: 2026-11-26. Status: all three phases built (see "As built" at the end). Builds on the Runeforge (`forge/`, the drawn rune chain) and
 the Inscription Table (`2026-11-25-inscription-table-design.md`). The inscription system is **Arcane
 Engineering by Gorilla of Destiny** (`@gorillaofdestiny_dnd`), used with permission and credited
 everywhere; nothing of the book is copied.
@@ -232,3 +232,17 @@ What changed from the design above while it was built:
   do not shorten it, unlike the forge's own payload fuse.
 - **Looks** (asked for with this phase): forge runes are drawn as burning neon in a colour per kind that
   drifts and shimmers along the line, with an aura and circling motes, on the table and on the item.
+
+## As built (phase 3)
+
+- **Fitting** (`RuneFit`, pure): a design laid on a forged weapon keeps each of its runes while the weapon
+  has one of that rune left, leaves the rest out, and lays the weapon's own unplaced runes aside unwired -
+  in the cell its plate held them in if that is free, else in the plate's last free cells. Only a full plate
+  loses one, and the table says so in red. An item that was never forged takes no runes.
+- **One door**: every way a design reaches the table (paste, import, the Designs list, a preset) goes through
+  `TableBench.receive`, which fits and reports. Designs with runes are offered under Fits this only to a
+  forged weapon.
+- **Examples**: five rune examples (`forge-runes` tag, their own group). Given as their own item, the weapon
+  is forged from the plate; cut into a forged weapon, they are fitted to it.
+- **A fix found on the way**: the review's liveness reading did not know runes, so a caster behind a rune
+  line was said to get no charge. It does now.

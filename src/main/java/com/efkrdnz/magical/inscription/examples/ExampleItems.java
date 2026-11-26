@@ -1,5 +1,10 @@
 package com.efkrdnz.magical.inscription.examples;
 
+import com.efkrdnz.magical.forge.ForgedWeapon;
+import com.efkrdnz.magical.forge.ForgedWeapons;
+import com.efkrdnz.magical.inscription.ForgeRunes;
+import com.efkrdnz.magical.inscription.core.Design;
+import com.efkrdnz.magical.inscription.core.Drawing;
 import com.efkrdnz.magical.inscription.ChargeCodec;
 import com.efkrdnz.magical.inscription.Inscription;
 import com.efkrdnz.magical.inscription.core.Charge;
@@ -49,7 +54,20 @@ public final class ExampleItems {
      * preset command does. The same example always has the same id, so two copies of a tab's item stack.
      */
     public static ItemStack cut(ItemStack stack, DesignFile.Entry entry, String engraver, UUID id) {
-        stack.set(MagicalDataComponents.INSCRIPTION.get(), new Inscription(id, engraver, entry.drawing()));
+        Drawing drawing = entry.drawing();
+        if (ForgeRunes.carries(drawing.design())) {
+            java.util.Optional<ForgedWeapon> held = ForgedWeapons.get(stack);
+            if (held.isPresent()) {
+                // A forged weapon keeps its own runes: the example is wired round what it has.
+                Design fitted = ForgeRunes.fitTo(stack, drawing.design()).design();
+                drawing = new Drawing(fitted, drawing.name(), drawing.light(), drawing.flourish());
+                ForgedWeapons.write(stack, ForgeRunes.rewritten(held.get(), fitted));
+            } else {
+                // Its own item is forged from its plate, as the forge would have made it.
+                ForgeRunes.forgedFrom(drawing.design()).ifPresent(weapon -> ForgedWeapons.write(stack, weapon));
+            }
+        }
+        stack.set(MagicalDataComponents.INSCRIPTION.get(), new Inscription(id, engraver, drawing));
         ChargeCodec.set(stack, Charge.EMPTY.filled(Inscription.of(stack).circuit()));
         return stack;
     }

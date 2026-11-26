@@ -32,6 +32,16 @@ Arcane Engineering is by Gorilla of Destiny (@gorillaofdestiny_dnd); every desig
 | Repeater | `relay_repeater` | machine core | redstone signal | In a relay: a signal at its back comes out of its front |
 | Watcher | `relay_watcher` | machine core | target in sight | In a relay: a signal out of its front while an enemy is in sight of it |
 
+## Forge runes (forged weapons only: matched to the weapon's own runes)
+
+| Example | Key | On | When | What it does |
+|---|---|---|---|---|
+| Sneak Reach | `runes_01_sneak_reach` | netherite sword | sneaking | A second Reach behind a sneak contact: the slash reaches further while you sneak |
+| Night Fire | `runes_02_night_fire` | netherite sword | night | The element sits behind a night contact: by day the forged swing does not come |
+| Grounded Thrust | `runes_03_grounded_thrust` | netherite sword | in the air | A Thrust follows the Slash as a second step only while your feet are on the ground |
+| Needle on Landing | `runes_04_needle_on_landing` | netherite sword | always | A trigger after the last form: each slash that lands fires the caster behind it |
+| Heavy in the Air | `runes_05_heavy_in_the_air` | netherite axe | in the air | On an axe: the Heavy temper is reached only while you are in the air |
+
 ## Swords
 
 | Example | Key | On | When | What it does |

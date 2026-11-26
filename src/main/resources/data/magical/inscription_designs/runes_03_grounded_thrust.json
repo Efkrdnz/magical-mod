@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Grounded Thrust",
+  "about": "A Thrust follows the Slash as a second step only while your feet are on the ground",
+  "tags": ["forge-runes", "sword"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "###/#o"
+  ],
+  "parts": [
+    {"at": [0, 2], "rune": "high"},
+    {"at": [1, 2], "rune": "fire"},
+    {"at": [2, 2], "rune": "slash"},
+    {"at": [3, 2], "trigger": "airborne", "closed": true},
+    {"at": [4, 2], "rune": "thrust"}
+  ]
+}

@@ -140,6 +140,48 @@ public final class ForgeRunes {
         return Design.of(cut.plate(), marks);
     }
 
+    // ---------------------------------------------------------------- sharing
+
+    /** The quality an example's weapon is forged at: it was never drawn, so it is middling. */
+    public static final int EXAMPLE_QUALITY = 60;
+
+    /**
+     * A design laid on this stack, its runes matched to the runes the weapon carries ({@link RuneFit}). A
+     * weapon that was never forged takes no runes; a forged one never gains a rune and never loses one.
+     */
+    public static com.efkrdnz.magical.inscription.core.RuneFit fitTo(ItemStack stack, Design incoming) {
+        Optional<ForgedWeapon> forged = ForgedWeapons.get(stack);
+        if (forged.isEmpty() && !carries(incoming)) {
+            return com.efkrdnz.magical.inscription.core.RuneFit.none(incoming);
+        }
+        return com.efkrdnz.magical.inscription.core.RuneFit.of(incoming,
+                forged.map(ForgeRunes::forged).orElse(Map.of()), forTable(stack));
+    }
+
+    /**
+     * The weapon a design's runes make, as the forge would have made it: its hilt's grade, its first element
+     * and temper, and every form, modifier and operator on the plate. Empty when the plate has no hilt, no
+     * element or no form, which is no forged weapon.
+     */
+    public static Optional<ForgedWeapon> forgedFrom(Design design) {
+        String grade = null;
+        String element = null;
+        for (int cell : design.cellsOf(MarkKind.RUNE)) {
+            String id = RuneIndex.id(design.at(cell).value());
+            RuneIndex.Kind kind = RuneIndex.kind(id);
+            grade = grade == null && kind == RuneIndex.Kind.GRADE ? id : grade;
+            element = element == null && kind == RuneIndex.Kind.ELEMENT ? id : element;
+        }
+        Optional<com.efkrdnz.magical.forge.chain.ForgeGrade> resolved = com.efkrdnz.magical.forge.chain.ForgeGrade.byName(grade);
+        if (resolved.isEmpty() || element == null) {
+            return Optional.empty();
+        }
+        ForgedWeapon base = new ForgedWeapon(ForgeIds.id(element), resolved.get(), Optional.empty(), List.of(), List.of(),
+                List.of(), EXAMPLE_QUALITY, 0L);
+        ForgedWeapon made = rewritten(base, design);
+        return made.forms().isEmpty() ? Optional.empty() : Optional.of(made);
+    }
+
     // ---------------------------------------------------------------- the table
 
     /** How many of each rune the weapon carries, by id. */

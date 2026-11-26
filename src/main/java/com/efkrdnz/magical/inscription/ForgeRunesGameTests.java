@@ -261,4 +261,49 @@ public final class ForgeRunesGameTests {
             helper.succeed();
         });
     }
+
+    private static com.efkrdnz.magical.inscription.core.DesignFile.Entry example(GameTestHelper helper, String key) {
+        return com.efkrdnz.magical.inscription.examples.ExampleShelf
+                .find(com.efkrdnz.magical.inscription.examples.ExampleShelf.server(), key)
+                .orElseThrow(() -> new IllegalStateException("no shipped example " + key)).entry();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "forge_runes_8")
+    public static void aRuneExampleOfItsOwnComesForgedFromItsPlateAndSwings(GameTestHelper helper) {
+        helper.runAtTickTime(1, () -> {
+            ItemStack given = com.efkrdnz.magical.inscription.examples.ExampleItems.cut(example(helper, "runes_01_sneak_reach"));
+            ForgedWeapon weapon = ForgedWeapons.get(given).orElse(null);
+            helper.assertTrue(weapon != null, "the example's own sword is forged");
+            helper.assertTrue(weapon.grade() == ForgeGrade.HIGH && weapon.element().getPath().equals("fire"),
+                    "from its hilt and its element: " + weapon);
+            helper.assertTrue(ForgeRunes.forged(weapon).equals(java.util.Map.of("high", 1, "fire", 1, "slash", 1, "reach", 2)),
+                    "with exactly the runes on its plate: " + ForgeRunes.forged(weapon));
+            ServerPlayer player = holding(helper, given, "forge-runes-8");
+            ForgeComboService.onStrike(player, PRESS);
+            helper.assertTrue(strikes(helper, player) > 0, "and it swings as forged");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "forge_runes_9")
+    public static void aRuneExampleCutIntoAForgedWeaponKeepsThatWeaponsRunes(GameTestHelper helper) {
+        helper.runAtTickTime(1, () -> {
+            ItemStack stack = new ItemStack(Items.IRON_SWORD);
+            ForgedWeapon frost = new ForgedWeapon(ForgeIds.id("frost"), ForgeGrade.MASTER, Optional.empty(),
+                    List.of(ForgeIds.id("thrust")), List.of(), List.of(ForgeIds.id("thrust")), 70, 0L);
+            ForgedWeapons.write(stack, frost);
+            com.efkrdnz.magical.inscription.examples.ExampleItems.cut(stack, example(helper, "runes_01_sneak_reach"), "test",
+                    UUID.randomUUID());
+            Design plate = Inscription.of(stack).design();
+            java.util.Map<String, Integer> laid = new java.util.HashMap<>();
+            for (int cell : plate.cellsOf(MarkKind.RUNE)) {
+                laid.merge(RuneIndex.id(plate.at(cell).value()), 1, Integer::sum);
+            }
+            helper.assertTrue(laid.equals(java.util.Map.of("master", 1, "frost", 1, "thrust", 1)),
+                    "the plate holds the weapon's own runes and no others: " + laid);
+            helper.assertTrue(ForgeRunes.forged(ForgedWeapons.get(stack).orElseThrow()).equals(laid),
+                    "and the weapon is what its plate says");
+            helper.succeed();
+        });
+    }
 }

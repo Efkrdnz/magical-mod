@@ -1,0 +1,19 @@
+{
+  "magical_inscription": 1,
+  "name": "Night Fire",
+  "about": "The element sits behind a night contact: by day the forged swing does not come",
+  "tags": ["forge-runes", "sword"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "#/##o"
+  ],
+  "parts": [
+    {"at": [0, 2], "rune": "high"},
+    {"at": [1, 2], "trigger": "night"},
+    {"at": [2, 2], "rune": "fire"},
+    {"at": [3, 2], "rune": "slash"}
+  ]
+}

@@ -88,7 +88,10 @@ public final class InscriptionCommands {
         }
         ItemStack held = player.getMainHandItem();
         String name = shelved.entry().name();
-        if (Plates.of(held) == shelved.entry().plate()) {
+        // An example that rewires forge runes is cut only into a forged weapon, whose runes it is matched to.
+        boolean takesRunes = !ForgeRunes.carries(shelved.entry().drawing().design())
+                || com.efkrdnz.magical.forge.ForgedWeapons.get(held).isPresent();
+        if (Plates.of(held) == shelved.entry().plate() && takesRunes) {
             ExampleItems.cut(held, shelved.entry(), player.getGameProfile().getName(), UUID.randomUUID());
             context.getSource().sendSuccess(() -> Component.translatable("inscription.magical.example.cut", name), false);
             return 1;

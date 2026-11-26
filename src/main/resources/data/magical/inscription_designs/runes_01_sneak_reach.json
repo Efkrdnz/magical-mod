@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Sneak Reach",
+  "about": "A second Reach behind a sneak contact: the slash reaches further while you sneak",
+  "tags": ["forge-runes", "sword"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "####/#o"
+  ],
+  "parts": [
+    {"at": [0, 2], "rune": "high"},
+    {"at": [1, 2], "rune": "fire"},
+    {"at": [2, 2], "rune": "slash"},
+    {"at": [3, 2], "rune": "reach"},
+    {"at": [4, 2], "trigger": "sneak"},
+    {"at": [5, 2], "rune": "reach"}
+  ]
+}

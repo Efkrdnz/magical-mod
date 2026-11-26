@@ -117,10 +117,11 @@ public final class InscriptionTableScreen extends Screen implements HudDebug.Cap
         PlateKind plate = PlateKind.byKey(laid);
         Drawing imported = com.efkrdnz.magical.client.inscription.DesignFiles.takeWaiting();
         if (imported != null) {
-            bench.receive(imported);
+            com.efkrdnz.magical.inscription.core.RuneFit fit = bench.receive(imported);
             tell(say(KEY + "designs.laid", imported.name()), InscriptionArt.NEAR);
+            runes(fit);
         } else if (preset != null) {
-            bench.receive(preset.drawing());
+            runes(bench.receive(preset.drawing()));
         } else if (plate != null) {
             bench.takeDraft(plate);
         } else if (bench.target() == null && bench.design().isEmpty() && !bench.items().isEmpty()) {
@@ -405,9 +406,18 @@ public final class InscriptionTableScreen extends Screen implements HudDebug.Cap
             return;
         }
         hands.forget();
-        bench.receive(read.drawing());
+        com.efkrdnz.magical.inscription.core.RuneFit fit = bench.receive(read.drawing());
         tell(read.dropped() == 0 ? say(KEY + "pasted") : say(KEY + "pasted_some", read.dropped()),
                 read.dropped() == 0 ? InscriptionArt.NEAR : InscriptionArt.AMBER);
+        runes(fit);
+    }
+
+    /** What laying a design did to a forged weapon's runes, said over whatever was said before it. */
+    private void runes(com.efkrdnz.magical.inscription.core.RuneFit fit) {
+        String words = RuneFitWords.say(fit);
+        if (!words.isEmpty()) {
+            tell(words, RuneFitWords.warns(fit) ? InscriptionArt.RED : InscriptionArt.AMBER);
+        }
     }
 
     @Override

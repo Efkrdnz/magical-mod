@@ -10,8 +10,10 @@ public final class Examples {
     /** The tag that puts a design among the lessons. */
     public static final String START_HERE = "start-here";
     public static final String LOGIC = "logic";
+    /** The tag of an example that rewires a forged weapon's runes: it fits only a forged weapon. */
+    public static final String FORGE_RUNES = "forge-runes";
 
-    /** Lessons, then logic, then the rest by plate, each group by key. */
+    /** Lessons, then logic, then forge runes, then the rest by plate, each group by key. */
     public static final Comparator<DesignFile.Entry> ORDER = Comparator.comparingInt(Examples::group)
             .thenComparingInt(entry -> entry.plate().ordinal()).thenComparing(DesignFile.Entry::key);
 
@@ -37,6 +39,9 @@ public final class Examples {
         if (entry.tags().contains(START_HERE)) {
             return 0;
         }
-        return entry.tags().contains(LOGIC) ? 1 : 2;
+        if (entry.tags().contains(LOGIC)) {
+            return 1;
+        }
+        return entry.tags().contains(FORGE_RUNES) ? 2 : 3;
     }
 }

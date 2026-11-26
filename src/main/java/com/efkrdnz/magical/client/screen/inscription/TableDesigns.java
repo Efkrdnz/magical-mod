@@ -46,12 +46,12 @@ final class TableDesigns {
         PlateKind plate = bench.plate();
         List<TableList.Entry> entries = new ArrayList<>();
         for (ExampleShelf.Shelved shelved : ExampleShelf.shown()) {
-            if (shelved.entry().plate() == plate) {
+            if (fitsHere(shelved.entry(), plate)) {
                 design(entries, shelved.entry());
             }
         }
         for (DesignFolder.Listed listed : mine) {
-            if (listed.ok() && listed.entry().plate() == plate) {
+            if (listed.ok() && fitsHere(listed.entry(), plate)) {
                 design(entries, listed.entry());
             }
         }
@@ -59,6 +59,12 @@ final class TableDesigns {
             entries.add(muted(say(KEY + "designs.none_fit", plateName(plate))));
         }
         return entries;
+    }
+
+    /** Its plate, and if it carries forge runes, a forged weapon on the table for them to be matched to. */
+    private boolean fitsHere(DesignFile.Entry entry, PlateKind plate) {
+        return entry.plate() == plate
+                && (bench.forged() || !com.efkrdnz.magical.inscription.ForgeRunes.carries(entry.drawing().design()));
     }
 
     private List<TableList.Entry> examples() {
@@ -125,8 +131,10 @@ final class TableDesigns {
 
     private void design(List<TableList.Entry> entries, DesignFile.Entry entry) {
         entries.add(new TableList.Entry(entry.name(), plateName(entry.plate()), InscriptionArt.NEAR, null, 0, () -> {
-            bench.receive(entry.drawing());
-            tell.accept(say(KEY + "designs.laid", entry.name()), InscriptionArt.NEAR);
+            com.efkrdnz.magical.inscription.core.RuneFit fit = bench.receive(entry.drawing());
+            String runes = RuneFitWords.say(fit);
+            tell.accept(runes.isEmpty() ? say(KEY + "designs.laid", entry.name()) : runes,
+                    runes.isEmpty() ? InscriptionArt.NEAR : RuneFitWords.warns(fit) ? InscriptionArt.RED : InscriptionArt.AMBER);
             list.close();
         }));
         if (!entry.about().isEmpty()) {
@@ -138,7 +146,10 @@ final class TableDesigns {
         if (entry.tags().contains(Examples.START_HERE)) {
             return say(KEY + "designs.start_here");
         }
-        return entry.tags().contains(Examples.LOGIC) ? say(KEY + "designs.logic") : plateName(entry.plate());
+        if (entry.tags().contains(Examples.LOGIC)) {
+            return say(KEY + "designs.logic");
+        }
+        return entry.tags().contains(Examples.FORGE_RUNES) ? say(KEY + "designs.forge_runes") : plateName(entry.plate());
     }
 
     private static TableList.Entry muted(String text) {
