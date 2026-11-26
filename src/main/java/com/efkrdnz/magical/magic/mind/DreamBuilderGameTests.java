@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.mind;
 
 import com.efkrdnz.magical.MagicalMod;
+import com.efkrdnz.magical.gametest.GameTestChunks;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
 import com.efkrdnz.magical.magic.AuthorityContent;
 import com.efkrdnz.magical.magic.PlayerMagicState;
@@ -55,6 +56,9 @@ public final class DreamBuilderGameTests {
     private static void hold(ServerLevel level, BlockPos... at) {
         for (BlockPos pos : at) {
             level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        }
+        for (BlockPos pos : at) {
+            GameTestChunks.awaitTicking(level, pos, pos);
         }
     }
 

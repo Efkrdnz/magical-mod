@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.mind;
 
 import com.efkrdnz.magical.MagicalMod;
+import com.efkrdnz.magical.gametest.GameTestChunks;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
 import com.efkrdnz.magical.classes.MagicalClasses;
 import com.efkrdnz.magical.registry.MagicalAttachments;
@@ -68,6 +69,7 @@ public final class DreamGuardGameTests {
         BlockPos at = DreamService.at(scape.plot(), new Offset(0, 0, 0));
         net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos(at);
         level.setChunkForced(chunk.x, chunk.z, true);
+        GameTestChunks.awaitTicking(level, at, at);
         helper.runAfterDelay(5, () -> {
             try {
                 Tadpole tadpole = new Tadpole(EntityType.TADPOLE, level);

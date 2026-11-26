@@ -56,7 +56,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SwordhandFeatsGameTests {
     private static final String TEMPLATE = SwordhandGameTests.TEMPLATE;
-    /** The blocks these tests count, one each and none used anywhere else in the mod, so a neighbouring batch cannot add to a count. */
+    /** The blocks these tests count, one each and none used anywhere else in the mod, so nothing an earlier batch left can add to a count. */
     private static final Block THEIRS = Blocks.RAW_GOLD_BLOCK;
     private static final Block LENT = Blocks.PACKED_MUD;
     private static final Block LASTING_GROUND = Blocks.RAW_IRON_BLOCK;
@@ -276,9 +276,9 @@ public final class SwordhandFeatsGameTests {
      * A test's structure is cleared for it, but what an earlier batch threw past its own edge is not, and
      * where that lies depends on how every batch in the mod is laid out: counting all the gold within twenty
      * blocks read 22, 24 or 30 where the sword had made 5, and adding a batch anywhere in the mod changed it.
-     * Batches also run side by side, so a neighbour can throw a block in while a test runs, which no count
-     * taken at the start can see: that is why each of these tests is made of a block nothing else in the mod
-     * uses ({@link #THEIRS}, {@link #LENT}, {@link #LASTING_GROUND}, {@link #BORROWED_GROUND}).
+     * Each of these tests is also made of a block nothing else in the mod uses ({@link #THEIRS}, {@link #LENT},
+     * {@link #LASTING_GROUND}, {@link #BORROWED_GROUND}), so a leftover that is still falling or rolling when
+     * the count is taken can never be one of them.
      */
     private static final class Tally {
         private final GameTestHelper helper;

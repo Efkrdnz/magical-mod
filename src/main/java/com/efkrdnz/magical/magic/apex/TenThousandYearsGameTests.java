@@ -2,6 +2,7 @@ package com.efkrdnz.magical.magic.apex;
 
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.apex.TenThousandYearsEntity;
+import com.efkrdnz.magical.gametest.GameTestChunks;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
 import com.efkrdnz.magical.magic.MagicCastingService;
 import com.efkrdnz.magical.magic.MagicContent;
@@ -102,6 +103,9 @@ public final class TenThousandYearsGameTests {
                     level.getChunkSource().removeRegionTicket(STAGE, pos, 2, pos, true);
                 }
             }
+        }
+        if (forced) {
+            GameTestChunks.awaitTicking(level, from, to);
         }
     }
 

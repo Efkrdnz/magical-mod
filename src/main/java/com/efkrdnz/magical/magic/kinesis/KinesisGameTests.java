@@ -2,6 +2,7 @@ package com.efkrdnz.magical.magic.kinesis;
 
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.apex.AscensionEntity;
+import com.efkrdnz.magical.gametest.GameTestChunks;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
 import com.efkrdnz.magical.magic.MagicCastingService;
 import com.efkrdnz.magical.magic.MagicContent;
@@ -95,6 +96,9 @@ public final class KinesisGameTests {
                     helper.getLevel().setChunkForced(cx, cz, false);
                 }
             }
+        }
+        if (forced) {
+            GameTestChunks.awaitTicking(helper.getLevel(), low, high);
         }
     }
 

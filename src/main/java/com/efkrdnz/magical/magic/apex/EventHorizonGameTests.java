@@ -2,6 +2,7 @@ package com.efkrdnz.magical.magic.apex;
 
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.apex.EventHorizonEntity;
+import com.efkrdnz.magical.gametest.GameTestChunks;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
 import com.efkrdnz.magical.mixin.ServerGamePacketListenerImplAccessor;
 import com.efkrdnz.magical.classes.MagicalClasses;
@@ -279,6 +280,9 @@ public final class EventHorizonGameTests {
                     level.getChunkSource().removeRegionTicket(STAGE, pos, 2, pos, true);
                 }
             }
+        }
+        if (forced) {
+            GameTestChunks.awaitTicking(level, from, to);
         }
     }
 

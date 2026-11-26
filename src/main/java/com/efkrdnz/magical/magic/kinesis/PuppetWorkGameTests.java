@@ -200,7 +200,7 @@ public final class PuppetWorkGameTests {
                     boulder[0] = found.getFirst();
                 })
                 .thenIdle(10)
-                // Batches run side by side and spill past their templates, so a neighbour's husk may well be under it.
+                // Earlier batches leave mobs past their templates, so a leftover husk may well be under it.
                 .thenExecute(() -> helper.assertTrue(boulder[0].isAlive() && (boulder[0].isHung() || somethingUnder(helper, boulder[0])),
                         "with nothing under it, it fell"))
                 .thenExecute(() -> under[0] = husk(helper, new BlockPos(2, 1, 8), 40.0F))
