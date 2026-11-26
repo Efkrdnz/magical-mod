@@ -113,8 +113,8 @@ public final class MarkGlyphs {
         List<GlyphTemplate> templates = new ArrayList<>();
         Map<String, String> shapes = new LinkedHashMap<>();
         for (MarkKind kind : MarkKind.values()) {
-            if (kind == MarkKind.CONDUIT || kind == MarkKind.LETTER) {
-                continue;
+            if (kind == MarkKind.CONDUIT || kind == MarkKind.LETTER || kind == MarkKind.RUNE) {
+                continue; // a rune is the forge's to make: no pen draws one
             }
             for (Mark mark : variants(kind)) {
                 List<float[]> lines = kind == MarkKind.JUNCTION ? MarkStrokes.icon(mark) : body(MarkStrokes.icon(mark));

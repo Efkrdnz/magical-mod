@@ -1,6 +1,5 @@
 package com.efkrdnz.magical.inscription;
 
-import com.efkrdnz.magical.MagicalConfig;
 import com.efkrdnz.magical.inscription.core.Charge;
 import com.efkrdnz.magical.inscription.core.Circuit;
 import com.efkrdnz.magical.inscription.core.Cost;
@@ -69,19 +68,17 @@ public final class InscriptionService {
     private InscriptionService() {
     }
 
-    /** Whether the table stands where the forge did. */
-    public static boolean replacesForge() {
-        return MagicalConfig.INSCRIPTION_REPLACES_FORGE.get();
-    }
-
-    /** What the button that opens the one or the other reads. */
+    /** What the blacksmith's door reads: it opens the Runeforge, and the table is a block of its own. */
     public static String workshopKey() {
-        return replacesForge() ? "screen.magical.open_inscription_table" : "screen.magical.open_forge";
+        return "screen.magical.open_forge";
     }
 
-    /** Whether an inscribed weapon keeps its forged swings to itself. */
+    /**
+     * Whether an inscribed weapon keeps its forged swings to itself: one inscribed before the forge laid runes
+     * on plates, until the table lays them. A plate with runes swings what its runes say ({@link ForgeRunes}).
+     */
     public static boolean quietsForge(ItemStack stack) {
-        return replacesForge() && Inscription.has(stack);
+        return Inscription.has(stack) && !ForgeRunes.carries(stack);
     }
 
     public static void open(ServerPlayer player) {
@@ -169,7 +166,15 @@ public final class InscriptionService {
         Design old = before == null ? null : before.design();
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
         Circuit circuit = Circuit.compile(design);
-        List<Review.Problem> refused = Review.refusals(circuit, Plates.material(stack), new EngraverBook(state, old));
+        List<Review.Problem> refused = new java.util.ArrayList<>(
+                Review.refusals(circuit, Plates.material(stack), new EngraverBook(state, old)));
+        java.util.Optional<com.efkrdnz.magical.forge.ForgedWeapon> forged = com.efkrdnz.magical.forge.ForgedWeapons.getOrMigrate(stack);
+        if (forged.isPresent()) {
+            // The table moves and removes a forged weapon's runes; only the Runeforge makes them.
+            refused.addAll(Review.runes(circuit, ForgeRunes.forged(forged.get())));
+        } else if (ForgeRunes.carries(design)) {
+            refused.addAll(Review.runes(circuit, java.util.Map.of()));
+        }
         if (!refused.isEmpty()) {
             return new Result(false, refused.get(0).phrase().key());
         }
@@ -180,6 +185,7 @@ public final class InscriptionService {
         }
         InscriptionMaterials.settle(player, bill);
         moveVerses(player, state, old, design);
+        forged.ifPresent(weapon -> com.efkrdnz.magical.forge.ForgedWeapons.write(stack, ForgeRunes.rewritten(weapon, design)));
         Charge charge = ChargeCodec.of(stack);
         if (design.isEmpty()) {
             stack.remove(MagicalDataComponents.INSCRIPTION.get());

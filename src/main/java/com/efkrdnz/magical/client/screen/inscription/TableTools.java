@@ -11,15 +11,18 @@ final class TableTools {
             GLFW.GLFW_KEY_5, GLFW.GLFW_KEY_6, GLFW.GLFW_KEY_7, GLFW.GLFW_KEY_8, GLFW.GLFW_KEY_9, GLFW.GLFW_KEY_0, GLFW.GLFW_KEY_MINUS,
             GLFW.GLFW_KEY_EQUAL, GLFW.GLFW_KEY_LEFT_BRACKET, GLFW.GLFW_KEY_RIGHT_BRACKET};
     private static final String[] NAMES = {"`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "[", "]"};
+    /** The marks the hand can cut: every kind but a rune, which only the forge makes. */
+    private static final MarkKind[] PALETTE = java.util.Arrays.stream(MarkKind.values())
+            .filter(kind -> kind != MarkKind.RUNE).toArray(MarkKind[]::new);
     /** The pen: marks drawn by hand, after every mark in the palette. */
-    static final int PEN = MarkKind.values().length + 1;
+    static final int PEN = PALETTE.length + 1;
 
     private TableTools() {
     }
 
     /** What this tool is: null for the empty hand and the pen. */
     static MarkKind kind(int tool) {
-        return tool == 0 || tool == PEN ? null : MarkKind.values()[tool - 1];
+        return tool <= 0 || tool >= PEN ? null : PALETTE[tool - 1];
     }
 
     static Mark fresh(MarkKind kind, Facing facing) {

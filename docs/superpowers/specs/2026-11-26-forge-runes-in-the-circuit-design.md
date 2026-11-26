@@ -1,6 +1,6 @@
 # Forge runes in the circuit
 
-Date: 2026-11-26. Status: design agreed, not built. Builds on the Runeforge (`forge/`, the drawn rune chain) and
+Date: 2026-11-26. Status: phase 1 built (see "As built" at the end). Builds on the Runeforge (`forge/`, the drawn rune chain) and
 the Inscription Table (`2026-11-25-inscription-table-design.md`). The inscription system is **Arcane
 Engineering by Gorilla of Destiny** (`@gorillaofdestiny_dnd`), used with permission and credited
 everywhere; nothing of the book is copied.
@@ -198,3 +198,23 @@ slots, `maxStacks`). Anything over is inert and flagged, never stronger than the
 1. **The grindstone** strips the runes as well as the circuit: the weapon goes back blank.
 2. **The last element** cannot be removed (`rune.last_element`).
 3. **No Size rune**: the forge's Reach modifier is the one meant, and the examples use it.
+
+## As built (phase 1)
+
+What changed from the design above while it was built:
+
+- **One line, no stubs.** The default layout is a single spine: hilt, element, temper, then each form
+  followed by its own modifiers, operators in place, and an End. Gating a modifier with a contact cuts
+  what comes after it on the line; to gate one alone, move it onto a branch (a tee of conduit off the form).
+  The binding rule reads branches exactly as the design says.
+- **Which form a modifier belongs to** follows the forge's own grouping (`RuneLayout.owners`): a modifier
+  goes to the step it is held for, including a fork left open at the end of a chain, which the round-trip
+  test caught.
+- **A line needs no End to work.** Charge reaches a rune whether or not the line is closed; the End is laid
+  so the plate reads as finished.
+- **Re-forging.** The forge takes a blank weapon or a forged one whose plate holds only its runes and plain
+  metal (conduit, Ends). The Divine grade must re-forge a forged weapon, so "must be blank" means "nothing
+  the table added": circuitry cut round the runes comes off first, and the grindstone blanks it entirely.
+- **Elements and tempers are weapon-wide.** Gating one turns it on or off for the whole weapon (no element
+  reached means a plain swing). Per-form elements need the strike to carry an element per step, and wait.
+- **No new payloads.** The network version went to 40 for the new mark kind.

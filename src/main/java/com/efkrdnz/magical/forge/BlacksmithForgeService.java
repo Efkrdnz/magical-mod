@@ -96,13 +96,6 @@ public final class BlacksmithForgeService {
             player.displayClientMessage(Component.translatable("message.magical.runeforge_locked"), true);
             return;
         }
-        if (InscriptionService.replacesForge()) {
-            if (player.containerMenu != player.inventoryMenu) {
-                player.closeContainer();
-            }
-            InscriptionService.open(player);
-            return;
-        }
         player.openMenu(new SimpleMenuProvider(
                 (containerId, inventory, menuPlayer) -> new BlacksmithForgeMenu(containerId, inventory),
                 Component.translatable("screen.magical.runeforge")));
@@ -272,6 +265,9 @@ public final class BlacksmithForgeService {
         if (!ForgeMaterials.isForgeable(weapon)) {
             return Optional.of(ForgeResultPayload.fail(ForgeError.NOT_FORGEABLE, 0));
         }
+        if (!com.efkrdnz.magical.inscription.ForgeRunes.blankForTheForge(weapon)) {
+            return Optional.of(ForgeResultPayload.fail(ForgeError.MUST_BE_BLANK, 0));
+        }
         return Optional.empty();
     }
 
@@ -419,6 +415,8 @@ public final class BlacksmithForgeService {
                 quality,
                 now);
         ForgedWeapons.write(weapon, forged);
+        // The forge inscribes what it forged: the runes laid on the plate, wired as drawn, for the table to rewire.
+        com.efkrdnz.magical.inscription.ForgeRunes.inscribe(player, weapon, forged);
         menu.weaponSlot().setChanged();
         menu.broadcastChanges();
 

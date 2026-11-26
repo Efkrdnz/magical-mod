@@ -120,6 +120,11 @@ final class TableBench {
         target = next;
         Inscription cut = Inscription.of(next.stack());
         Drawing first = cut == null ? Drawing.blank(Plates.of(next.stack())) : cut.drawing();
+        // A weapon forged before its runes were laid on plates gets them now, wired as drawn.
+        com.efkrdnz.magical.inscription.core.Design runes = com.efkrdnz.magical.inscription.ForgeRunes.forTable(next.stack());
+        if (runes != null && !runes.equals(first.design())) {
+            first = new Drawing(runes, first.name(), first.light(), first.flourish());
+        }
         lay(kept.getOrDefault(key(), Edits.of(first)));
     }
 
@@ -284,7 +289,13 @@ final class TableBench {
         Inscription cut = cut();
         Review.Book book = target == null ? Review.Book.OPEN
                 : new EngraverBook(ClientMagicState.get(), cut == null ? null : cut.design());
-        problems = Review.of(run.circuit(), material(), book);
+        List<Review.Problem> found = new java.util.ArrayList<>(Review.of(run.circuit(), material(), book));
+        java.util.Optional<com.efkrdnz.magical.forge.ForgedWeapon> forged = target == null ? java.util.Optional.empty()
+                : com.efkrdnz.magical.forge.ForgedWeapons.get(target.stack());
+        // The server asks the same: a forged weapon keeps its hilt, a form and an element, and gains no rune.
+        forged.ifPresent(weapon -> found.addAll(0, Review.runes(run.circuit(),
+                com.efkrdnz.magical.inscription.ForgeRunes.forged(weapon))));
+        problems = List.copyOf(found);
     }
 
     List<Reading.Line> reading() {

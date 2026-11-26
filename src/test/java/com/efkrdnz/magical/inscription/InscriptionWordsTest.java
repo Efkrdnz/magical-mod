@@ -101,6 +101,15 @@ class InscriptionWordsTest {
     }
 
     @Test
+    void everyRuneOnAPlateHasItsForgeName() throws IOException {
+        JsonObject lang = lang();
+        for (int i = 0; i < com.efkrdnz.magical.inscription.core.RuneIndex.size(); i++) {
+            String key = "forge.magical.glyph." + com.efkrdnz.magical.inscription.core.RuneIndex.id(i);
+            assertTrue(lang.has(key), key);
+        }
+    }
+
+    @Test
     void everythingThatIsSaidHasWords() throws IOException {
         JsonObject lang = lang();
         Set<String> keys = keys();

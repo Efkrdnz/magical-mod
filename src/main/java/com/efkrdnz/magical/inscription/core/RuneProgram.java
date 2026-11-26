@@ -1,0 +1,231 @@
+package com.efkrdnz.magical.inscription.core;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Reads a plate's forge runes back into the chain the Runeforge would have drawn, as the circuit stands now.
+ *
+ * <p>One rule: <b>a rune is active while charge from the hilt reaches it, and it belongs to the nearest form
+ * behind it.</b> Following the line out from the hilt (the grade rune), a modifier after a form is that
+ * form's, a form after a form is the next step of the combo, an operator between two forms works on them as
+ * the forge reads it, and an element or a temper is the weapon's wherever it stands. What the charge does
+ * not reach does nothing.
+ *
+ * <p>The walk is taken at the moment of a swing and asks the circuit only what its parts let through: a rune
+ * always passes charge, a contact while it is closed (by the triggers now, and its normally-closed flag), a
+ * gap while its control is live, and anything with a clock of its own (a resistor, an inductor, a capacitor,
+ * a caster, a junction's other way) while the engine's last step left its way out live. So a rune line
+ * answers a held condition in the same tick, and a timed part on it in its own time.
+ *
+ * <p>The chain comes back in the forge's draw order (each form's modifiers before it), so the forge's own
+ * compiler turns it into what the weapon fires, and a freshly forged plate ({@link RuneLayout}) reads back as
+ * exactly what was drawn.
+ */
+public final class RuneProgram {
+    /**
+     * What a plate's runes say now.
+     *
+     * @param grade    the hilt's grade, or null when the plate has no hilt
+     * @param elements the elements the charge reaches, in the order it reaches them
+     * @param tempers  the tempers the charge reaches, in that order
+     * @param program  forms, modifiers and operators in the forge's draw order
+     * @param unbound  modifiers the charge reaches with no form behind them, which do nothing
+     */
+    public record Reading(String grade, List<String> elements, List<String> tempers, List<String> program,
+                          List<String> unbound) {
+        public Reading {
+            elements = List.copyOf(elements);
+            tempers = List.copyOf(tempers);
+            program = List.copyOf(program);
+            unbound = List.copyOf(unbound);
+        }
+
+        public Optional<String> element() {
+            return elements.isEmpty() ? Optional.empty() : Optional.of(elements.get(0));
+        }
+
+        public Optional<String> temper() {
+            return tempers.isEmpty() ? Optional.empty() : Optional.of(tempers.get(0));
+        }
+
+        /** Whether a form is reached: with none, the swing is a plain one. */
+        public boolean hasForm() {
+            for (String id : program) {
+                if (RuneIndex.kind(id) == RuneIndex.Kind.FORM) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private record Context(int owner, List<String> ops) {
+    }
+
+    private record Visit(Part part, Context context) {
+    }
+
+    private static final class Step {
+        private final List<String> ops;
+        private final String form;
+        private final List<String> mods = new ArrayList<>();
+
+        private Step(List<String> ops, String form) {
+            this.ops = List.copyOf(ops);
+            this.form = form;
+        }
+    }
+
+    private RuneProgram() {
+    }
+
+    /** As the plate reads with every contact as it is when nothing is happening, and nothing timed yet live. */
+    public static Reading at(Circuit circuit) {
+        return read(circuit, CircuitState.fresh(circuit), 0);
+    }
+
+    /**
+     * @param state  the engine's last step, for the parts with clocks of their own
+     * @param closed the bits of every trigger that is true now
+     */
+    public static Reading read(Circuit circuit, CircuitState state, int closed) {
+        Part hilt = null;
+        for (Part part : circuit.parts()) {
+            if (part.kind() == MarkKind.RUNE && RuneIndex.kind(part.value()) == RuneIndex.Kind.GRADE) {
+                hilt = part;
+                break;
+            }
+        }
+        if (hilt == null) {
+            return new Reading(null, List.of(), List.of(), List.of(), List.of());
+        }
+        int shut = closed | momentary(state);
+        List<Step> steps = new ArrayList<>();
+        List<String> elements = new ArrayList<>();
+        List<String> tempers = new ArrayList<>();
+        List<String> unbound = new ArrayList<>();
+        boolean[] seen = new boolean[circuit.parts().size()];
+        ArrayDeque<Visit> open = new ArrayDeque<>();
+        seen[hilt.index()] = true;
+        reach(circuit, hilt.out(), new Context(-1, List.of()), seen, open);
+        while (!open.isEmpty()) {
+            Visit visit = open.poll();
+            Part part = visit.part();
+            Context context = visit.context();
+            if (part.kind() == MarkKind.RUNE) {
+                String id = RuneIndex.id(part.value());
+                RuneIndex.Kind kind = RuneIndex.kind(part.value());
+                if (kind == null || kind == RuneIndex.Kind.GRADE) {
+                    continue; // nothing, or a second hilt: neither passes the line on
+                }
+                switch (kind) {
+                    case FORM -> {
+                        steps.add(new Step(context.ops(), id));
+                        context = new Context(steps.size() - 1, List.of());
+                    }
+                    case MODIFIER -> {
+                        if (context.owner() >= 0) {
+                            steps.get(context.owner()).mods.add(id);
+                        } else {
+                            unbound.add(id);
+                        }
+                    }
+                    case OPERATOR -> {
+                        List<String> ops = new ArrayList<>(context.ops());
+                        ops.add(id);
+                        context = new Context(context.owner(), ops);
+                    }
+                    case ELEMENT -> elements.add(id);
+                    case TEMPER -> tempers.add(id);
+                    default -> {
+                    }
+                }
+                reach(circuit, part.out(), context, seen, open);
+                continue;
+            }
+            if (passes(part, state, shut)) {
+                reach(circuit, part.out(), context, seen, open);
+            }
+            if (part.kind() == MarkKind.JUNCTION && state.live(part.aux())) {
+                reach(circuit, part.aux(), context, seen, open);
+            }
+        }
+        List<String> program = new ArrayList<>();
+        for (Step step : steps) {
+            program.addAll(step.ops);
+            program.addAll(step.mods);
+            program.add(step.form);
+        }
+        return new Reading(RuneIndex.id(hilt.value()), elements, tempers, program, unbound);
+    }
+
+    /** The modifiers on the line with no form behind them whichever way its contacts stand. */
+    public static List<String> unboundAnyway(Circuit circuit) {
+        return read(circuit, CircuitState.fresh(circuit), ~0).unbound();
+    }
+
+    /**
+     * Which parts a hilt's charge could ever reach, with every contact shut and every clock run out: what is
+     * not on the line does nothing whatever happens.
+     */
+    public static boolean[] onTheLine(Circuit circuit) {
+        boolean[] seen = new boolean[circuit.parts().size()];
+        ArrayDeque<Part> open = new ArrayDeque<>();
+        for (Part part : circuit.parts()) {
+            if (part.kind() == MarkKind.RUNE && RuneIndex.kind(part.value()) == RuneIndex.Kind.GRADE) {
+                seen[part.index()] = true;
+                open.add(part);
+            }
+        }
+        while (!open.isEmpty()) {
+            Part part = open.poll();
+            if (part.kind() == MarkKind.SOURCE || part.kind() == MarkKind.EXHAUST
+                    || part.kind() == MarkKind.RUNE && RuneIndex.kind(part.value()) == null) {
+                continue;
+            }
+            for (int net : new int[] {part.out(), part.kind() == MarkKind.JUNCTION ? part.aux() : -1}) {
+                for (Part next : circuit.fedBy(net)) {
+                    if (!seen[next.index()]) {
+                        seen[next.index()] = true;
+                        open.add(next);
+                    }
+                }
+            }
+        }
+        return seen;
+    }
+
+    private static void reach(Circuit circuit, int net, Context context, boolean[] seen, ArrayDeque<Visit> open) {
+        for (Part next : circuit.fedBy(net)) {
+            if (!seen[next.index()]) {
+                seen[next.index()] = true;
+                open.add(new Visit(next, context));
+            }
+        }
+    }
+
+    /** Whether charge goes on through a part that is not a rune. */
+    private static boolean passes(Part part, CircuitState state, int shut) {
+        return switch (part.kind()) {
+            case CONTACT -> ((shut & part.trigger().bit()) != 0) != part.flag();
+            case GAP -> state.live(part.aux());
+            case JUNCTION -> true;
+            case SOURCE, EXHAUST -> false;
+            default -> state.live(part.out());
+        };
+    }
+
+    /** The momentary triggers the engine is still holding closed. */
+    private static int momentary(CircuitState state) {
+        int bits = 0;
+        for (Trigger trigger : Trigger.values()) {
+            if (trigger.momentary() && trigger.ordinal() < state.moment.length && state.moment[trigger.ordinal()] > 0) {
+                bits |= trigger.bit();
+            }
+        }
+        return bits;
+    }
+}

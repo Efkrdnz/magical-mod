@@ -76,6 +76,7 @@ public record Mark(MarkKind kind, Facing facing, int value, boolean flag, Spell 
             case SOURCE -> way == facing ? PortRole.OUT : PortRole.NONE;
             case EXHAUST -> way == facing.opposite() ? PortRole.IN : PortRole.NONE;
             case CAPACITOR, RESISTOR, INDUCTOR, CASTER, CONTACT -> through(way);
+            case RUNE -> RuneIndex.isHilt(this) ? (way == facing ? PortRole.OUT : PortRole.NONE) : through(way);
             case GAP -> way == (value == 0 ? facing.left() : facing.right()) ? PortRole.CONTROL : through(way);
             case JUNCTION -> junction(way);
         };
@@ -113,9 +114,10 @@ public record Mark(MarkKind kind, Facing facing, int value, boolean flag, Spell 
         return null;
     }
 
-    /** The wheel over it: the next value, round at the ends. A conduit and a letter have none to turn. */
+    /** The wheel over it: the next value, round at the ends. A conduit, a letter and a rune have none to turn. */
     public Mark wheel(int steps) {
-        if (kind == MarkKind.CONDUIT || kind == MarkKind.LETTER || kind.least() == kind.most()) {
+        // A rune's value is which rune it is, and the forge alone decides that.
+        if (kind == MarkKind.CONDUIT || kind == MarkKind.LETTER || kind == MarkKind.RUNE || kind.least() == kind.most()) {
             return this;
         }
         int span = kind.most() - kind.least() + 1;

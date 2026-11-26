@@ -119,7 +119,7 @@ public final class InscriptionEvents {
     @SubscribeEvent
     public static void onGrind(GrindstoneEvent.OnPlaceItem event) {
         ItemStack only = only(event);
-        if (only.isEmpty() && (Inscription.has(event.getTopItem()) || Inscription.has(event.getBottomItem()))) {
+        if (only.isEmpty() && (marked(event.getTopItem()) || marked(event.getBottomItem()))) {
             // Two ground into one would lose what is cut into one of them.
             event.setCanceled(true);
         } else if (!only.isEmpty() && event.getOutput().isEmpty()) {
@@ -127,6 +127,8 @@ public final class InscriptionEvents {
             ItemStack clean = only.copy();
             clean.remove(MagicalDataComponents.INSCRIPTION.get());
             clean.remove(MagicalDataComponents.INSCRIPTION_CHARGE.get());
+            // A forged weapon's runes are on its plate, and the stone takes them with it: it comes out blank.
+            clean.remove(MagicalDataComponents.FORGED_WEAPON.get());
             event.setOutput(clean);
             event.setXp(0);
         }
@@ -143,17 +145,24 @@ public final class InscriptionEvents {
             // The event does not say whose stone it is. The stack is one player's and nobody else's.
             if (player.containerMenu instanceof GrindstoneMenu stone
                     && (stone.getSlot(GrindstoneMenu.INPUT_SLOT).getItem() == only || stone.getSlot(GrindstoneMenu.ADDITIONAL_SLOT).getItem() == only)) {
-                InscriptionService.giveBack(player, Inscription.of(only));
+                Inscription inscription = Inscription.of(only);
+                if (inscription != null) {
+                    InscriptionService.giveBack(player, inscription);
+                }
                 return;
             }
         }
     }
 
-    /** The one inscribed item in it, if that is all there is. */
+    private static boolean marked(ItemStack stack) {
+        return Inscription.has(stack) || stack.has(MagicalDataComponents.FORGED_WEAPON.get());
+    }
+
+    /** The one inscribed or forged item in it, if that is all there is. */
     private static ItemStack only(GrindstoneEvent event) {
         ItemStack top = event.getTopItem();
         ItemStack bottom = event.getBottomItem();
         ItemStack only = top.isEmpty() ? bottom : bottom.isEmpty() ? top : ItemStack.EMPTY;
-        return Inscription.has(only) ? only : ItemStack.EMPTY;
+        return Inscription.has(only) || only.has(MagicalDataComponents.FORGED_WEAPON.get()) ? only : ItemStack.EMPTY;
     }
 }

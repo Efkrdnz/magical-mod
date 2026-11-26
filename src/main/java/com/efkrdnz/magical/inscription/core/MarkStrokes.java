@@ -71,6 +71,7 @@ public final class MarkStrokes {
             }
             case CONTACT -> contact(pen, mark.flag(), shut);
             case LETTER -> letter(pen, (char) mark.value());
+            case RUNE -> rune(pen, mark);
         }
         return pen.lines;
     }
@@ -162,6 +163,42 @@ public final class MarkStrokes {
         for (float[] line : Dwarfish.lines(letter)) {
             pen.line(line[0], line[1], line[2], line[3]);
         }
+    }
+
+    /**
+     * A forge rune: its leads, a frame, and inside the frame the rune as the Runeforge draws it, upright
+     * whichever way the mark faces. The hilt has one lead, out, as a source does.
+     */
+    private static void rune(Pen pen, Mark mark) {
+        if (RuneIndex.isHilt(mark)) {
+            pen.line(0.82F, MID, 1.0F, MID);
+        } else {
+            pen.leads(0.18F, 0.82F);
+        }
+        Pen upright = new Pen(Facing.EAST);
+        upright.line(0.18F, 0.18F, 0.82F, 0.18F).line(0.82F, 0.18F, 0.82F, 0.82F)
+                .line(0.82F, 0.82F, 0.18F, 0.82F).line(0.18F, 0.82F, 0.18F, 0.18F);
+        String id = RuneIndex.id(mark.value());
+        java.util.Optional<com.efkrdnz.magical.forge.glyph.GlyphTemplate> glyph = id == null
+                ? java.util.Optional.empty() : com.efkrdnz.magical.forge.glyph.ForgeGlyphLibrary.byId(id);
+        if (glyph.isPresent()) {
+            for (List<com.efkrdnz.magical.forge.glyph.GlyphPoint> stroke : glyph.get().strokes()) {
+                for (int i = 1; i < stroke.size(); i++) {
+                    com.efkrdnz.magical.forge.glyph.GlyphPoint a = stroke.get(i - 1);
+                    com.efkrdnz.magical.forge.glyph.GlyphPoint b = stroke.get(i);
+                    upright.line(inside(a.x()), inside(a.y()), inside(b.x()), inside(b.y()));
+                }
+            }
+        } else {
+            // A fused element has no glyph of its own: a ring for it.
+            upright.ring(0.18F, 0.0F, 360.0F, ROUND);
+        }
+        pen.lines.addAll(upright.lines);
+    }
+
+    /** A glyph coordinate, 0 to 1 across the canvas, into the frame. */
+    private static float inside(float canvas) {
+        return 0.26F + 0.48F * Math.max(0.0F, Math.min(1.0F, canvas));
     }
 
     /** Draws facing east and turns what it draws. */

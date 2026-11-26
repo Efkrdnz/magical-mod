@@ -297,16 +297,23 @@ public final class ForgeComboService {
         if (SovereignAegisEntity.isInsideOffenseBlockingSanctuary(player)) {
             return;
         }
-        ForgedWeapon weapon = forged.get();
+        // The plate decides what this press fires: the runes its line lets through now. The combo keeps the
+        // weapon as forged for its identity, so a gate opening between presses does not reset the chain.
+        Optional<com.efkrdnz.magical.inscription.ForgeRunes.Firing> firing =
+                com.efkrdnz.magical.inscription.ForgeRunes.firing(player, stack, forged.get());
+        if (firing.isEmpty()) {
+            return; // no element or no form reached: a plain swing
+        }
+        ForgedWeapon weapon = firing.get().weapon();
         // Data from another build - an unknown element, an unknown form, or no forms at all - falls
         // back to plain vanilla rather than substituting a default the player never forged.
         Optional<ElementDefinition> element = ForgeElements.get(weapon.element());
-        ForgeProgram program = weapon.compiled();
+        ForgeProgram program = firing.get().program();
         if (element.isEmpty() || program.isEmpty()) {
             return;
         }
         long now = level.getGameTime();
-        ComboState state = currentState(player, weapon, now);
+        ComboState state = currentState(player, forged.get(), now);
         if (state.rateLimited(now) || state.recovering(now)) {
             // The vanilla hit this press came with is not ours to correct. Drop the target so a
             // later whiffing press cannot snapshot it and discount a strike that followed no swing.

@@ -116,8 +116,8 @@ class DesignTest {
     @Test
     void theWheelGoesRoundAndEveryValueIsReached() {
         for (MarkKind kind : MarkKind.values()) {
-            if (kind == MarkKind.CONDUIT || kind == MarkKind.LETTER) {
-                continue;
+            if (kind == MarkKind.CONDUIT || kind == MarkKind.LETTER || kind == MarkKind.RUNE) {
+                continue; // a rune's value is which rune it is: the wheel leaves it alone
             }
             Mark mark = Mark.of(kind, Facing.EAST, kind.least());
             Mark turned = mark;

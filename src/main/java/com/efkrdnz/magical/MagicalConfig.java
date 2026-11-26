@@ -35,9 +35,6 @@ public final class MagicalConfig {
     public static final ModConfigSpec.BooleanValue TELEKINESIS_FINISHERS = BUILDER
             .comment("Whether a Brawl blow that kills becomes a finisher. Off, what it kills simply dies.")
             .define("telekinesisFinishers", true);
-    public static final ModConfigSpec.BooleanValue INSCRIPTION_REPLACES_FORGE = BUILDER
-            .comment("Whether the blacksmith's door opens the Inscription Table instead of the Runeforge, and an inscribed weapon plays no forged form.")
-            .define("inscriptionReplacesForge", true);
     public static final ModConfigSpec.BooleanValue INSCRIPTION_COSTS = BUILDER
             .comment("Whether engraving takes etching dust, a caster stone a caster and a slot crystal a slot. Stones and crystals come back out of an item that is cut again without them or scraped clean.")
             .define("inscriptionCosts", false);

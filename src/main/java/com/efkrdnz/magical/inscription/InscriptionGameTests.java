@@ -1,6 +1,5 @@
 package com.efkrdnz.magical.inscription;
 
-import com.efkrdnz.magical.MagicalConfig;
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.classes.MagicalClasses;
 import com.efkrdnz.magical.entity.ForgeStrikeEntity;
@@ -187,22 +186,13 @@ public final class InscriptionGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "inscription_6")
-    public static void theTableStandsWhereTheForgeDidWhileTheConfigSaysSo(GameTestHelper helper) {
+    public static void theBlacksmithsDoorOpensTheRuneforge(GameTestHelper helper) {
         ServerPlayer player = holding(helper, ItemStack.EMPTY);
         state(player).unlockClass(MagicalClasses.BLACKSMITH);
         helper.runAtTickTime(1, () -> {
-            helper.assertTrue(InscriptionService.replacesForge(), "it stands there to begin with");
             BlacksmithForgeService.open(player);
-            helper.assertTrue(player.containerMenu == player.inventoryMenu, "no forge opens");
-            MagicalConfig.INSCRIPTION_REPLACES_FORGE.set(false);
-            try {
-                BlacksmithForgeService.forget(player);
-                BlacksmithForgeService.open(player);
-                helper.assertTrue(player.containerMenu instanceof BlacksmithForgeMenu, "and with it off the forge is back");
-                player.closeContainer();
-            } finally {
-                MagicalConfig.INSCRIPTION_REPLACES_FORGE.set(true);
-            }
+            helper.assertTrue(player.containerMenu instanceof BlacksmithForgeMenu, "the forge opens, and the table is a block of its own");
+            player.closeContainer();
             helper.succeed();
         });
     }

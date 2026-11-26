@@ -215,6 +215,10 @@ final class SelectedPane {
             case LINK -> Integer.toString(mark.value());
             case CONTACT -> say("inscription.magical.trigger." + Trigger.of(mark.value()).key());
             case LETTER -> Character.toString((char) mark.value());
+            case RUNE -> {
+                String rune = com.efkrdnz.magical.inscription.core.RuneIndex.id(mark.value());
+                yield rune == null ? "" : say("forge.magical.glyph." + rune);
+            }
             default -> "";
         };
     }

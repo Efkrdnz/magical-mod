@@ -70,7 +70,8 @@ class MarkGlyphsTest {
     void noMarkIsLeftOutAndNoTwoTemplatesLookTheSame() {
         for (MarkKind kind : MarkKind.values()) {
             boolean drawn = MarkGlyphs.templates().stream().anyMatch(t -> MarkGlyphs.marksOf(t).stream().anyMatch(m -> m.kind() == kind));
-            assertEquals(kind != MarkKind.CONDUIT && kind != MarkKind.LETTER, drawn, kind.name());
+            // A rune is the forge's to make: no pen draws one.
+            assertEquals(kind != MarkKind.CONDUIT && kind != MarkKind.LETTER && kind != MarkKind.RUNE, drawn, kind.name());
         }
     }
 

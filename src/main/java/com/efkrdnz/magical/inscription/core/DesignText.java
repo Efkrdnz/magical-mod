@@ -28,7 +28,7 @@ import java.util.List;
  * those arms, {@code =} for a conduit that joins everything round it, a capital letter, a digit or a dash
  * for lettering, and a symbol for a part: {@code o} end, {@code c} capacitor, {@code r} resistor, {@code i}
  * inductor, {@code >} source, {@code <} exhaust, {@code +} junction, {@code @} link, {@code *} caster,
- * {@code |} gap, {@code /} contact. A part with nothing said of it faces east with its least value. What a
+ * {@code |} gap, {@code /} contact, {@code #} a forge rune (which its part names: {@code "rune": "slash"}). A part with nothing said of it faces east with its least value. What a
  * plate has no room for and what nobody can read is dropped and counted, never smuggled in.
  */
 public final class DesignText {
@@ -130,7 +130,12 @@ public final class DesignText {
         if (mark.facing() != Facing.EAST) {
             out.addProperty("facing", mark.facing().name().toLowerCase(java.util.Locale.ROOT));
         }
-        if (mark.is(MarkKind.CONTACT)) {
+        if (mark.is(MarkKind.RUNE)) {
+            String rune = RuneIndex.id(mark.value());
+            if (rune != null) {
+                out.addProperty("rune", rune);
+            }
+        } else if (mark.is(MarkKind.CONTACT)) {
             out.addProperty("trigger", mark.trigger().key());
             if (mark.flag()) {
                 out.addProperty("closed", true);
@@ -191,16 +196,19 @@ public final class DesignText {
     private static final class Reader {
         private final PlateKind plate;
         private final Mark[] marks;
+        private final boolean[] named;
         private int dropped;
 
         private Reader(PlateKind plate) {
             this.plate = plate;
             this.marks = new Mark[plate.cells()];
+            this.named = new boolean[plate.cells()];
         }
 
         private Read read(JsonObject root) {
             rows(array(root.get("rows")));
             parts(array(root.get("parts")));
+            unnamedRunes();
             Drawing drawing = new Drawing(Design.of(plate, marks), string(root.get("name")), light(string(root.get("light"))),
                     flourish(root.get("flourish")));
             return new Read(drawing, dropped, null);
@@ -254,11 +262,28 @@ public final class DesignText {
                     continue;
                 }
                 marks[plate.cell(x, y)] = detailed(mark, part);
+                if (mark.is(MarkKind.RUNE) && RuneIndex.of(string(part.get("rune"))) >= 0) {
+                    named[plate.cell(x, y)] = true;
+                }
+            }
+        }
+
+        /** A rune is named by its part, never by its symbol alone: one nobody named is dropped, not guessed. */
+        private void unnamedRunes() {
+            for (int cell = 0; cell < marks.length; cell++) {
+                if (marks[cell] != null && marks[cell].is(MarkKind.RUNE) && !named[cell]) {
+                    marks[cell] = null;
+                    dropped++;
+                }
             }
         }
 
         private Mark detailed(Mark mark, JsonObject part) {
             Mark out = mark.facing(Spell.byKey(Facing.class, string(part.get("facing")), mark.facing()));
+            if (mark.is(MarkKind.RUNE)) {
+                int rune = RuneIndex.of(string(part.get("rune")));
+                return rune < 0 ? out : out.value(rune);
+            }
             if (mark.is(MarkKind.CONTACT)) {
                 Trigger trigger = Trigger.byKey(string(part.get("trigger")));
                 dropped += trigger == null ? 1 : 0;

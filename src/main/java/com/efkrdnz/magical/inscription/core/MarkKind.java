@@ -4,7 +4,8 @@ import java.util.Locale;
 
 /**
  * The marks of Arcane Engineering, by Gorilla of Destiny. The order is the palette's; saves keep the
- * name. A battery is not among them: it is capacitors cut end to end.
+ * name. A battery is not among them: it is capacitors cut end to end. {@link #RUNE} is
+ * ours, not the book's: a forge rune laid on the plate.
  */
 public enum MarkKind {
     CONDUIT('-', true, 0, 15),
@@ -19,7 +20,14 @@ public enum MarkKind {
     CASTER('*', false, 0, 5),
     GAP('|', false, 0, 1),
     CONTACT('/', false, 0, Trigger.values().length - 1),
-    LETTER('A', true, 0, 127);
+    LETTER('A', true, 0, 127),
+    /**
+     * A forge rune laid on the plate by the Runeforge, its value a place in {@link RuneIndex}. A grade is the
+     * hilt, a source; every other rune passes charge on as a contact always closed does. Never in the palette:
+     * only the forge makes one. Its most is the last place in {@link RuneIndex}, so every value is a rune:
+     * a rune appended there raises it.
+     */
+    RUNE('#', false, 0, 63);
 
     private final char symbol;
     private final boolean metal;

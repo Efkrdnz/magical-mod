@@ -124,6 +124,13 @@ public final class Engine {
                     clock[i] = fed ? 1 : 0;
                 }
                 case CASTER -> cantripCaster(part, fed);
+                case RUNE -> {
+                    if (RuneIndex.kind(part.value()) == RuneIndex.Kind.GRADE) {
+                        lights(part.out());
+                    } else {
+                        lightsIf(fed, part.out());
+                    }
+                }
                 default -> {
                 }
             }
@@ -197,7 +204,7 @@ public final class Engine {
                 case CASTER -> part.value() == 0 && before.rest[part.index()] <= 1;
                 case CAPACITOR -> part.value() == 0 && (before.clock[part.index()] < CAPACITOR_FULL || drains(part.out()));
                 case CONTACT -> closes(part) && drains(part.out());
-                case RESISTOR, INDUCTOR -> drains(part.out());
+                case RESISTOR, INDUCTOR, RUNE -> drains(part.out());
                 case GAP -> before.live(part.aux()) && drains(part.out());
                 case JUNCTION -> drains(part.out()) || drains(part.aux());
                 default -> false;

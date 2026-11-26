@@ -26,7 +26,7 @@ public final class MagicalNetwork {
     private MagicalNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("39")
+        event.registrar("40")
                 .playToClient(InscriptionExamplesPayload.TYPE, InscriptionExamplesPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(OpenInscriptionTablePayload.TYPE, OpenInscriptionTablePayload.STREAM_CODEC, (payload, context) ->

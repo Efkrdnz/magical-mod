@@ -50,6 +50,47 @@ public final class Review {
         return problems;
     }
 
+    /**
+     * What a forged weapon's plate is refused: a rune it was not forged with (or more copies of one than it
+     * was), and the loss of its hilt, its last form or its last element, without which it is no forged weapon.
+     * The table takes runes away and moves them; only the Runeforge makes them.
+     *
+     * @param forged how many of each rune the weapon carries now, by id
+     */
+    public static List<Problem> runes(Circuit circuit, java.util.Map<String, Integer> forged) {
+        List<Problem> problems = new ArrayList<>();
+        java.util.Map<String, Integer> laid = new java.util.HashMap<>();
+        int hilts = 0;
+        int forms = 0;
+        int elements = 0;
+        for (int cell : circuit.design().cellsOf(MarkKind.RUNE)) {
+            String id = RuneIndex.id(circuit.design().at(cell).value());
+            int count = laid.merge(id, 1, Integer::sum);
+            if (count > forged.getOrDefault(id, 0)) {
+                problems.add(refuse(cell, "rune_not_forged", runeName(id)));
+            }
+            RuneIndex.Kind kind = RuneIndex.kind(id);
+            hilts += kind == RuneIndex.Kind.GRADE ? 1 : 0;
+            forms += kind == RuneIndex.Kind.FORM ? 1 : 0;
+            elements += kind == RuneIndex.Kind.ELEMENT ? 1 : 0;
+        }
+        if (hilts == 0) {
+            problems.add(refuse(-1, "rune_no_hilt"));
+        }
+        if (forms == 0) {
+            problems.add(refuse(-1, "rune_last_form"));
+        }
+        if (elements == 0) {
+            problems.add(refuse(-1, "rune_last_element"));
+        }
+        return problems;
+    }
+
+    /** A rune's name as the Runeforge says it. */
+    public static Phrase runeName(String id) {
+        return Phrase.of("forge.magical.glyph." + id);
+    }
+
     public static boolean refuses(List<Problem> problems) {
         return problems.stream().anyMatch(Problem::refused);
     }
@@ -118,6 +159,35 @@ public final class Review {
         }
         links(circuit.design(), problems);
         deadEnds(circuit, problems);
+        runeLine(circuit, problems);
+    }
+
+    /** What is wrong with a line of forge runes, said and never refused: a rune can be put aside on purpose. */
+    private static void runeLine(Circuit circuit, List<Problem> problems) {
+        if (circuit.design().cellsOf(MarkKind.RUNE).isEmpty()) {
+            return;
+        }
+        boolean[] line = RuneProgram.onTheLine(circuit);
+        boolean hilt = false;
+        for (Part part : circuit.parts()) {
+            if (part.kind() == MarkKind.RUNE) {
+                String id = RuneIndex.id(part.value());
+                hilt |= RuneIndex.kind(id) == RuneIndex.Kind.GRADE;
+                if (!line[part.index()]) {
+                    problems.add(warn(part.first(), "rune_cut_off", runeName(id)));
+                }
+            } else if (part.kind() == MarkKind.CONTACT && part.trigger().momentary() && line[part.index()]) {
+                problems.add(warn(part.first(), "rune_swing_gate",
+                        Phrase.of("inscription.magical.trigger." + part.trigger().key())));
+            }
+        }
+        if (!hilt) {
+            problems.add(warn(-1, "rune_without_hilt"));
+            return;
+        }
+        for (String id : RuneProgram.unboundAnyway(circuit)) {
+            problems.add(warn(-1, "rune_unbound", runeName(id)));
+        }
     }
 
     private static void battery(Circuit circuit, Part battery, boolean[] reached, List<Problem> problems) {

@@ -63,7 +63,13 @@ public enum ForgeError {
      * a rune, and saying so is what tells the player to find the weapon it belongs on instead of
      * redrawing a shape that was right the first time.
      */
-    GLYPH_NOT_IN_VOCABULARY;
+    GLYPH_NOT_IN_VOCABULARY,
+
+    /**
+     * The weapon carries an inscription of the table's making. The forge works on a blank weapon, or a
+     * forged one whose plate holds its runes and nothing more: what is cut round them comes off first.
+     */
+    MUST_BE_BLANK;
 
     /** Translation key of the message shown to the player. */
     public String langKey() {
