@@ -56,6 +56,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SwordhandFeatsGameTests {
     private static final String TEMPLATE = SwordhandGameTests.TEMPLATE;
+    /** The blocks these tests count, one each and none used anywhere else in the mod, so a neighbouring batch cannot add to a count. */
+    private static final Block THEIRS = Blocks.RAW_GOLD_BLOCK;
+    private static final Block LENT = Blocks.PACKED_MUD;
+    private static final Block LASTING_GROUND = Blocks.RAW_IRON_BLOCK;
+    private static final Block BORROWED_GROUND = Blocks.RAW_COPPER_BLOCK;
 
     private SwordhandFeatsGameTests() {}
 
@@ -233,11 +238,11 @@ public final class SwordhandFeatsGameTests {
         List<BlockState> states = new ArrayList<>();
         BitSet theirs = new BitSet();
         for (int i = 0; i < 20; i++) {
-            states.add((i < 5 ? Blocks.GOLD_BLOCK : Blocks.DIRT).defaultBlockState());
+            states.add((i < 5 ? THEIRS : LENT).defaultBlockState());
         }
         theirs.set(0, 5);
-        Tally goldBefore = new Tally(helper, Blocks.GOLD_BLOCK, new BlockPos(-12, 0, -8), new BlockPos(16, 12, 24), 12.0D);
-        Tally dirtBefore = new Tally(helper, Blocks.DIRT, new BlockPos(-12, 0, -8), new BlockPos(16, 12, 24), 12.0D);
+        Tally theirsBefore = new Tally(helper, THEIRS, new BlockPos(-12, 0, -8), new BlockPos(16, 12, 24), 12.0D);
+        Tally lentBefore = new Tally(helper, LENT, new BlockPos(-12, 0, -8), new BlockPos(16, 12, 24), 12.0D);
         double[] speed = new double[1];
         helper.runAtTickTime(14, () -> {
             speed[0] = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
@@ -258,10 +263,10 @@ public final class SwordhandFeatsGameTests {
         });
         helper.runAtTickTime(120, () -> {
             helper.assertTrue(right(player).isEmpty() && player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed[0], "it was not let go of");
-            int gold = goldBefore.made();
-            int dirt = dirtBefore.made();
-            helper.assertTrue(gold == 5, "five blocks of gold were theirs and " + gold + " came of them");
-            helper.assertTrue(dirt == 0, "ground that was only lent came back as " + dirt);
+            int theirs = theirsBefore.made();
+            int lent = lentBefore.made();
+            helper.assertTrue(theirs == 5, "five blocks were theirs and " + theirs + " came of them");
+            helper.assertTrue(lent == 0, "ground that was only lent came back as " + lent);
             done(helper, player);
         });
     }
@@ -271,6 +276,9 @@ public final class SwordhandFeatsGameTests {
      * A test's structure is cleared for it, but what an earlier batch threw past its own edge is not, and
      * where that lies depends on how every batch in the mod is laid out: counting all the gold within twenty
      * blocks read 22, 24 or 30 where the sword had made 5, and adding a batch anywhere in the mod changed it.
+     * Batches also run side by side, so a neighbour can throw a block in while a test runs, which no count
+     * taken at the start can see: that is why each of these tests is made of a block nothing else in the mod
+     * uses ({@link #THEIRS}, {@link #LENT}, {@link #LASTING_GROUND}, {@link #BORROWED_GROUND}).
      */
     private static final class Tally {
         private final GameTestHelper helper;
@@ -331,18 +339,18 @@ public final class SwordhandFeatsGameTests {
         }
     }
 
-    private static Tally gold(GameTestHelper helper) {
-        return new Tally(helper, Blocks.GOLD_BLOCK, new BlockPos(-14, 0, -10), new BlockPos(18, 14, 26), 12.0D);
+    private static Tally around(GameTestHelper helper, Block block) {
+        return new Tally(helper, block, new BlockPos(-14, 0, -10), new BlockPos(18, 14, 26), 12.0D);
     }
 
-    private static void groundOutOfTheHold(GameTestHelper helper, String name, ApexTerrainMode mode) {
+    private static void groundOutOfTheHold(GameTestHelper helper, String name, ApexTerrainMode mode, Block ground) {
         ServerPlayer player = wielder(helper, name, SwordhandGameTests.SIX);
         ApexService.terrainOverride(player, mode);
-        Tally before = gold(helper);
+        Tally before = around(helper, ground);
         for (int x = 0; x < 5; x++) {
             for (int y = 2; y < 6; y++) {
                 for (int z = 6; z < 9; z++) {
-                    helper.setBlock(new BlockPos(x, y, z), Blocks.GOLD_BLOCK);
+                    helper.setBlock(new BlockPos(x, y, z), ground);
                 }
             }
         }
@@ -359,8 +367,8 @@ public final class SwordhandFeatsGameTests {
             KinesisGameTests.release(player);
         });
         helper.runAtTickTime(150, () -> {
-            int gold = before.made();
-            helper.assertTrue(mode == ApexTerrainMode.LASTING ? gold == 60 : gold <= 60, "sixty blocks of gold are " + gold);
+            int made = before.made();
+            helper.assertTrue(mode == ApexTerrainMode.LASTING ? made == 60 : made <= 60, "sixty blocks of ground are " + made);
             helper.assertTrue(mode == ApexTerrainMode.LASTING || !before.anyNewItem(), "ground that was only lent is an item");
             done(helper, player);
         });
@@ -368,12 +376,12 @@ public final class SwordhandFeatsGameTests {
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "kinesis_swordhand_s")
     public static void groundTakenForGoodComesBackBlockForBlock(GameTestHelper helper) {
-        groundOutOfTheHold(helper, "swordhand-lasting-test", ApexTerrainMode.LASTING);
+        groundOutOfTheHold(helper, "swordhand-lasting-test", ApexTerrainMode.LASTING, LASTING_GROUND);
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "kinesis_swordhand_t")
     public static void groundThatIsLentIsNobodysToKeep(GameTestHelper helper) {
-        groundOutOfTheHold(helper, "swordhand-borrowed-test", ApexTerrainMode.BORROWED);
+        groundOutOfTheHold(helper, "swordhand-borrowed-test", ApexTerrainMode.BORROWED, BORROWED_GROUND);
     }
 
     // ---- Pincushion ----
