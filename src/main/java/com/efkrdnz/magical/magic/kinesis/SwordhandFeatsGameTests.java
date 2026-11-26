@@ -27,7 +27,12 @@ import com.efkrdnz.magical.magic.skill.kinesis.steel.SwordhandService;
 import com.efkrdnz.magical.magic.sword.SwordService;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,6 +43,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -230,6 +236,8 @@ public final class SwordhandFeatsGameTests {
             states.add((i < 5 ? Blocks.GOLD_BLOCK : Blocks.DIRT).defaultBlockState());
         }
         theirs.set(0, 5);
+        Tally goldBefore = new Tally(helper, Blocks.GOLD_BLOCK, new BlockPos(-12, 0, -8), new BlockPos(16, 12, 24), 12.0D);
+        Tally dirtBefore = new Tally(helper, Blocks.DIRT, new BlockPos(-12, 0, -8), new BlockPos(16, 12, 24), 12.0D);
         double[] speed = new double[1];
         helper.runAtTickTime(14, () -> {
             speed[0] = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
@@ -250,35 +258,87 @@ public final class SwordhandFeatsGameTests {
         });
         helper.runAtTickTime(120, () -> {
             helper.assertTrue(right(player).isEmpty() && player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed[0], "it was not let go of");
-            AABB near = player.getBoundingBox().inflate(20.0D);
-            int gold = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(Blocks.GOLD_BLOCK.asItem())).stream()
-                    .mapToInt(item -> item.getItem().getCount()).sum();
-            gold += helper.getLevel().getEntitiesOfClass(FallingBlockEntity.class, near, block -> block.getBlockState().is(Blocks.GOLD_BLOCK)).size();
-            int dirt = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(Blocks.DIRT.asItem())).size();
-            for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-12, 0, -8)), helper.absolutePos(new BlockPos(16, 12, 24)))) {
-                gold += helper.getLevel().getBlockState(pos).is(Blocks.GOLD_BLOCK) ? 1 : 0;
-                dirt += helper.getLevel().getBlockState(pos).is(Blocks.DIRT) ? 1 : 0;
-            }
+            int gold = goldBefore.made();
+            int dirt = dirtBefore.made();
             helper.assertTrue(gold == 5, "five blocks of gold were theirs and " + gold + " came of them");
             helper.assertTrue(dirt == 0, "ground that was only lent came back as " + dirt);
             done(helper, player);
         });
     }
 
-    private static int gold(GameTestHelper helper, ServerPlayer player) {
-        AABB near = player.getBoundingBox().inflate(24.0D);
-        int gold = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(Blocks.GOLD_BLOCK.asItem())).stream()
-                .mapToInt(item -> item.getItem().getCount()).sum();
-        gold += helper.getLevel().getEntitiesOfClass(FallingBlockEntity.class, near, block -> block.getBlockState().is(Blocks.GOLD_BLOCK)).size();
-        for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-14, 0, -10)), helper.absolutePos(new BlockPos(18, 14, 26)))) {
-            gold += helper.getLevel().getBlockState(pos).is(Blocks.GOLD_BLOCK) ? 1 : 0;
+    /**
+     * What of one block already lies round a test as it begins, so a count reads only what the test made.
+     * A test's structure is cleared for it, but what an earlier batch threw past its own edge is not, and
+     * where that lies depends on how every batch in the mod is laid out: counting all the gold within twenty
+     * blocks read 22, 24 or 30 where the sword had made 5, and adding a batch anywhere in the mod changed it.
+     */
+    private static final class Tally {
+        private final GameTestHelper helper;
+        private final Block block;
+        private final BlockPos from;
+        private final BlockPos to;
+        private final AABB around;
+        private final Set<BlockPos> cells = new HashSet<>();
+        private final Map<UUID, Integer> items = new HashMap<>();
+        private final Set<UUID> falling = new HashSet<>();
+
+        /** Takes what is there now, between two corners relative to the test, and the bodies up to {@code reach} past them. */
+        Tally(GameTestHelper helper, Block block, BlockPos from, BlockPos to, double reach) {
+            this.helper = helper;
+            this.block = block;
+            this.from = helper.absolutePos(from);
+            this.to = helper.absolutePos(to);
+            this.around = AABB.encapsulatingFullBlocks(this.from, this.to).inflate(reach);
+            for (BlockPos pos : BlockPos.betweenClosed(this.from, this.to)) {
+                if (helper.getLevel().getBlockState(pos).is(block)) {
+                    cells.add(pos.immutable());
+                }
+            }
+            for (ItemEntity item : items()) {
+                items.put(item.getUUID(), item.getItem().getCount());
+            }
+            for (FallingBlockEntity body : falling()) {
+                falling.add(body.getUUID());
+            }
         }
-        return gold;
+
+        private List<ItemEntity> items() {
+            return helper.getLevel().getEntitiesOfClass(ItemEntity.class, around, item -> item.getItem().is(block.asItem()));
+        }
+
+        private List<FallingBlockEntity> falling() {
+            return helper.getLevel().getEntitiesOfClass(FallingBlockEntity.class, around, body -> body.getBlockState().is(block));
+        }
+
+        /** Blocks standing where none stood, items more than were lying (a stack that took one in counts what it took), and falling blocks that were not falling. */
+        int made() {
+            int made = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+                made += helper.getLevel().getBlockState(pos).is(block) && !cells.contains(pos) ? 1 : 0;
+            }
+            for (ItemEntity item : items()) {
+                made += Math.max(0, item.getItem().getCount() - items.getOrDefault(item.getUUID(), 0));
+            }
+            for (FallingBlockEntity body : falling()) {
+                made += falling.contains(body.getUUID()) ? 0 : 1;
+            }
+            return made;
+        }
+
+        /** Whether an item of the block lies here that was not lying here before. */
+        boolean anyNewItem() {
+            return items().stream().anyMatch(item -> item.getItem().getCount() > items.getOrDefault(item.getUUID(), 0));
+        }
+    }
+
+    private static Tally gold(GameTestHelper helper) {
+        return new Tally(helper, Blocks.GOLD_BLOCK, new BlockPos(-14, 0, -10), new BlockPos(18, 14, 26), 12.0D);
     }
 
     private static void groundOutOfTheHold(GameTestHelper helper, String name, ApexTerrainMode mode) {
         ServerPlayer player = wielder(helper, name, SwordhandGameTests.SIX);
         ApexService.terrainOverride(player, mode);
+        Tally before = gold(helper);
         for (int x = 0; x < 5; x++) {
             for (int y = 2; y < 6; y++) {
                 for (int z = 6; z < 9; z++) {
@@ -299,10 +359,9 @@ public final class SwordhandFeatsGameTests {
             KinesisGameTests.release(player);
         });
         helper.runAtTickTime(150, () -> {
-            int gold = gold(helper, player);
+            int gold = before.made();
             helper.assertTrue(mode == ApexTerrainMode.LASTING ? gold == 60 : gold <= 60, "sixty blocks of gold are " + gold);
-            helper.assertTrue(mode == ApexTerrainMode.LASTING || helper.getLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(24.0D),
-                    item -> item.getItem().is(Blocks.GOLD_BLOCK.asItem())).isEmpty(), "ground that was only lent is an item");
+            helper.assertTrue(mode == ApexTerrainMode.LASTING || !before.anyNewItem(), "ground that was only lent is an item");
             done(helper, player);
         });
     }
