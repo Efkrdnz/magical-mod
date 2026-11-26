@@ -102,6 +102,8 @@ final class Routes {
         return switch (part.kind()) {
             case CONTACT, GAP -> open.test(part);
             case RESISTOR, INDUCTOR, JUNCTION -> true;
+            // An event rune opens for the moment its strike came due; any other rune lets a slot by.
+            case RUNE -> !circuit.event(part) || open.test(part);
             default -> false;
         };
     }

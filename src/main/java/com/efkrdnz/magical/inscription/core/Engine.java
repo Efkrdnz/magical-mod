@@ -127,6 +127,10 @@ public final class Engine {
                 case RUNE -> {
                     if (RuneIndex.kind(part.value()) == RuneIndex.Kind.GRADE) {
                         lights(part.out());
+                    } else if (circuit.event(part)) {
+                        // Only for the moment its strike came due, and only while the line reaches it.
+                        lightsIf(fed && pulse[i] > 0, part.out());
+                        pulse[i] = Math.max(0, pulse[i] - 1);
                     } else {
                         lightsIf(fed, part.out());
                     }
@@ -255,6 +259,9 @@ public final class Engine {
         }
 
         private boolean open(Part part) {
+            if (part.kind() == MarkKind.RUNE) {
+                return before.pulse[part.index()] > 0;
+            }
             return part.kind() == MarkKind.CONTACT ? closes(part) : before.live(part.aux());
         }
 

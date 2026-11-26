@@ -98,6 +98,18 @@ public final class CircuitState {
         return new CircuitState(live, lit, clock, rest, pulse, next, moment, moving);
     }
 
+    /** An event rune that has just been struck: it passes charge for this many steps. */
+    public CircuitState withPulse(int part, int steps) {
+        int[] next = pulse.clone();
+        next[part] = Math.max(next[part], steps);
+        return new CircuitState(live, lit, clock, rest, next, full, moment, moving);
+    }
+
+    /** Whether an event rune is passing charge now. */
+    public boolean pulsing(int part) {
+        return pulse[part] > 0;
+    }
+
     /** What a caster's own spell asks of it before it fires again. */
     public CircuitState withRest(int part, int steps) {
         int[] next = rest.clone();

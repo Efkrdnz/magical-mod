@@ -58,7 +58,18 @@ final class PlateLight {
         }
         int rgb = inscription.drawing().light();
         Pen glow = new Pen(poses.last(), frame, buffers.getBuffer(RenderType.beaconBeam(WHITE, false)), LightTexture.FULL_BRIGHT);
+        double now = runeTime();
         for (PlateMesh.Line line : mesh.lines()) {
+            Mark mark = mesh.circuit().design().at(line.cell());
+            if (mark != null && mark.is(com.efkrdnz.magical.inscription.core.MarkKind.RUNE)
+                    && !charge.scorched().contains(line.cell())) {
+                // A forge rune burns in its own drifting colour, brighter with charge in it.
+                float lit = bright(mesh, charge, live, line.cell());
+                int own = com.efkrdnz.magical.inscription.core.RuneGlow.colour(mark.value(), now, line.cell());
+                float shine = Math.max(lit, 0.45F + 0.35F * com.efkrdnz.magical.inscription.core.RuneGlow.breath(now, line.cell()));
+                line(glow, line, width, LIGHT_UP, mix(GROOVE, own, shine));
+                continue;
+            }
             float bright = bright(mesh, charge, live, line.cell());
             if (bright > 0.0F) {
                 line(glow, line, width, LIGHT_UP, mix(mix(GROOVE, rgb, bright), FLASH, 0.25F * bright));
@@ -75,6 +86,13 @@ final class PlateLight {
             float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             live.beads().forEach(bead -> bead(glow, mesh.placement(), bead, partial, mix(rgb, FLASH, 0.75F)));
         }
+    }
+
+    /** The clock forge runes shimmer by: the wall clock in ticks, or the still frame. */
+    private static double runeTime() {
+        boolean reduced = com.efkrdnz.magical.client.hud.MagicalClientConfig.SPEC.isLoaded()
+                && com.efkrdnz.magical.client.hud.MagicalClientConfig.REDUCED_MOTION.get();
+        return com.efkrdnz.magical.inscription.core.RuneGlow.time(net.minecraft.Util.getMillis() / 50.0D, reduced);
     }
 
     /** How bright what is in this cell is: a full slot, a lit line, or nothing. */

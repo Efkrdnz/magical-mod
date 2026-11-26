@@ -17,6 +17,8 @@ import com.efkrdnz.magical.inscription.core.MarkKind;
 import com.efkrdnz.magical.inscription.core.PlateKind;
 import com.efkrdnz.magical.inscription.core.Preset;
 import com.efkrdnz.magical.inscription.core.RuneIndex;
+import com.efkrdnz.magical.inscription.core.Spell;
+import com.efkrdnz.magical.entity.verse.VerseBodyEntity;
 import com.efkrdnz.magical.inscription.core.Trigger;
 import com.efkrdnz.magical.magic.ForgeComboService;
 import com.efkrdnz.magical.network.ForgeStrikePayload;
@@ -166,6 +168,96 @@ public final class ForgeRunesGameTests {
             helper.assertTrue(laid != null && ForgeRunes.carries(laid), "its runes are laid for the table");
             helper.assertTrue(ForgeRunes.forged(forged()).equals(java.util.Map.of("high", 1, "fire", 1, "reach", 2, "slash", 1)),
                     "and counted as forged: " + ForgeRunes.forged(forged()));
+            helper.succeed();
+        });
+    }
+
+    /** A slash whose trigger, after the last form, runs into a cantrip caster that throws a needle. */
+    private static Design striking() {
+        return line(rune("high"), rune("fire"), rune("slash"), rune("reach"), rune("reach"), rune("trigger"),
+                Mark.caster(0, Spell.verses("magical:needle"), Facing.EAST), Mark.of(MarkKind.END, Facing.EAST, 0));
+    }
+
+    private static ForgedWeapon striker() {
+        return new ForgedWeapon(ForgeIds.id("fire"), ForgeGrade.HIGH, Optional.empty(), List.of(ForgeIds.id("slash")),
+                List.of(ForgeIds.id("reach")), List.of(ForgeIds.id("reach"), ForgeIds.id("reach"), ForgeIds.id("slash"),
+                        ForgeIds.id("trigger")), 60, 0L);
+    }
+
+    private static ServerPlayer armed(GameTestHelper helper, String name) {
+        ItemStack stack = new ItemStack(Items.NETHERITE_SWORD);
+        ForgedWeapons.write(stack, striker());
+        stack.set(MagicalDataComponents.INSCRIPTION.get(), new Inscription(UUID.randomUUID(), "",
+                new Drawing(striking(), "", Drawing.LIGHT, Flourish.NONE), true));
+        ServerPlayer player = holding(helper, stack, name);
+        player.setYRot(0.0F);
+        player.setXRot(0.0F);
+        InscriptionRuntimes.forget(player);
+        if (!player.server.getPlayerList().getPlayers().contains(player)) {
+            helper.onEachTick(() -> InscriptionRuntimes.tick(player));
+        }
+        return player;
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "forge_runes_6")
+    public static void aSlashThatLandsSetsOffTheCasterBehindItsTrigger(GameTestHelper helper) {
+        ServerPlayer player = armed(helper, "forge-runes-6");
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        helper.onEachTick(() -> VerseBodyEntity.ownedBy(helper.getLevel(), player, player.getBoundingBox().inflate(24.0D))
+                .forEach(body -> seen.add(body.getId())));
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(seen.isEmpty(), "nothing struck, nothing cast");
+            net.minecraft.world.entity.monster.Husk husk = helper.spawn(net.minecraft.world.entity.EntityType.HUSK,
+                    STAND.offset(0, 0, 2));
+            husk.setNoAi(true);
+            husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500.0D);
+            husk.setHealth(500.0F);
+        });
+        int[] pulsed = {0};
+        int[] thrown = {0};
+        int[] cast = {0};
+        helper.onEachTick(() -> {
+            InscriptionHolder holder = InscriptionRuntimes.of(player);
+            Working working = holder == null ? null : holder.running.get(Place.MAIN);
+            if (working != null) {
+                for (com.efkrdnz.magical.inscription.core.Part part : working.run.circuit().parts()) {
+                    if (working.run.circuit().event(part) && working.run.state().pulsing(part.index())) {
+                        pulsed[0]++;
+                    }
+                    if (part.kind() == com.efkrdnz.magical.inscription.core.MarkKind.CASTER && working.run.state().firing(part.index())) {
+                        cast[0]++;
+                    }
+                }
+            }
+            thrown[0] = Math.max(thrown[0], strikes(helper, player));
+        });
+        helper.runAtTickTime(14, () -> ForgeComboService.onStrike(player, PRESS));
+        helper.runAtTickTime(50, () -> {
+            float health = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                    player.getBoundingBox().inflate(8.0D)).stream().map(h -> h.getHealth()).findFirst().orElse(-1.0F);
+            String what = "thrown " + thrown[0] + ", husk at " + health + ", pulsed " + pulsed[0] + " ticks, cast "
+                    + cast[0] + " ticks, needles seen " + seen.size();
+            helper.assertTrue(thrown[0] > 0, "the slash was thrown: " + what);
+            helper.assertTrue(health < 500.0F, "the slash landed: " + what);
+            helper.assertTrue(pulsed[0] > 0, "its trigger passed charge: " + what);
+            // The needle itself lands on the husk two blocks off within the tick it is thrown, so the caster is watched.
+            helper.assertTrue(cast[0] > 0, "and the caster behind it fired: " + what);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "forge_runes_7")
+    public static void aSlashThatMissesSetsOffNothing(GameTestHelper helper) {
+        ServerPlayer player = armed(helper, "forge-runes-7");
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        helper.onEachTick(() -> VerseBodyEntity.ownedBy(helper.getLevel(), player, player.getBoundingBox().inflate(24.0D))
+                .forEach(body -> seen.add(body.getId())));
+        helper.runAtTickTime(14, () -> ForgeComboService.onStrike(player, PRESS));
+        helper.runAtTickTime(50, () -> {
+            helper.assertTrue(seen.isEmpty(), "a swing at the air lands on nothing, and a trigger waits on a landing");
+            InscriptionHolder holder = InscriptionRuntimes.of(player);
+            Working working = holder == null ? null : holder.running.get(Place.MAIN);
+            helper.assertTrue(working != null, "the plate runs");
             helper.succeed();
         });
     }

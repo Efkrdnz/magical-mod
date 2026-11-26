@@ -25,6 +25,35 @@ import java.util.Optional;
  * exactly what was drawn.
  */
 public final class RuneProgram {
+    /** When an event rune passes charge: as the forge's own triggers come due on a strike. */
+    public enum Event {
+        /** The strike opens up its first body. */
+        IMPACT,
+        /** {@link #FUSE_TICKS} after the strike is thrown, wherever it is. */
+        TIMER,
+        /** The strike's life ends, hit or miss. */
+        EXPIRY;
+
+        /** As the forge's own fuse burns: {@code Payload.BASE_TIMER_TICKS}. */
+        public static final int FUSE_TICKS = 8;
+
+        static Event of(String operator) {
+            return switch (operator) {
+                case "trigger" -> IMPACT;
+                case "fuse" -> TIMER;
+                case "wake" -> EXPIRY;
+                default -> null;
+            };
+        }
+    }
+
+    /**
+     * An event rune the line reaches: on {@code event} of the strike of form {@code step} (the step's place
+     * among the forms the line reaches, in the order it reaches them), part {@code part} passes charge.
+     */
+    public record Output(int step, Event event, int part) {
+    }
+
     /**
      * What a plate's runes say now.
      *
@@ -33,14 +62,16 @@ public final class RuneProgram {
      * @param tempers  the tempers the charge reaches, in that order
      * @param program  forms, modifiers and operators in the forge's draw order
      * @param unbound  modifiers the charge reaches with no form behind them, which do nothing
+     * @param outputs  the event runes the charge reaches, each bound to the form behind it
      */
     public record Reading(String grade, List<String> elements, List<String> tempers, List<String> program,
-                          List<String> unbound) {
+                          List<String> unbound, List<Output> outputs) {
         public Reading {
             elements = List.copyOf(elements);
             tempers = List.copyOf(tempers);
             program = List.copyOf(program);
             unbound = List.copyOf(unbound);
+            outputs = List.copyOf(outputs);
         }
 
         public Optional<String> element() {
@@ -100,13 +131,14 @@ public final class RuneProgram {
             }
         }
         if (hilt == null) {
-            return new Reading(null, List.of(), List.of(), List.of(), List.of());
+            return new Reading(null, List.of(), List.of(), List.of(), List.of(), List.of());
         }
         int shut = closed | momentary(state);
         List<Step> steps = new ArrayList<>();
         List<String> elements = new ArrayList<>();
         List<String> tempers = new ArrayList<>();
         List<String> unbound = new ArrayList<>();
+        List<Output> outputs = new ArrayList<>();
         boolean[] seen = new boolean[circuit.parts().size()];
         ArrayDeque<Visit> open = new ArrayDeque<>();
         seen[hilt.index()] = true;
@@ -134,6 +166,13 @@ public final class RuneProgram {
                         }
                     }
                     case OPERATOR -> {
+                        if (circuit.event(part)) {
+                            // Not an operator on forms: a way out of the strike and into the circuit.
+                            if (context.owner() >= 0) {
+                                outputs.add(new Output(context.owner(), Event.of(id), part.index()));
+                            }
+                            break;
+                        }
                         List<String> ops = new ArrayList<>(context.ops());
                         ops.add(id);
                         context = new Context(context.owner(), ops);
@@ -159,7 +198,98 @@ public final class RuneProgram {
             program.addAll(step.mods);
             program.add(step.form);
         }
-        return new Reading(RuneIndex.id(hilt.value()), elements, tempers, program, unbound);
+        return new Reading(RuneIndex.id(hilt.value()), elements, tempers, program, unbound, outputs);
+    }
+
+    /**
+     * Which parts are event runes: a trigger, fuse or wake from which no form can be reached whichever way
+     * the contacts stand. Between two forms such a rune is the forge's operator; after the last form on its
+     * way it has nothing to work on but the circuit, and passes charge for a moment when its form's strike
+     * comes due.
+     */
+    static boolean[] eventRunes(Circuit circuit) {
+        boolean[] events = new boolean[circuit.parts().size()];
+        for (Part part : circuit.parts()) {
+            if (part.kind() != MarkKind.RUNE || RuneIndex.kind(part.value()) != RuneIndex.Kind.OPERATOR
+                    || Event.of(RuneIndex.id(part.value())) == null) {
+                continue;
+            }
+            boolean[] seen = new boolean[circuit.parts().size()];
+            ArrayDeque<Part> open = new ArrayDeque<>();
+            seen[part.index()] = true;
+            open.add(part);
+            boolean form = false;
+            while (!open.isEmpty() && !form) {
+                Part at = open.poll();
+                for (int net : new int[] {at.out(), at.kind() == MarkKind.JUNCTION ? at.aux() : -1}) {
+                    for (Part next : circuit.fedBy(net)) {
+                        if (seen[next.index()]) {
+                            continue;
+                        }
+                        seen[next.index()] = true;
+                        if (next.kind() == MarkKind.RUNE && RuneIndex.kind(next.value()) == RuneIndex.Kind.FORM) {
+                            form = true;
+                        } else if (next.kind() != MarkKind.SOURCE && next.kind() != MarkKind.EXHAUST) {
+                            open.add(next);
+                        }
+                    }
+                }
+            }
+            events[part.index()] = !form;
+        }
+        return events;
+    }
+
+    /**
+     * For each form of a program, in order, the place of the press it fires on as the forge compiles it, or
+     * -1 for a form that is the payload of another. As {@code ForgeChainCompiler.compile} groups them: a fork
+     * holds a press open for two to four forms, and a trigger makes the form after the next a payload.
+     */
+    public static int[] topLevelSteps(List<String> program) {
+        List<Integer> places = new ArrayList<>();
+        List<Integer> group = new ArrayList<>();
+        int steps = 0;
+        int width = 1;
+        boolean trigger = false;
+        boolean carrier = false;
+        for (String id : program) {
+            RuneIndex.Kind kind = RuneIndex.kind(id);
+            if (kind == RuneIndex.Kind.OPERATOR) {
+                if ("fork".equals(id)) {
+                    width = Math.min(4, Math.max(2, width + 1));
+                } else if (Event.of(id) != null) {
+                    trigger = true;
+                }
+            } else if (kind == RuneIndex.Kind.FORM) {
+                group.add(places.size());
+                places.add(-1);
+                if (group.size() < width) {
+                    continue;
+                }
+                if (carrier) {
+                    carrier = false; // this group is the payload of the press before it
+                } else {
+                    for (int form : group) {
+                        places.set(form, steps);
+                    }
+                    steps++;
+                    if (trigger) {
+                        carrier = true;
+                        trigger = false;
+                    }
+                }
+                group.clear();
+                width = 1;
+            }
+        }
+        for (int form : group) {
+            places.set(form, steps);
+        }
+        int[] out = new int[places.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = places.get(i);
+        }
+        return out;
     }
 
     /** The modifiers on the line with no form behind them whichever way its contacts stand. */

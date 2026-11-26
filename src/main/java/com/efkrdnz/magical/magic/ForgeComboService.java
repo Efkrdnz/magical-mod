@@ -346,7 +346,7 @@ public final class ForgeComboService {
             snapVanillaHit(player, specs.get(0).reach());
         }
         launch(level, player, weapon, archetype, element.get(), forms, specs, step.payload(),
-                STATES.getOrDefault(player.getUUID(), state), now);
+                STATES.getOrDefault(player.getUUID(), state), now, firing.get().plate(), firing.get().outputs(index));
     }
 
     /**
@@ -367,16 +367,20 @@ public final class ForgeComboService {
 
     private static void launch(ServerLevel level, ServerPlayer player, ForgedWeapon weapon,
             WeaponClass archetype, ElementDefinition element, List<FormDefinition> forms,
-            List<StrikeSpec> specs, Optional<Payload> payload, ComboState state, long now) {
+            List<StrikeSpec> specs, Optional<Payload> payload, ComboState state, long now, java.util.UUID plate,
+            List<com.efkrdnz.magical.inscription.core.RuneProgram.Output> runes) {
         Vec3 look = lookOf(player);
         StrikeSpec spec = specs.get(0);
         int primary = primaryTargetId(player);
         for (int i = 0; i < specs.size(); i++) {
             StrikeSpec member = specs.get(i);
             Vec3 origin = originFor(player, member.family(), look, member.reach());
-            // Only the lead strike claims the single vanilla hit this press came with.
-            ForgeStrikeEntity.spawn(level, player, member, weapon, element, forms.get(i), origin, look, false,
-                    i == 0 ? primary : StrikeLoadout.NO_PRIMARY_TARGET, archetype, payload);
+            // Only the lead strike claims the single vanilla hit this press came with, and strikes its event runes.
+            ForgeStrikeEntity strike = ForgeStrikeEntity.spawn(level, player, member, weapon, element, forms.get(i), origin,
+                    look, false, i == 0 ? primary : StrikeLoadout.NO_PRIMARY_TARGET, archetype, payload);
+            if (i == 0) {
+                strike.strikesRunes(plate, runes);
+            }
         }
         Vec3 origin = originFor(player, spec.family(), look, spec.reach());
         ForgeSounds.play(level, player, spec.family());

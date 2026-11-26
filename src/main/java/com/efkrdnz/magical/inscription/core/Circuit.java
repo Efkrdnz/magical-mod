@@ -23,6 +23,8 @@ public final class Circuit {
     private final int[] partOfCell;
     /** What has been found by {@link #between}. A circuit may be shared by a client and its own server. */
     private final Map<Integer, List<Integer>> between = new ConcurrentHashMap<>();
+    /** Which parts are event runes ({@link RuneProgram#eventRunes}); worked out once, when first asked. */
+    private volatile boolean[] events;
 
     private Circuit(Design design, int nets, int[] netOfCell, boolean[] ended, List<Part> parts) {
         this.design = design;
@@ -83,6 +85,19 @@ public final class Circuit {
             slots += part.holdsSlots() && (level <= 0 || part.value() == level) ? part.slots() : 0;
         }
         return slots;
+    }
+
+    /**
+     * Whether this part is an event rune: a trigger, fuse or wake with no form after it, which passes charge
+     * only for a moment, when the strike of its form lands, burns down or ends.
+     */
+    public boolean event(Part part) {
+        boolean[] found = events;
+        if (found == null) {
+            found = RuneProgram.eventRunes(this);
+            events = found;
+        }
+        return part.index() < found.length && found[part.index()];
     }
 
     public static Circuit compile(Design design) {

@@ -210,6 +210,10 @@ final class PlateView {
             boolean shut = part != null && mark.is(MarkKind.CONTACT) ? run.shut(part) : mark.flag();
             List<float[]> lines = MarkStrokes.of(design, at, shut);
             InscriptionArt.groove(g, lines, x(at), y(at), cell, colour, alpha);
+            if (mark.is(MarkKind.RUNE)) {
+                // Laid by the forge, not cut by the hand: it burns even with nothing in it.
+                RuneArt.draw(g, lines, x(at), y(at), cell, mark, at, false, false, alpha);
+            }
         }
         for (int at = 0; at < plate.cells(); at++) {
             Mark mark = design.at(at);
@@ -251,6 +255,11 @@ final class PlateView {
             }
             Part part = circuit.partAt(at);
             boolean shut = part != null && mark.is(MarkKind.CONTACT) && run.shut(part);
+            if (mark.is(MarkKind.RUNE)) {
+                boolean flare = part != null && circuit.event(part) && state.pulsing(part.index());
+                RuneArt.draw(g, MarkStrokes.of(design, at, false), x(at), y(at), cell, mark, at, true, flare, alpha);
+                continue;
+            }
             InscriptionArt.light(g, MarkStrokes.of(design, at, shut), x(at), y(at), cell, rgb, alpha);
         }
         for (CircuitState.Moving slot : state.moving()) {
@@ -270,6 +279,7 @@ final class PlateView {
             case EXHAUST -> state.lit(part.in());
             case CASTER -> state.firing(part.index());
             case RESISTOR, INDUCTOR, CAPACITOR, SOURCE, GAP, CONTACT -> state.lit(part.out());
+            case RUNE -> state.lit(part.out()) || state.lit(part.in());
             default -> state.lit(part.in());
         };
     }

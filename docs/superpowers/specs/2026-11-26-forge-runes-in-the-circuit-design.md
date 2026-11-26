@@ -1,6 +1,6 @@
 # Forge runes in the circuit
 
-Date: 2026-11-26. Status: phase 1 built (see "As built" at the end). Builds on the Runeforge (`forge/`, the drawn rune chain) and
+Date: 2026-11-26. Status: phases 1 and 2 built (see "As built" at the end). Builds on the Runeforge (`forge/`, the drawn rune chain) and
 the Inscription Table (`2026-11-25-inscription-table-design.md`). The inscription system is **Arcane
 Engineering by Gorilla of Destiny** (`@gorillaofdestiny_dnd`), used with permission and credited
 everywhere; nothing of the book is copied.
@@ -218,3 +218,17 @@ What changed from the design above while it was built:
 - **Elements and tempers are weapon-wide.** Gating one turns it on or off for the whole weapon (no element
   reached means a plain swing). Per-form elements need the strike to carry an element per step, and wait.
 - **No new payloads.** The network version went to 40 for the new mark kind.
+
+## As built (phase 2)
+
+- **Event runes.** A trigger, fuse or wake with no form reachable after it is an event rune: it passes
+  charge only for a moment (`Engine.PULSE_STEPS`), when the strike of the form behind it lands (trigger),
+  8 ticks after it is thrown (fuse), or when it ends (wake). Between two forms the same rune is still the
+  forge's operator. A slot may route through an event rune only while it is pulsing, so "on a hit, a slot
+  of II leaves the battery for a caster" works as well as a cantrip caster firing.
+- **Which strike.** Only a top-level press strikes its event runes; a form fired as another's payload does
+  not (yet). A fork's lead strike strikes them, once.
+- **The fuse** burns on the server (`RuneFuses`), since most strikes are gone before 8 ticks. Stacked fuses
+  do not shorten it, unlike the forge's own payload fuse.
+- **Looks** (asked for with this phase): forge runes are drawn as burning neon in a colour per kind that
+  drifts and shimmers along the line, with an aura and circling motes, on the table and on the item.

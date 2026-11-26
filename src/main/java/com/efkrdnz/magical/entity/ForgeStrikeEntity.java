@@ -2,6 +2,7 @@ package com.efkrdnz.magical.entity;
 
 import com.efkrdnz.magical.magic.service.Bodies;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -99,6 +100,11 @@ public final class ForgeStrikeEntity extends Entity {
 
     /** A payload fires once, whichever of its triggers comes due first. */
     private boolean payloadFired;
+    /** The plate this strike came from, and the event runes on it it strikes; server only, never saved. */
+    private java.util.UUID runePlate;
+    private List<com.efkrdnz.magical.inscription.core.RuneProgram.Output> runes = List.of();
+    private final java.util.EnumSet<com.efkrdnz.magical.inscription.core.RuneProgram.Event> runesStruck =
+            java.util.EnumSet.noneOf(com.efkrdnz.magical.inscription.core.RuneProgram.Event.class);
     private UUID ownerUuid;
     private int pulseIndex;
     private int waveHits;
@@ -200,6 +206,33 @@ public final class ForgeStrikeEntity extends Entity {
         builder.define(DIR_Z, 1.0F);
     }
 
+    /** The event runes on its weapon's plate this strike sets off when it lands, burns down and ends. */
+    public void strikesRunes(java.util.UUID plate, List<com.efkrdnz.magical.inscription.core.RuneProgram.Output> outputs) {
+        this.runePlate = plate;
+        this.runes = List.copyOf(outputs);
+        // A fuse outlasts a short strike, so it burns on the server rather than on the strike.
+        if (ownerEntity() instanceof ServerPlayer owner) {
+            for (com.efkrdnz.magical.inscription.core.RuneProgram.Output output : runes) {
+                if (output.event() == com.efkrdnz.magical.inscription.core.RuneProgram.Event.TIMER) {
+                    com.efkrdnz.magical.inscription.RuneFuses.light(owner, plate, output.part(),
+                            com.efkrdnz.magical.inscription.core.RuneProgram.Event.FUSE_TICKS);
+                }
+            }
+        }
+    }
+
+    /** Each event comes due once, and strikes every rune waiting on it. */
+    private void strikeRunes(com.efkrdnz.magical.inscription.core.RuneProgram.Event event) {
+        if (runes.isEmpty() || !runesStruck.add(event) || !(ownerEntity() instanceof ServerPlayer owner)) {
+            return;
+        }
+        for (com.efkrdnz.magical.inscription.core.RuneProgram.Output output : runes) {
+            if (output.event() == event) {
+                com.efkrdnz.magical.inscription.ForgeRunes.pulse(owner, runePlate, output.part());
+            }
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -207,6 +240,7 @@ public final class ForgeStrikeEntity extends Entity {
             // The late trigger. A carrier that expires having touched nothing still delivers, which
             // is what turns a thrown crescent into a way to put a strike somewhere downrange.
             firePayload(TriggerKind.EXPIRY);
+            strikeRunes(com.efkrdnz.magical.inscription.core.RuneProgram.Event.EXPIRY);
             discard();
             return;
         }
@@ -306,6 +340,7 @@ public final class ForgeStrikeEntity extends Entity {
         }
         if (step.blocked() || waveHits >= waveBudget()) {
             firePayload(TriggerKind.EXPIRY);
+            strikeRunes(com.efkrdnz.magical.inscription.core.RuneProgram.Event.EXPIRY);
             discard();
         }
     }
@@ -367,6 +402,7 @@ public final class ForgeStrikeEntity extends Entity {
             StrikeImpact.apply(server, this, owner, target, loadout, dir, damageScale, now, random, tally);
             // The on-impact trigger, at the first body this strike opens up and no other.
             if (tally.impacts() == 1) {
+                strikeRunes(com.efkrdnz.magical.inscription.core.RuneProgram.Event.IMPACT);
                 firePayload(TriggerKind.IMPACT);
             }
             hits++;

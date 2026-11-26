@@ -196,6 +196,76 @@ class RuneProgramTest {
         assertEquals(List.of(), reading.program());
     }
 
+    // ------------------------------------------------------------------ event runes
+
+    @Test
+    void everyFormIsTiedToThePressTheForgeFiresItOn() {
+        Random random = new Random(52);
+        for (int i = 0; i < 600; i++) {
+            List<String> program = randomProgram(random);
+            int[] places = RuneProgram.topLevelSteps(program);
+            com.efkrdnz.magical.forge.chain.ForgeProgram compiled = ForgeChainCompiler.compile(program);
+            List<String> forms = program.stream().filter(id -> RuneIndex.kind(id) == RuneIndex.Kind.FORM).toList();
+            assertEquals(forms.size(), places.length, program.toString());
+            for (int step = 0; step < compiled.length(); step++) {
+                List<String> mine = new ArrayList<>();
+                for (int form = 0; form < places.length; form++) {
+                    if (places[form] == step) {
+                        mine.add(forms.get(form));
+                    }
+                }
+                assertEquals(compiled.stepAt(step).forms(), mine, program + " step " + step);
+            }
+        }
+    }
+
+    @Test
+    void aTriggerAfterTheLastFormIsAnEventNotAnOperator() {
+        Design design = line(PlateKind.BLADE, rune("mythic"), rune("fire"), rune("slash"), rune("trigger"),
+                Mark.caster(0, VERSE, Facing.EAST), end());
+        Circuit circuit = Circuit.compile(design);
+        Part trigger = circuit.partAt(PlateKind.BLADE.cell(3, 2));
+        assertTrue(circuit.event(trigger));
+        RuneProgram.Reading reading = RuneProgram.at(circuit);
+        assertEquals(List.of("slash"), reading.program());
+        assertEquals(List.of(new RuneProgram.Output(0, RuneProgram.Event.IMPACT, trigger.index())), reading.outputs());
+    }
+
+    @Test
+    void aTriggerBetweenTwoFormsIsStillTheForgesOperator() {
+        Design design = line(PlateKind.BLADE, rune("mythic"), rune("fire"), rune("slash"), rune("trigger"), rune("thrust"),
+                rune("spin"), end());
+        Circuit circuit = Circuit.compile(design);
+        assertTrue(!circuit.event(circuit.partAt(PlateKind.BLADE.cell(3, 2))));
+        assertEquals(List.of("slash", "trigger", "thrust", "spin"), RuneProgram.at(circuit).program());
+        assertTrue(RuneProgram.at(circuit).outputs().isEmpty());
+    }
+
+    @Test
+    void anEventRunePassesChargeOnlyForTheMomentItIsStruck() {
+        Design design = line(PlateKind.BLADE, rune("mythic"), rune("fire"), rune("slash"), rune("trigger"),
+                Mark.caster(0, VERSE, Facing.EAST), end());
+        Circuit circuit = Circuit.compile(design);
+        Part trigger = circuit.partAt(PlateKind.BLADE.cell(3, 2));
+        CircuitState state = CircuitState.fresh(circuit);
+        int casts = 0;
+        for (int i = 0; i < 20; i++) {
+            Engine.Result result = Engine.step(circuit, state, 0);
+            casts += (int) result.events().stream().filter(e -> e.type() == StepEvent.Type.CAST).count();
+            state = result.state();
+        }
+        assertEquals(0, casts, "nothing struck, nothing cast");
+        state = state.withPulse(trigger.index(), Engine.PULSE_STEPS);
+        for (int i = 0; i < 20; i++) {
+            Engine.Result result = Engine.step(circuit, state, 0);
+            casts += (int) result.events().stream().filter(e -> e.type() == StepEvent.Type.CAST).count();
+            state = result.state();
+        }
+        assertEquals(1, casts, "one strike landing, one cast");
+    }
+
+    private static final Spell VERSE = new Spell(Spell.Kind.VERSES, List.of("magical:needle"), Spell.From.PLATE, Spell.At.LOOK);
+
     // ------------------------------------------------------------------ what the table refuses
 
     private static final java.util.Map<String, Integer> FORGED = java.util.Map.of("mythic", 1, "fire", 1, "slash", 1, "reach", 2);

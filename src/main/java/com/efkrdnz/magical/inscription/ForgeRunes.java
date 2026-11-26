@@ -39,8 +39,20 @@ public final class ForgeRunes {
     private ForgeRunes() {
     }
 
-    /** What a forged weapon fires on this press: the weapon as its plate makes it now, and its program. */
-    public record Firing(ForgedWeapon weapon, ForgeProgram program) {
+    /**
+     * What a forged weapon fires on this press: the weapon as its plate makes it now, its program, and the
+     * event runes each press of it strikes when it lands, burns down or ends (by the press's place).
+     */
+    public record Firing(ForgedWeapon weapon, ForgeProgram program, UUID plate,
+                         Map<Integer, List<RuneProgram.Output>> outputs) {
+        public Firing(ForgedWeapon weapon, ForgeProgram program) {
+            this(weapon, program, null, Map.of());
+        }
+
+        /** The event runes the press at {@code step} strikes. */
+        public List<RuneProgram.Output> outputs(int step) {
+            return outputs.getOrDefault(step, List.of());
+        }
     }
 
     /** Whether this design carries forge runes. */
@@ -199,7 +211,30 @@ public final class ForgeRunes {
             return Optional.empty();
         }
         ForgedWeapon now = withRunes(weapon, reading.element().get(), reading.temper(), reading.program());
-        return Optional.of(new Firing(now, ForgeChainCompiler.compile(reading.program())));
+        int[] presses = RuneProgram.topLevelSteps(reading.program());
+        Map<Integer, List<RuneProgram.Output>> outputs = new HashMap<>();
+        for (RuneProgram.Output output : reading.outputs()) {
+            int press = output.step() < presses.length ? presses[output.step()] : -1;
+            if (press >= 0) {
+                outputs.computeIfAbsent(press, key -> new ArrayList<>()).add(output);
+            }
+        }
+        return Optional.of(new Firing(now, ForgeChainCompiler.compile(reading.program()), inscription.id(), outputs));
+    }
+
+    /**
+     * An event rune's strike came due: the rune passes charge for a moment, on the plate in the main hand,
+     * if that is still the plate the strike came from.
+     */
+    public static void pulse(ServerPlayer player, UUID plate, int part) {
+        if (plate == null) {
+            return;
+        }
+        InscriptionHolder holder = InscriptionRuntimes.begin(player);
+        Working working = holder == null ? null : holder.running.get(Place.MAIN);
+        if (working != null && plate.equals(working.id)) {
+            working.run.kick(part);
+        }
     }
 
     /** The run of the plate in the main hand, as the holder's runtime has it, or a fresh one. */

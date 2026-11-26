@@ -63,6 +63,14 @@ public final class Run {
         return was;
     }
 
+    /** An event rune's strike came due: it passes charge for a moment. */
+    public void kick(int part) {
+        if (part >= 0 && part < circuit.parts().size()) {
+            state = state.withPulse(part, Engine.PULSE_STEPS);
+            settled = null;
+        }
+    }
+
     /** How long this caster waits before it fires again, in steps. */
     public void rest(int part, int steps) {
         state = state.withRest(part, steps);
