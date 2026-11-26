@@ -17,7 +17,7 @@ class PreviewReciteWorldTest {
 
     private static Grimoire grimoire() {
         Grimoire grimoire = new Grimoire();
-        grimoire.learnAll(List.of(NEEDLE, EMBER, WEIGHT));
+        grimoire.library().addAll(List.of(NEEDLE, EMBER, WEIGHT), 2);
         assertTrue(grimoire.incantation(0).write(List.of(NEEDLE, NEEDLE), 1, VerseContent.CATALOGUE), "slot one takes two needles");
         assertTrue(grimoire.incantation(2).write(List.of(EMBER, WEIGHT), 2, VerseContent.CATALOGUE), "slot three takes a weighted ember");
         return grimoire;

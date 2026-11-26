@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "S": "minecraft:smooth_stone",
+    "D": "magical:etching_dust"
+  },
+  "pattern": [
+    "SDS",
+    "SSS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:inscribed_slab"
+  }
+}

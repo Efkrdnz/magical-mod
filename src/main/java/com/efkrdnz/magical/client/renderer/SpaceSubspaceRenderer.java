@@ -86,7 +86,7 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
      */
     @Override
     protected AABB getBoundingBoxForCulling(SpaceSubspaceEntity entity) {
-        double reach = entity.radius() + 2.0D;
+        double reach = Math.max(entity.radius(), entity.shownRadius(1.0F)) + 2.0D;
         return new AABB(entity.getX() - reach, entity.getY() - reach, entity.getZ() - reach,
                 entity.getX() + reach, entity.getY() + reach, entity.getZ() + reach);
     }
@@ -94,7 +94,7 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
     @Override
     public void extractRenderState(SpaceSubspaceEntity entity, State state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
-        state.radius = entity.radius();
+        state.radius = entity.shownRadius(partialTick);
         state.age = entity.tickCount + partialTick;
         state.opacity = Math.min(1.0F, state.age / BIRTH_TICKS);
         state.sunLift = SubspaceSun.lift(entity.level().getSkyDarken());

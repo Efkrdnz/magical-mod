@@ -4,7 +4,7 @@ import com.efkrdnz.magical.boss.unwaking.UnwakingCapabilities;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSkillResolvedStats;
 import com.efkrdnz.magical.magic.PlayerMagicState;
-import com.efkrdnz.magical.magic.TierFive;
+import com.efkrdnz.magical.magic.Apex;
 import com.efkrdnz.magical.registry.MagicalAttachments;
 import com.efkrdnz.magical.registry.MagicalChunkTickets;
 import com.efkrdnz.magical.registry.MagicalEntities;
@@ -144,12 +144,12 @@ public final class SovereignAegisEntity extends Entity {
      *
      * <p>This used to name one entity class, which made Ultimate Protection absolute against every
      * other spell in the game. The rule it was reaching for is broader and is now written down
-     * once: the apex answers only to the apex. Judgement is tier five, so it still goes through.
+     * once: the apex answers only to the apex. Judgement is at the apex, so it still goes through.
      */
     private static boolean isJudgementDamage(DamageSource source) {
         return source.getDirectEntity() instanceof JudgementBeamEntity
                 || source.getEntity() instanceof JudgementBeamEntity
-                || TierFive.piercesProtection(source);
+                || Apex.piercesProtection(source);
     }
 
     public static boolean isInsideOffenseBlockingSanctuary(Entity entity) {

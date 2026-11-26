@@ -1,0 +1,25 @@
+{
+  "magical_inscription": 1,
+  "name": "Slow Fruit",
+  "about": "A grenade with a pin, a grip and a fuse",
+  "tags": ["shell", "grenade"],
+  "check": "close:pin run:60 cast:0 close:button open:pin run:60 cast:0 open:button run:100 cast:1",
+  "plate": "shell",
+  "rows": [
+    "  >/SAFE┐",
+    " >/─────┤",
+    ">─+─────|<",
+    "  └THROWr┐",
+    "     ┌───┘",
+    "     │",
+    " o─c─|r─*─o"
+  ],
+  "parts": [
+    {"at": [3, 0], "trigger": "pin"},
+    {"at": [2, 1], "trigger": "button"},
+    {"at": [8, 3], "value": 4},
+    {"at": [3, 6], "value": 3},
+    {"at": [6, 6], "value": 2},
+    {"at": [8, 6], "value": 3, "spell": {"verses": ["magical:volatile", "magical:detonation"], "from": "plate", "at": "travel"}}
+  ]
+}

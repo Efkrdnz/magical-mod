@@ -18,5 +18,6 @@ public final class MagicCastContentArcane {
         new ArcaneExileSkill().register();
         new PuppetSigilSkill().register();
         new EchoesOfPassageSkill().register();
+        new com.efkrdnz.magical.magic.skill.apex.LastHourSkill().register();
     }
 }

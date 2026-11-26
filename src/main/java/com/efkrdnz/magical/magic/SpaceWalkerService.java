@@ -5,6 +5,9 @@ import com.efkrdnz.magical.magic.menu.SpaceWalkerMenu;
 import com.efkrdnz.magical.entity.SpacePocketPortalEntity;
 import com.efkrdnz.magical.network.MagicalNetwork;
 import com.efkrdnz.magical.registry.MagicalAttachments;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -27,13 +30,24 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+/**
+ * Space Walker, Tier 4. A plain cast blinks to where the walker looks: onto a block if there is a
+ * standing spot there, otherwise into the open air as far along the look as the body fits, with two
+ * seconds of Slow Falling to find the ground. A sneak cast opens the fold screen: coordinate and
+ * waypoint folds and portals, across dimensions, except into or out of a sealed one
+ * ({@link SpaceWalkerSeals}). The blink is never sealed.
+ */
 public final class SpaceWalkerService {
-    private static final double BLINK_RANGE = 48.0D;
-    private static final double COORDINATE_RANGE = 192.0D;
-    private static final int BASE_MANA = 8;
-    private static final int PORTAL_EXTRA_MANA = 4;
-    private static final int BASE_COOLDOWN = 30;
+    public static final double BLINK_RANGE = 64.0D;
+    public static final int SLOW_FALL_TICKS = 40;
+    public static final int BASE_MANA = 8;
+    public static final int PORTAL_EXTRA_MANA = 4;
+    public static final int BASE_COOLDOWN = 30;
     private static final int PORTAL_LIFE = 20 * 70;
+    /** How far back along the look each air candidate steps. */
+    private static final double AIR_STEP = 0.5D;
+    /** An air blink shorter than this is not worth the mana, so the search stops there. */
+    private static final double AIR_MIN_DISTANCE = 1.5D;
 
     private SpaceWalkerService() {}
 
@@ -43,9 +57,32 @@ public final class SpaceWalkerService {
             player.displayClientMessage(Component.translatable("message.magical.skill_locked"), true);
             return;
         }
+        if (SpaceWalkerSeals.isSealed(player.level().dimension())) {
+            player.displayClientMessage(Component.translatable("message.magical.space_walker_sealed_here"), true);
+            return;
+        }
+        List<String> open = new ArrayList<>();
+        List<String> sealed = new ArrayList<>();
+        for (ResourceKey<Level> key : player.server.levelKeys()) {
+            (SpaceWalkerSeals.isSealed(key) ? sealed : open).add(key.location().toString());
+        }
+        Comparator<String> order = Comparator.comparingInt(SpaceWalkerService::dimensionRank).thenComparing(Comparator.naturalOrder());
+        open.sort(order);
+        sealed.sort(order);
         player.openMenu(new SimpleMenuProvider(
-                (containerId, inventory, menuPlayer) -> new SpaceWalkerMenu(containerId, inventory),
-                Component.translatable("screen.magical.space_walker")));
+                (containerId, inventory, menuPlayer) -> new SpaceWalkerMenu(containerId, inventory, open, sealed),
+                Component.translatable("screen.magical.space_walker")),
+                buf -> SpaceWalkerMenu.write(buf, open, sealed));
+    }
+
+    /** The vanilla three first, in their own order, then everything else alphabetically. */
+    private static int dimensionRank(String id) {
+        return switch (id) {
+            case "minecraft:overworld" -> 0;
+            case "minecraft:the_nether" -> 1;
+            case "minecraft:the_end" -> 2;
+            default -> 3;
+        };
     }
 
     public static void blink(ServerPlayer player) {
@@ -64,13 +101,14 @@ public final class SpaceWalkerService {
             player.displayClientMessage(Component.translatable("message.magical.space_walker_no_target"), true);
             return;
         }
-        teleport(player, state, destination.get(), BLINK_RANGE);
+        teleport(player, state, destination.get());
     }
 
     public static void teleportToCoordinates(ServerPlayer player, String dimension, int x, int y, int z) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        if (validateInteractiveUse(player, state)) {
-            teleportExact(player, state, resolveDimension(player, dimension), new Vec3(x + 0.5D, y, z + 0.5D));
+        ResourceKey<Level> target = resolveDimension(player, dimension);
+        if (validateInteractiveUse(player, state, target)) {
+            teleportExact(player, state, target, new Vec3(x + 0.5D, y, z + 0.5D));
         }
     }
 
@@ -80,35 +118,36 @@ public final class SpaceWalkerService {
 
     public static void teleportToWaypoint(ServerPlayer player, int index) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        if (!validateInteractiveUse(player, state)) {
-            return;
-        }
         SpaceWaypoint waypoint = state.spaceWaypoint(index);
         if (waypoint == null) {
             player.displayClientMessage(Component.translatable("message.magical.space_walker_no_waypoint"), true);
             return;
         }
-        teleportExact(player, state, resolveDimension(player, waypoint.dimension()), new Vec3(waypoint.x() + 0.5D, waypoint.y(), waypoint.z() + 0.5D));
+        ResourceKey<Level> target = resolveDimension(player, waypoint.dimension());
+        if (validateInteractiveUse(player, state, target)) {
+            teleportExact(player, state, target, new Vec3(waypoint.x() + 0.5D, waypoint.y(), waypoint.z() + 0.5D));
+        }
     }
 
     public static void createPortalToCoordinates(ServerPlayer player, String dimension, int x, int y, int z) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        if (validateInteractiveUse(player, state)) {
-            createPortal(player, state, resolveDimension(player, dimension), new Vec3(x + 0.5D, y, z + 0.5D));
+        ResourceKey<Level> target = resolveDimension(player, dimension);
+        if (validateInteractiveUse(player, state, target)) {
+            createPortal(player, state, target, new Vec3(x + 0.5D, y, z + 0.5D));
         }
     }
 
     public static void createPortalToWaypoint(ServerPlayer player, int index) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        if (!validateInteractiveUse(player, state)) {
-            return;
-        }
         SpaceWaypoint waypoint = state.spaceWaypoint(index);
         if (waypoint == null) {
             player.displayClientMessage(Component.translatable("message.magical.space_walker_no_waypoint"), true);
             return;
         }
-        createPortal(player, state, resolveDimension(player, waypoint.dimension()), new Vec3(waypoint.x() + 0.5D, waypoint.y(), waypoint.z() + 0.5D));
+        ResourceKey<Level> target = resolveDimension(player, waypoint.dimension());
+        if (validateInteractiveUse(player, state, target)) {
+            createPortal(player, state, target, new Vec3(waypoint.x() + 0.5D, waypoint.y(), waypoint.z() + 0.5D));
+        }
     }
 
     public static void saveCurrentWaypoint(ServerPlayer player, String name) {
@@ -122,6 +161,10 @@ public final class SpaceWalkerService {
             return;
         }
         ResourceKey<Level> targetDimension = resolveDimension(player, dimension);
+        if (SpaceWalkerSeals.isSealed(targetDimension)) {
+            player.displayClientMessage(Component.translatable("message.magical.space_walker_sealed_target"), true);
+            return;
+        }
         if (!state.addSpaceWaypoint(SpaceWaypoint.at(name, targetDimension.location().toString(), new BlockPos(x, y, z)))) {
             player.displayClientMessage(Component.translatable("message.magical.space_walker_waypoint_full"), true);
             return;
@@ -138,9 +181,18 @@ public final class SpaceWalkerService {
         }
     }
 
-    private static boolean validateInteractiveUse(ServerPlayer player, PlayerMagicState state) {
+    /** A fold may run only when it is unlocked, cool, and neither end of it is sealed. Checked before any mana is spent. */
+    private static boolean validateInteractiveUse(ServerPlayer player, PlayerMagicState state, ResourceKey<Level> target) {
         if (!state.hasUnlocked(MagicContent.SPACE_WALKER.id())) {
             player.displayClientMessage(Component.translatable("message.magical.skill_locked"), true);
+            return false;
+        }
+        if (SpaceWalkerSeals.isSealed(player.level().dimension())) {
+            player.displayClientMessage(Component.translatable("message.magical.space_walker_sealed_here"), true);
+            return false;
+        }
+        if (SpaceWalkerSeals.isSealed(target)) {
+            player.displayClientMessage(Component.translatable("message.magical.space_walker_sealed_target"), true);
             return false;
         }
         if (state.isSkillOnCooldown(MagicContent.SPACE_WALKER.id())) {
@@ -150,45 +202,85 @@ public final class SpaceWalkerService {
         return true;
     }
 
+    /**
+     * Where the blink goes: a standing spot on the block looked at if there is one, otherwise the
+     * farthest point along the look the body fits in, ground or not.
+     */
     private static Optional<Vec3> findLookDestination(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition();
-        Vec3 end = eye.add(player.getLookAngle().normalize().scale(BLINK_RANGE));
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 end = eye.add(look.scale(BLINK_RANGE));
         BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        if (hit.getType() != HitResult.Type.BLOCK) {
-            return Optional.empty();
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            Optional<Vec3> standing = safeDestination(player, hit.getBlockPos().relative(hit.getDirection()));
+            if (standing.isPresent()) {
+                return standing;
+            }
+            return airDestination(player, eye, hit.getLocation().subtract(look.scale(0.3D)));
         }
-        return safeDestination(player, hit.getBlockPos().relative(hit.getDirection()));
+        return airDestination(player, eye, end);
     }
 
-    private static void teleport(ServerPlayer player, PlayerMagicState state, Vec3 requested, double maxRange) {
+    /** Walks back from the far end of the look until the whole body fits there. */
+    private static Optional<Vec3> airDestination(ServerPlayer player, Vec3 eye, Vec3 farEye) {
+        Vec3 ray = farEye.subtract(eye);
+        double length = ray.length();
+        if (length < AIR_MIN_DISTANCE) {
+            return Optional.empty();
+        }
+        Vec3 direction = ray.scale(1.0D / length);
+        double eyeHeight = player.getEyeHeight();
+        for (double back = 0.0D; length - back >= AIR_MIN_DISTANCE; back += AIR_STEP) {
+            Vec3 feet = farEye.subtract(direction.scale(back)).subtract(0.0D, eyeHeight, 0.0D);
+            if (fits(player, feet)) {
+                return Optional.of(feet);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Inside the world, loaded, out of lava, and room for the body: everything but ground under it. */
+    private static boolean fits(ServerPlayer player, Vec3 feetPos) {
+        ServerLevel level = player.serverLevel();
+        BlockPos feet = BlockPos.containing(feetPos);
+        int minY = level.dimensionType().minY();
+        int maxY = minY + level.dimensionType().height();
+        if (feet.getY() <= minY || feet.getY() >= maxY - 2) {
+            return false;
+        }
+        if (!level.hasChunkAt(feet) || !level.getWorldBorder().isWithinBounds(feet)) {
+            return false;
+        }
+        if (level.getFluidState(feet).is(FluidTags.LAVA) || level.getFluidState(feet.above()).is(FluidTags.LAVA)) {
+            return false;
+        }
+        AABB box = player.getBoundingBox().move(feetPos.x - player.getX(), feetPos.y - player.getY(), feetPos.z - player.getZ());
+        return level.noCollision(player, box);
+    }
+
+    private static void teleport(ServerPlayer player, PlayerMagicState state, Vec3 destination) {
         if(UnwakingCapabilities.refuseMovement(player)) return;
-        double distance = player.position().distanceTo(requested);
-        if (distance > maxRange) {
+        if (player.position().distanceTo(destination) > BLINK_RANGE + 2.0D) {
             player.displayClientMessage(Component.translatable("message.magical.space_walker_too_far"), true);
             return;
         }
-        Optional<Vec3> safe = safeDestination(player, BlockPos.containing(requested));
-        if (safe.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.magical.space_walker_unsafe"), true);
-            return;
-        }
-        Vec3 destination = safe.get();
-        int manaCost = manaCost();
-        if (!MagicSinService.spendManaForSkill(player, state, manaCost)) {
+        if (!MagicSinService.spendManaForSkill(player, state, manaCost())) {
             player.displayClientMessage(Component.translatable("message.magical.not_enough_mana"), true);
             return;
         }
-        int cooldown = cooldownTicks();
         ServerLevel level = player.serverLevel();
-        level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.55F, 1.55F);
+        Vec3 origin = player.position();
+        SpaceWalkerFx.departure(level, origin);
+        SpaceWalkerFx.seam(level, origin, destination);
         player.teleportTo(destination.x, destination.y, destination.z);
         player.resetFallDistance();
-        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.65F, 1.85F);
-        state.setSkillCooldown(MagicContent.SPACE_WALKER.id(), state.consumeCooldownEcho(MagicContent.SPACE_WALKER.id()) ? 0 : cooldown);
+        boolean midAir = applySlowFallingIfMidAir(player);
+        SpaceWalkerFx.arrival(level, destination, midAir);
+        state.setSkillCooldown(MagicContent.SPACE_WALKER.id(), state.consumeCooldownEcho(MagicContent.SPACE_WALKER.id()) ? 0 : cooldownTicks());
         MagicSinService.afterSuccessfulCast(player, state, MagicContent.SPACE_WALKER);
         state.sync(player);
-        MagicalNetwork.playFirstPersonImpact(player, MagicContent.SPACE_WALKER.color(), 12, 0.16F, 3, 0.08F, 0, 1.2F);
+        MagicalNetwork.playFirstPersonImpact(player, MagicContent.SPACE_WALKER.color(), 14, 0.18F, 3, 0.09F, 0, 1.3F);
     }
 
     private static void teleportExact(ServerPlayer player, PlayerMagicState state, ResourceKey<Level> dimension, Vec3 destination) {
@@ -198,23 +290,24 @@ public final class SpaceWalkerService {
             player.displayClientMessage(Component.translatable("message.magical.space_walker_invalid_dimension"), true);
             return;
         }
-        int manaCost = manaCost();
-        if (!MagicSinService.spendManaForSkill(player, state, manaCost)) {
+        if (!MagicSinService.spendManaForSkill(player, state, manaCost())) {
             player.displayClientMessage(Component.translatable("message.magical.not_enough_mana"), true);
             return;
         }
-        int cooldown = cooldownTicks();
         ServerLevel origin = player.serverLevel();
         Vec3 originPos = player.position();
-        origin.playSound(null, originPos.x, originPos.y, originPos.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.55F, 1.35F);
+        SpaceWalkerFx.departure(origin, originPos);
+        if (origin == targetLevel) {
+            SpaceWalkerFx.seam(origin, originPos, destination);
+        }
         player.teleportTo(targetLevel, destination.x, destination.y, destination.z, java.util.EnumSet.noneOf(Relative.class), player.getYRot(), player.getXRot(), true);
         player.resetFallDistance();
-        applySlowFallingIfMidAir(player);
-        targetLevel.playSound(null, destination.x, destination.y, destination.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.65F, 1.85F);
-        state.setSkillCooldown(MagicContent.SPACE_WALKER.id(), state.consumeCooldownEcho(MagicContent.SPACE_WALKER.id()) ? 0 : cooldown);
+        boolean midAir = applySlowFallingIfMidAir(player);
+        SpaceWalkerFx.arrival(targetLevel, destination, midAir);
+        state.setSkillCooldown(MagicContent.SPACE_WALKER.id(), state.consumeCooldownEcho(MagicContent.SPACE_WALKER.id()) ? 0 : cooldownTicks());
         MagicSinService.afterSuccessfulCast(player, state, MagicContent.SPACE_WALKER);
         state.sync(player);
-        MagicalNetwork.playFirstPersonImpact(player, MagicContent.SPACE_WALKER.color(), 12, 0.16F, 3, 0.08F, 0, 1.2F);
+        MagicalNetwork.playFirstPersonImpact(player, MagicContent.SPACE_WALKER.color(), 14, 0.18F, 3, 0.09F, 0, 1.3F);
     }
 
     private static void createPortal(ServerPlayer player, PlayerMagicState state, ResourceKey<Level> dimension, Vec3 destination) {
@@ -245,6 +338,7 @@ public final class SpaceWalkerService {
                 isMidAir(targetLevel, BlockPos.containing(destination)));
         player.serverLevel().addFreshEntity(portal);
         player.serverLevel().playSound(null, portalPosition.x, portalPosition.y, portalPosition.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.85F, 0.78F);
+        SpaceWalkerFx.portalOpened(player.serverLevel(), portalPosition.add(0.0D, 1.0D, 0.0D));
         state.setSkillCooldown(MagicContent.SPACE_WALKER.id(), state.consumeCooldownEcho(MagicContent.SPACE_WALKER.id()) ? 0 : cooldownTicks());
         MagicSinService.afterSuccessfulCast(player, state, MagicContent.SPACE_WALKER);
         state.sync(player);
@@ -274,14 +368,18 @@ public final class SpaceWalkerService {
         return feet.getY() > minY && feet.getY() < maxY - 1 && level.getWorldBorder().isWithinBounds(feet);
     }
 
-    public static void applySlowFallingIfMidAir(ServerPlayer player) {
+    /** Two seconds of Slow Falling for an arrival with nothing underfoot; true if it was given. */
+    public static boolean applySlowFallingIfMidAir(ServerPlayer player) {
         if (isMidAir(player.serverLevel(), player.blockPosition())) {
-            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 12, 0, false, false, true));
+            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, SLOW_FALL_TICKS, 0, false, false, true));
+            return true;
         }
+        return false;
     }
 
     private static boolean isMidAir(ServerLevel level, BlockPos feet) {
-        return level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty();
+        return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                && level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty();
     }
 
     public static Optional<Vec3> safeDestination(ServerPlayer player, BlockPos originFeet) {
@@ -305,26 +403,11 @@ public final class SpaceWalkerService {
 
     private static Optional<Vec3> safeExact(ServerPlayer player, BlockPos feet) {
         ServerLevel level = player.serverLevel();
-        int minY = level.dimensionType().minY();
-        int maxY = minY + level.dimensionType().height();
-        if (feet.getY() <= minY || feet.getY() >= maxY - 2) {
-            return Optional.empty();
-        }
-        if (!level.hasChunkAt(feet) || !level.getWorldBorder().isWithinBounds(feet)) {
-            return Optional.empty();
-        }
-        if (level.getFluidState(feet).is(FluidTags.LAVA) || level.getFluidState(feet.above()).is(FluidTags.LAVA)) {
-            return Optional.empty();
-        }
         if (level.getBlockState(feet.below()).getCollisionShape(level, feet.below()).isEmpty()) {
             return Optional.empty();
         }
         Vec3 target = new Vec3(feet.getX() + 0.5D, feet.getY(), feet.getZ() + 0.5D);
-        AABB targetBox = player.getBoundingBox().move(target.x - player.getX(), target.y - player.getY(), target.z - player.getZ());
-        if (!level.noCollision(player, targetBox)) {
-            return Optional.empty();
-        }
-        return Optional.of(target);
+        return fits(player, target) ? Optional.of(target) : Optional.empty();
     }
 
     private static int manaCost() {
@@ -341,7 +424,10 @@ public final class SpaceWalkerService {
 
     private static ResourceKey<Level> resolveDimension(ServerPlayer player, String dimension) {
         String raw = dimension == null || dimension.isBlank() ? "minecraft:overworld" : dimension.strip();
-        ResourceLocation location = raw.contains(":") ? ResourceLocation.parse(raw) : ResourceLocation.fromNamespaceAndPath("minecraft", raw);
+        ResourceLocation location = ResourceLocation.tryParse(raw.contains(":") ? raw : "minecraft:" + raw);
+        if (location == null) {
+            return Level.OVERWORLD;
+        }
         ResourceKey<Level> requested = ResourceKey.create(Registries.DIMENSION, location);
         return player.server.getLevel(requested) == null ? Level.OVERWORLD : requested;
     }

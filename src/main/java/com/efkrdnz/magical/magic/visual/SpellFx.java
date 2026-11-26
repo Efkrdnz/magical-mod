@@ -162,7 +162,7 @@ public final class SpellFx {
     public static com.efkrdnz.magical.entity.MagicCircleEffectEntity scriptedCircle(ServerLevel level, MagicSkillDefinition definition, byte role, Vec3 pos, float radius, int life, float yaw, float pitch) {
         VisualProfile profile = VisualProfiles.of(definition);
         int index = VisualProfiles.indexOf(definition.id());
-        var circle = com.efkrdnz.magical.entity.MagicCircleEffectEntity.createScripted(level, index, role, pos, radius, profile.color(ColorRole.BASE), life, yaw, pitch, 0.0F, com.efkrdnz.magical.entity.MagicCircleEffectEntity.detailForTier(definition.tier()));
+        var circle = com.efkrdnz.magical.entity.MagicCircleEffectEntity.createScripted(level, index, role, pos, radius, profile.color(ColorRole.BASE), life, yaw, pitch, 0.0F, com.efkrdnz.magical.entity.MagicCircleEffectEntity.detailForTier(definition.grade()));
         level.addFreshEntity(circle);
         return circle;
     }
@@ -170,7 +170,7 @@ public final class SpellFx {
     public static com.efkrdnz.magical.entity.MagicCircleEffectEntity followingCircle(ServerLevel level, MagicSkillDefinition definition, byte role, LivingEntity target, float radius, int life) {
         VisualProfile profile = VisualProfiles.of(definition);
         int index = VisualProfiles.indexOf(definition.id());
-        var circle = com.efkrdnz.magical.entity.MagicCircleEffectEntity.createScriptedFollowing(level, index, role, target, radius, profile.color(ColorRole.BASE), life, com.efkrdnz.magical.entity.MagicCircleEffectEntity.detailForTier(definition.tier()));
+        var circle = com.efkrdnz.magical.entity.MagicCircleEffectEntity.createScriptedFollowing(level, index, role, target, radius, profile.color(ColorRole.BASE), life, com.efkrdnz.magical.entity.MagicCircleEffectEntity.detailForTier(definition.grade()));
         level.addFreshEntity(circle);
         return circle;
     }

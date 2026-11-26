@@ -40,7 +40,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * ELDRITCH T-5 - a tentacle grows from your shoulder and whips through everything ahead.
+ * ELDRITCH T-4 - a tentacle grows from your shoulder and whips through everything ahead.
  *
  * <p>The whip takes {@code BASE_WHIP / speed} ticks; at its middle everything hostile in a
  * forward arc of Length takes the sting, is shoved out of the arc sideways and is harried for the

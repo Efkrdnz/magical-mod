@@ -1,0 +1,11 @@
+{
+  "structures": [
+    {
+      "structure": "magical:tower",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "magical:origin"
+  }
+}

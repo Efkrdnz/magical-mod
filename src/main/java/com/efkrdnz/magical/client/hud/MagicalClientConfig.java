@@ -38,9 +38,28 @@ public final class MagicalClientConfig {
             .comment("Print the HUD's quad and string counts in the corner, for checking its cost.")
             .define("hudDebug", false);
 
+    public static final ModConfigSpec.BooleanValue PRIMORDIAL_SCREEN = BUILDER
+            .comment("Let a Primordial reach the screen: the lens round Doom, the dark and the corruption it puts on a victim, the shake.")
+            .define("primordialScreenEffects", true);
+    public static final ModConfigSpec.DoubleValue PRIMORDIAL_SCREEN_STRENGTH = BUILDER
+            .comment("How strongly a Primordial reaches the screen, 0 to 1.")
+            .defineInRange("primordialScreenStrength", 1.0D, 0.0D, 1.0D);
+
+    public static final ModConfigSpec.BooleanValue FINISHER_GORE = BUILDER
+            .comment("Let a Telekinesis finisher show what a creature is made of. Off, bodies still come apart, in puffs of dust.")
+            .define("finisherGore", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MagicalClientConfig() {}
+
+    /** How strongly a Primordial reaches the screen: 0 when switched off, 1 before the file has loaded. */
+    public static float primordialScreen() {
+        if (!SPEC.isLoaded()) {
+            return 1.0F;
+        }
+        return PRIMORDIAL_SCREEN.get() ? PRIMORDIAL_SCREEN_STRENGTH.get().floatValue() : 0.0F;
+    }
 
     /** The options as one value, or the defaults before the file has loaded. */
     public static HudOptions current() {

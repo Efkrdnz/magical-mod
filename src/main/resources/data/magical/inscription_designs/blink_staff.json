@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Blink Staff",
+  "about": "Press the key and a dart carries you to wherever it lands, three times",
+  "tags": ["weapon", "staff", "travel"],
+  "check": "close:button run:4 open:button run:40 cast:1",
+  "plate": "shaft",
+  "rows": [
+    "",
+    "",
+    "o─ccc─/─BLINK─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "value": 1},
+    {"at": [6, 2], "trigger": "button"},
+    {"at": [14, 2], "spell": {"verses": ["magical:blink_dart"], "from": "eyes", "at": "look"}, "value": 1}
+  ]
+}

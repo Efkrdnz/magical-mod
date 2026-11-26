@@ -34,6 +34,7 @@ public final class MagicStatusEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             HeldEntityService.tick(level);
+            com.efkrdnz.magical.magic.kinesis.KinesisService.tick(level);
         }
     }
 
@@ -57,7 +58,14 @@ public final class MagicStatusEvents {
             event.setCanceled(true);
             return;
         }
-        if (attacker != null && (MagicStatusService.has(attacker, MagicStatus.ASLEEP) || MagicStatusService.has(attacker, MagicStatus.POLYMORPHED))) {
+        if (attacker != null && (MagicStatusService.has(attacker, MagicStatus.ASLEEP) || MagicStatusService.has(attacker, MagicStatus.POLYMORPHED)
+                || event.getSource().isDirect() && MagicStatusService.has(attacker, MagicStatus.SOULLESS))) {
+            event.setCanceled(true);
+            return;
+        }
+        // a stone circling a Telekinesis Bulwark takes the blow instead, and breaks
+        if (attacker != null && victim instanceof net.minecraft.server.level.ServerPlayer wielder
+                && com.efkrdnz.magical.magic.kinesis.KinesisService.absorbBlow(wielder)) {
             event.setCanceled(true);
             return;
         }
@@ -121,7 +129,7 @@ public final class MagicStatusEvents {
             return;
         }
         LivingEntity self = event.getEntity();
-        if (MagicStatusService.has(self, MagicStatus.ASLEEP) || MagicStatusService.has(self, MagicStatus.DAZZLED) || MagicStatusService.has(self, MagicStatus.EXILED)) {
+        if (MagicStatusService.has(self, MagicStatus.ASLEEP) || MagicStatusService.has(self, MagicStatus.SOULLESS) || MagicStatusService.has(self, MagicStatus.DAZZLED) || MagicStatusService.has(self, MagicStatus.EXILED)) {
             event.setNewAboutToBeSetTarget(null);
             return;
         }

@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Thunder Edge",
+  "about": "Whatever the blade strikes is struck again by a keen bolt",
+  "tags": ["weapon", "sword", "storm"],
+  "check": "run:10 cast:0 tap:strike run:40 cast:1",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "o─ccc─/HIT─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 2},
+    {"at": [3, 2], "value": 2},
+    {"at": [4, 2], "value": 2},
+    {"at": [6, 2], "trigger": "strike"},
+    {"at": [11, 2], "spell": {"verses": ["magical:keen_edge", "magical:arc_bolt"], "from": "plate", "at": "struck"}, "value": 2}
+  ]
+}

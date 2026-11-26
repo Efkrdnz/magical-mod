@@ -141,7 +141,7 @@ public final class VerseBodyEntity extends Entity implements CounterableSkillThr
         entityData.set(SCHOOL, (byte) (s.school() != null ? s.school() : prototype.school()).ordinal());
         entityData.set(RADIUS, prototype.radius());
         entityData.set(LIFE, prototype.isStatic()
-                ? Math.max(1, prototype.durationTicks())
+                ? Math.max(1, (int) Math.round(prototype.durationTicks() * s.held()))
                 : Math.max(1, prototype.lifetimeTicks() + s.lifetimeAddTicks()));
         entityData.set(BEHAVIOURS, VerseBehaviours.mask(s.behaviours()));
         entityData.set(WAKES, (byte) wakeMask(s.wakes()));

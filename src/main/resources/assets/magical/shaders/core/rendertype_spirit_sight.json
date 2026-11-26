@@ -1,0 +1,12 @@
+{
+  "vertex": "magical:core/rendertype_spirit_sight",
+  "fragment": "magical:core/rendertype_spirit_sight",
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "SightTime", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Sight", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] }
+  ]
+}

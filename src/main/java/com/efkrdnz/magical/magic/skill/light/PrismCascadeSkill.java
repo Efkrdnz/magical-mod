@@ -26,6 +26,7 @@ import com.efkrdnz.magical.magic.visual.SpellFx;
 import com.efkrdnz.magical.magic.visual.SpinSignature;
 import com.efkrdnz.magical.magic.visual.StampId;
 import com.efkrdnz.magical.magic.visual.VisualProfile;
+import com.efkrdnz.magical.tower.site.TowerGuard;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -113,8 +114,15 @@ public final class PrismCascadeSkill implements SkillModule {
         for (int bounce = 0; bounce <= MAX_BOUNCES && remaining > 0.5D; bounce++) {
             double leg = Math.min(remaining, bounce == 0 ? FIRST_LEG : MAX_LENGTH);
             BlockHitResult hit = level.clip(new ClipContext(pos, pos.add(d.scale(leg)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+            Vec3 legEnd = hit.getType() == HitResult.Type.BLOCK ? hit.getLocation() : pos.add(d.scale(leg));
+            // The overworld tower's aura is not a mirror: the beam ends where it meets the shell.
+            Vec3 shell = TowerGuard.clip(level, pos, legEnd);
+            if (shell != legEnd) {
+                points.add(shell);
+                break;
+            }
             if (hit.getType() != HitResult.Type.BLOCK) {
-                points.add(pos.add(d.scale(leg)));
+                points.add(legEnd);
                 break;
             }
             Vec3 n = new Vec3(hit.getDirection().getStepX(), hit.getDirection().getStepY(), hit.getDirection().getStepZ());

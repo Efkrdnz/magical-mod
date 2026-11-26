@@ -190,28 +190,33 @@ public final class MagicWheelOverlay {
                 ? 0
                 : Math.round(SLIDE * (1.0F - easeOut(fade)));
 
+        // Past what fits, the rail is a window that follows the highlight. The layout is asked for
+        // the window's rows, not the list's, so it centres and clamps exactly as a short list does.
+        int shown = LoadoutSwitcherLayout.shown(count, guiHeight);
+        int first = LoadoutSwitcherLayout.first(highlighted, count, guiHeight);
         int activeIndex = ClientMagicState.get().activeLoadoutIndex();
-        for (int index = 0; index < count; index++) {
+        for (int row = 0; row < shown; row++) {
+            int index = first + row;
             MagicLoadout loadout = loadouts.get(index);
             boolean chosen = index == highlighted;
             boolean worn = index == activeIndex;
 
             if (chosen) {
-                Rect mark = LoadoutSwitcherLayout.mark(index, count, guiHeight);
+                Rect mark = LoadoutSwitcherLayout.mark(row, shown, guiHeight);
                 guiGraphics.drawString(minecraft.font, MARK, mark.x() - slide, mark.y(),
                         MagicalGuiStyle.withAlpha(accent, alpha), true);
             }
 
-            drawPips(guiGraphics, loadout, index, count, guiWidth, guiHeight, slide, alpha);
+            drawPips(guiGraphics, loadout, row, shown, guiWidth, guiHeight, slide, alpha);
 
             String name = fit(minecraft, loadout.name(), guiWidth);
             int measured = minecraft.font.width(name);
-            Rect row = LoadoutSwitcherLayout.name(index, measured, count, guiWidth, guiHeight);
-            guiGraphics.drawString(minecraft.font, name, row.x() - slide, row.y(),
+            Rect rect = LoadoutSwitcherLayout.name(row, measured, shown, guiWidth, guiHeight);
+            guiGraphics.drawString(minecraft.font, name, rect.x() - slide, rect.y(),
                     MagicalGuiStyle.withAlpha(ink(chosen, worn), alpha), true);
 
             if (worn) {
-                Rect rule = LoadoutSwitcherLayout.activeRule(index, measured, count, guiWidth, guiHeight);
+                Rect rule = LoadoutSwitcherLayout.activeRule(row, measured, shown, guiWidth, guiHeight);
                 guiGraphics.fill(rule.x() - slide, rule.y(), rule.right() - slide, rule.bottom(),
                         MagicalGuiStyle.withAlpha(ACCENT_ACTIVE, alpha));
             }
@@ -219,13 +224,18 @@ public final class MagicWheelOverlay {
 
         // The caption line is reserved whether or not anything is on it: the cast keys still fire
         // while the switcher is held, so a lock can land mid-list, and a list that jumps half a
-        // line at that moment is a list you lose your place in.
+        // line at that moment is a list you lose your place in. A windowed rail uses it for where
+        // you are in the list; the lock outranks that.
+        Rect caption = LoadoutSwitcherLayout.caption(shown, guiWidth, guiHeight);
         if (locked) {
-            Rect caption = LoadoutSwitcherLayout.caption(count, guiWidth, guiHeight);
             String text = fit(minecraft,
                     Component.translatable("screen.magical.loadout_locked").getString(), guiWidth);
             guiGraphics.drawString(minecraft.font, text, caption.x() - slide, caption.y(),
                     MagicalGuiStyle.withAlpha(ACCENT_LOCKED, alpha), true);
+        } else if (shown < count) {
+            String text = fit(minecraft, (highlighted + 1) + " / " + count, guiWidth);
+            guiGraphics.drawString(minecraft.font, text, caption.x() - slide, caption.y(),
+                    MagicalGuiStyle.withAlpha(INK_REST, alpha), true);
         }
     }
 

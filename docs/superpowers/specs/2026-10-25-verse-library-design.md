@@ -1,6 +1,7 @@
 # Verses as the default magic: Verse items and the Library (sub-project 1)
 
-Date: 2026-10-25. Status: design approved, awaiting spec review.
+Date: 2026-10-25. Status: sub-project 1 built. Sub-project 2 was redirected by the user and built; see
+"Sub-project 2 as built" at the end, which overrides the staff lines in the summary below.
 
 ## The whole change, in short
 
@@ -121,3 +122,16 @@ unit tested directly; `Grimoire` owns one and keeps its NBT.
 
 Staffs, sockets, loot tables and drop rates, the Authority of Mana rework, the starter kit, skill-unlock
 timing. Verse balance is not touched.
+
+## Sub-project 2 as built (user direction, 2026-10-25)
+
+- **Staffs hold no spells.** Incantations stay in the Grimoire on the four `incantation_1..4` skills, which do
+  not retire. A held staff only imbues: tier stats (mana scale, recharge scale, extra breath, +damage, tighter
+  spread) and modifier verses in sockets, stamped on every body cast while it is held.
+- **Everyone has the verse magic.** `MagicContent.BASE_MAGIC` (Grimoire, Incantation I-IV) is granted to every
+  player; anyone may absorb a verse. The Authority of Mana is kept, with an empty skill list; what makes it
+  special is decided later. `G` opens the Grimoire.
+- **Sockets** take modifier verses in the Grimoire's STAFF tab while the staff is held; a socketed copy leaves
+  the Library and comes back when removed; socket mana is billed on a press that makes a body.
+- **Tiers:** wooden, iron, golden, diamond (crafted), netherite (smithing). Sockets 0/0/1/1/2.
+- Found staffs with random rolls move to the acquisition sub-project.

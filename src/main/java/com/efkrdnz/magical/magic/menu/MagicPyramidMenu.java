@@ -37,7 +37,8 @@ public final class MagicPyramidMenu extends AbstractContainerMenu {
     public static final int BUTTON_SLOT_BASE = 300;
     public static final int BUTTON_EQUIP_SELECTED = 400;
     public static final int BUTTON_CLEAR_SLOT = 401;
-    public static final int BUTTON_LOADOUT_SELECT_BASE = 2000;
+    /** Past the skill band, because its width is MAX_LOADOUTS and that is no longer small. */
+    public static final int BUTTON_LOADOUT_SELECT_BASE = 4000;
     public static final int BUTTON_LOADOUT_NEW = 2020;
     public static final int BUTTON_LOADOUT_DELETE = 2021;
     public static final int BUTTON_LOADOUT_BIND_BASE = 2030;
@@ -48,10 +49,9 @@ public final class MagicPyramidMenu extends AbstractContainerMenu {
     public static final int BUTTON_TUNE_BASE = 1000;
     public static final int BUTTON_PASSIVE_TOGGLE_BASE = 1300;
     public static final int BUTTON_CURSE_DISPEL_BASE = 1500;
-    public static final int BUTTON_AEGIS_TUNE_BASE = 1800;
+    /** Past every other base: a family of fourteen gestures is seven hundred ids. */
+    public static final int BUTTON_AEGIS_TUNE_BASE = 4500;
     public static final int BUTTON_OPEN_CLASS_SELECT = 1900;
-    // 1800-1999 is the aegis tune span; these two only work because their equality tests run
-    // before that range test in clickMenuButton. Do not add more ids in that band.
     public static final int BUTTON_OPEN_CLASS_TREE = 1901;
 
     private final Player player;
@@ -296,7 +296,8 @@ public final class MagicPyramidMenu extends AbstractContainerMenu {
                         MagicContent.gabrielSubSkills(),
                         MagicContent.blackFlamesSubSkills(),
                         MagicContent.spatialArsenalSubSkills(),
-                        MagicContent.soulVowSubSkills())
+                        MagicContent.soulVowSubSkills(),
+                        MagicContent.mostKinesisSubSkills())
                 .mapToInt(java.util.List::size)
                 .max()
                 .orElse(0) * MagicTuningStat.values().length * 10;
@@ -313,6 +314,9 @@ public final class MagicPyramidMenu extends AbstractContainerMenu {
                 subSkills = MagicContent.spatialArsenalSubSkills();
             } else if (MagicContent.SOUL_VOW.id().equals(selectedId) && state.hasUnlocked(MagicContent.SOUL_VOW.id())) {
                 subSkills = MagicContent.soulVowSubSkills();
+            } else if (selectedId != null && MagicContent.isKinesis(selectedId) && state.hasUnlocked(selectedId)) {
+                // Empty for anything that is not a rung, and then nothing below it is tuned.
+                subSkills = MagicContent.kinesisSubSkills(selectedId, com.efkrdnz.magical.magic.kinesis.KinesisService.bonds(state));
             } else {
                 return true;
             }

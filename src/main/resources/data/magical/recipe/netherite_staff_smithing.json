@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "minecraft:netherite_ingot",
+  "base": "magical:diamond_staff",
+  "result": {
+    "count": 1,
+    "id": "magical:netherite_staff"
+  },
+  "template": "minecraft:netherite_upgrade_smithing_template"
+}

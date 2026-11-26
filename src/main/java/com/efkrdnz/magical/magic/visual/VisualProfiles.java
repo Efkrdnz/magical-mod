@@ -3,6 +3,8 @@ package com.efkrdnz.magical.magic.visual;
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
+import com.efkrdnz.magical.magic.visual.name.SkillNameStyle;
+import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -94,6 +96,8 @@ public final class VisualProfiles {
         Map<String, Set<Integer>> schoolSides = new HashMap<>();
         Map<String, Set<Integer>> schoolStamps = new HashMap<>();
         Map<String, Set<String>> schoolForms = new HashMap<>();
+        Map<SkillNameStyle, ResourceLocation> nameStyles = new HashMap<>();
+        Map<Integer, ResourceLocation> nameColours = new HashMap<>();
 
         for (ResourceLocation id : MagicContent.orderedSkillIds()) {
             MagicSkillDefinition definition = MagicContent.get(id);
@@ -101,6 +105,22 @@ public final class VisualProfiles {
                 continue;
             }
             VisualProfile profile = PROFILES.get(id);
+            if (definition.tier() == SkillNames.LETTERED_TIER) {
+                // A Tier 5 name is meant to read as something other than a list entry, and two of
+                // them lettered alike, or alike in chat, would read as one.
+                SkillNameStyle style = profile == null ? SkillNameStyle.PLAIN : profile.nameStyle();
+                if (style.plain()) {
+                    problems.add(id + ": a Tier 5 skill must declare a name style");
+                } else {
+                    ResourceLocation sameStyle = nameStyles.putIfAbsent(style, id);
+                    ResourceLocation sameColour = nameColours.putIfAbsent(style.signature(), id);
+                    if (sameStyle != null) {
+                        problems.add(id + ": name style already used by " + sameStyle);
+                    } else if (sameColour != null) {
+                        problems.add(id + ": name colour " + Integer.toHexString(style.signature()) + " already used by " + sameColour);
+                    }
+                }
+            }
             if (profile == null) {
                 if (definition.tier() >= 0) {
                     problems.add(SOFT + id + ": no explicit VisualProfile (default in use)");
@@ -156,8 +176,8 @@ public final class VisualProfiles {
             if (vOther != null) {
                 problems.add(id + ": victim overlay " + victimKey + " duplicates " + vOther);
             }
-            if (profile.budgetClass() > definition.tier() + 1 && definition.tier() >= 0) {
-                problems.add(id + ": budgetClass " + profile.budgetClass() + " exceeds tier+1");
+            if (profile.budgetClass() > definition.grade() + 1 && definition.grade() >= 0) {
+                problems.add(id + ": budgetClass " + profile.budgetClass() + " exceeds grade+1");
             }
         }
         return problems;

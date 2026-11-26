@@ -71,6 +71,7 @@ public enum Accent {
             case PRIMORDIAL -> EARTH;
             case ELDRITCH -> DEEP;
             case SWORD -> NONE;
+            case KINESIS -> NONE;
         };
     }
 

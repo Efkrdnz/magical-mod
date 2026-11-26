@@ -23,3 +23,7 @@ Additional Resources:
 ==========
 Community Documentation: https://docs.neoforged.net/  
 NeoForged Discord: https://discord.neoforged.net/
+
+Credits:
+==========
+The Inscription Table is built on **Arcane Engineering** by **Gorilla of Destiny** (`@gorillaofdestiny_dnd`), used with permission.

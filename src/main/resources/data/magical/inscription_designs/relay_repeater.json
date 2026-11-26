@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Repeater",
+  "about": "In a relay: a signal at its back comes out of its front",
+  "tags": ["core", "logic", "relay"],
+  "check": "run:10 cast:0 close:powered run:10 cast:0",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">─/─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "trigger": "powered"}
+  ]
+}

@@ -100,6 +100,14 @@ public final class MagicalClasses {
     public static final ResourceLocation SWORD_SAINT = id("sword_saint");
     public static final ResourceLocation SWORD_GOD = id("sword_god");
 
+    // --- the Esper line: a hidden root, then one -kinesis path for good ---
+    public static final ResourceLocation ESPER = id("esper");
+    public static final ResourceLocation TELEKINETIC = id("telekinetic");
+    public static final ResourceLocation FAR_HAND = id("far_hand");
+    public static final ResourceLocation HUNDRED_HANDS = id("hundred_hands");
+    public static final ResourceLocation WORLD_LIFTER = id("world_lifter");
+    public static final ResourceLocation UNMOVED_MOVER = id("unmoved_mover");
+
     /** XP spent from the base pool, by tier. */
     public static final int COST_DISCIPLINE = 30;
     public static final int COST_MASTERY = 80;
@@ -115,6 +123,16 @@ public final class MagicalClasses {
     public static final int COST_SWORD_SAINT = 110;
     public static final int COST_SWORD_GOD = 220;
 
+    /**
+     * Every -kinesis path climbs the same five prices, pooled at Esper: one rung per tier of the
+     * signature skill, 780 for the whole climb. Strictly rising, as {@code ClassTreeTest} asks.
+     */
+    public static final int COST_KINESIS_1 = 20;
+    public static final int COST_KINESIS_2 = 60;
+    public static final int COST_KINESIS_3 = 120;
+    public static final int COST_KINESIS_4 = 220;
+    public static final int COST_KINESIS_5 = 360;
+
     private static final Map<ResourceLocation, MagicalClassDefinition> CLASSES = new LinkedHashMap<>();
     /** passive id -&gt; the class that grants it, filled on first use by {@link #classGranting}. */
     private static final Map<ResourceLocation, ResourceLocation> PASSIVE_SOURCES = new LinkedHashMap<>();
@@ -122,8 +140,8 @@ public final class MagicalClasses {
     static {
         // Every non-base node below grants exactly one passive that nothing else in the game
         // grants, so a passive name always tells you which class it came from. The seven sins are
-        // the exception: they have no other source in the mod, so they ride along on seven of the
-        // ten apexes - one apex each, where before some appeared on two different lines.
+        // in no class's rewards: they used to ride along on seven apexes, and a class re-grants its
+        // rewards on every load, so a sin taken that way could not be shed by walking the tree.
 
         // ---------------- Blacksmith ----------------
         base(BLACKSMITH, List.of(APPRENTICE, TEMPERSMITH, ENGRAVER, ARMORER),
@@ -140,10 +158,10 @@ public final class MagicalClasses {
                 List.of(), List.of(MagicPassiveContent.COUNTERSUNK.id()));
         apex(DIVINESMITH, List.of(RUNEWRIGHT, WEAPONWRIGHT),
                 List.of(MagicContent.DAWNHAMMER.id(), MagicContent.GILDED_CHAIN.id()),
-                List.of(MagicPassiveContent.GILDED_LEDGER.id(), MagicPassiveContent.SIN_PRIDE.id()));
+                List.of(MagicPassiveContent.GILDED_LEDGER.id()));
         apex(WARSMITH, List.of(WEAPONWRIGHT, BULWARKSMITH),
                 List.of(MagicContent.ANVIL_FALL.id()),
-                List.of(MagicPassiveContent.FORGE_HEAT.id(), MagicPassiveContent.SIN_WRATH.id()));
+                List.of(MagicPassiveContent.FORGE_HEAT.id()));
 
         // ---------------- Warrior ----------------
         base(WARRIOR, List.of(DUELIST, VANGUARD, REAVER, SENTINEL),
@@ -160,7 +178,7 @@ public final class MagicalClasses {
                 List.of(), List.of(MagicPassiveContent.SCAR_TISSUE.id()));
         apex(BERSERKER, List.of(BLOODLETTER, WARCALLER),
                 List.of(MagicContent.BLOODSHOUT.id()),
-                List.of(MagicPassiveContent.DEEPER_WOUNDS.id(), MagicPassiveContent.SIN_GLUTTONY.id()));
+                List.of(MagicPassiveContent.DEEPER_WOUNDS.id()));
         apex(WARDEN, List.of(WARCALLER, IRONHIDE),
                 List.of(MagicContent.LIVING_BULWARK.id()), List.of(MagicPassiveContent.HELD_GROUND.id()));
 
@@ -179,10 +197,10 @@ public final class MagicalClasses {
                 List.of(), List.of(MagicPassiveContent.SHARE_THE_KILL.id()));
         apex(SHARPSHOOTER, List.of(MARKSMAN, PATHFINDER),
                 List.of(MagicContent.LEAD_SHOT.id()),
-                List.of(MagicPassiveContent.DISTANT_EYE.id(), MagicPassiveContent.SIN_ENVY.id()));
+                List.of(MagicPassiveContent.DISTANT_EYE.id()));
         apex(BEASTMASTER, List.of(PATHFINDER, PACKLEADER),
                 List.of(MagicContent.SPIRIT_WOLF.id()),
-                List.of(MagicPassiveContent.SECOND_PACK.id(), MagicPassiveContent.SIN_LUST.id()));
+                List.of(MagicPassiveContent.SECOND_PACK.id()));
 
         // ---------------- Mystic ----------------
         base(MYSTIC, List.of(CHANNELER, WARDER, ADEPT, BLADESINGER),
@@ -207,7 +225,7 @@ public final class MagicalClasses {
                 List.of(MagicPassiveContent.MANIFOLD.id(), MagicPassiveContent.MANA_FLIGHT.id()));
         apex(SPELLBLADE, List.of(ABJURER, DUSKBLADE),
                 List.of(MagicContent.LEECH_CUT.id()),
-                List.of(MagicPassiveContent.EDGE_OF_THOUGHT.id(), MagicPassiveContent.SIN_SLOTH.id()));
+                List.of(MagicPassiveContent.EDGE_OF_THOUGHT.id()));
 
         // ---------------- Alchemist ----------------
         base(ALCHEMIST, List.of(HERBALIST, DISTILLER, TOXICOLOGIST, METALLURGIST),
@@ -226,7 +244,7 @@ public final class MagicalClasses {
                 List.of(MagicContent.CONTAGION.id()), List.of(MagicPassiveContent.MIASMA.id()));
         apex(TRANSMUTER, List.of(APOTHECARY, CHRYSOPOEIAN),
                 List.of(MagicContent.UNSTABLE_COMPOUND.id()),
-                List.of(MagicPassiveContent.EQUIVALENT_EXCHANGE.id(), MagicPassiveContent.SIN_GREED.id()));
+                List.of(MagicPassiveContent.EQUIVALENT_EXCHANGE.id()));
 
         // ---------------- Spell Creator (special utility line, not a starting class) ----------------
         register(new MagicalClassDefinition(SPELL_CREATOR, List.of(), 0,
@@ -287,6 +305,73 @@ public final class MagicalClasses {
                 List.of(),
                 List.of(MagicPassiveContent.MIRROR_OF_THE_ARRAY.id(), MagicPassiveContent.WEAPON_GOD.id()),
                 List.of(), true));
+
+        // ------- the Esper line (hidden; registered after the sword chain, for the same reason) -------
+        //
+        // Esper is a milestone, not a class: it grants nothing, and its evolutions are the -kinesis
+        // paths, of which a wielder may take exactly one (exclusiveFork). Each path is five rungs in a
+        // line and each rung raises the path's signature skill one tier, swapping the rung below out
+        // (PlayerMagicState, KinesisLadder). Unlocked by command for now; it is meant to become the
+        // reward for the first tower floor. Further paths are appended to Esper's evolutions.
+        register(new MagicalClassDefinition(ESPER, List.of(), 0,
+                nameKey(ESPER), descriptionKey(ESPER), 0,
+                List.of(), List.of(), List.of(TELEKINETIC), true));
+        kinesisRung(TELEKINETIC, ESPER, 1, COST_KINESIS_1, FAR_HAND,
+                MagicContent.TELEKINESIS, MagicContent.TELEKINESIS_LEVITATE);
+        kinesisRung(FAR_HAND, TELEKINETIC, 2, COST_KINESIS_2, HUNDRED_HANDS,
+                MagicContent.TELEKINESIS_2, MagicContent.TELEKINESIS_DISARM);
+        kinesisRung(HUNDRED_HANDS, FAR_HAND, 3, COST_KINESIS_3, WORLD_LIFTER,
+                MagicContent.TELEKINESIS_3);
+        kinesisRung(WORLD_LIFTER, HUNDRED_HANDS, 4, COST_KINESIS_4, UNMOVED_MOVER,
+                MagicContent.TELEKINESIS_4, MagicContent.TELEKINESIS_BULWARK);
+        // The top rung adds no extra: the signature skill reaching Tier 5 is the reward.
+        kinesisRung(UNMOVED_MOVER, WORLD_LIFTER, 5, COST_KINESIS_5, null,
+                MagicContent.TELEKINESIS_5);
+    }
+
+    private static void kinesisRung(ResourceLocation id, ResourceLocation parent, int tier, int cost,
+            ResourceLocation next, com.efkrdnz.magical.magic.MagicSkillDefinition... skills) {
+        register(new MagicalClassDefinition(id, List.of(parent), tier, nameKey(id), descriptionKey(id), cost,
+                java.util.Arrays.stream(skills).map(com.efkrdnz.magical.magic.MagicSkillDefinition::id).toList(),
+                List.of(), next == null ? List.of() : List.of(next), true));
+    }
+
+    /**
+     * Whether owning one child of this node shuts every other child: true for Esper, whose children
+     * are the -kinesis paths. Checked by {@code PlayerMagicState.evolveClass} and its preview.
+     */
+    public static boolean exclusiveFork(ResourceLocation parentId) {
+        return ESPER.equals(parentId);
+    }
+
+    /** The sibling path already taken off an exclusive fork that shuts {@code classId}, or null. */
+    public static ResourceLocation forkTakenInstead(ResourceLocation classId, java.util.function.Predicate<ResourceLocation> owns) {
+        MagicalClassDefinition definition = CLASSES.get(classId);
+        if (definition == null) {
+            return null;
+        }
+        for (ResourceLocation parentId : definition.parents()) {
+            MagicalClassDefinition parent = CLASSES.get(parentId);
+            if (parent == null || !exclusiveFork(parentId)) {
+                continue;
+            }
+            ResourceLocation taken = siblingTaken(classId, parent.evolutions(), owns);
+            if (taken != null) {
+                return taken;
+            }
+        }
+        return null;
+    }
+
+    /** The first of {@code siblings} other than {@code classId} already owned, or null: the fork's rule alone. */
+    static ResourceLocation siblingTaken(ResourceLocation classId, List<ResourceLocation> siblings,
+            java.util.function.Predicate<ResourceLocation> owns) {
+        for (ResourceLocation sibling : siblings) {
+            if (!sibling.equals(classId) && owns.test(sibling)) {
+                return sibling;
+            }
+        }
+        return null;
     }
 
     private MagicalClasses() {}

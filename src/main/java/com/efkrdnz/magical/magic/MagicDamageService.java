@@ -26,16 +26,18 @@ public final class MagicDamageService {
     }
 
     public static void hurt(LivingEntity target, DamageSource source, float amount, ResourceLocation skillId, boolean triggerSkillReactions) {
-        float finalAmount = adjustForCaster(target, source, skillId, amount);
+        // The Space laws round the target: fire in a vacuum, a blade with nothing to collide with.
+        float finalAmount = adjustForCaster(target, source, skillId, amount)
+                * com.efkrdnz.magical.magic.physics.SpaceMagic.damageFactor(target, source, skillId);
         if (finalAmount > 0.0F) {
             // The one place that still knows which skill this damage is. The DamageSource beneath it
             // does not - SkillTargets builds indirectMagic(owner, owner) - so anything downstream
             // that has to weigh the spell's tier, every apex ward included, reads it from here.
-            ResourceLocation previous = TierFive.beginAttribution(skillId);
+            ResourceLocation previous = Apex.beginAttribution(skillId);
             try {
                 target.hurt(source, finalAmount);
             } finally {
-                TierFive.endAttribution(previous);
+                Apex.endAttribution(previous);
             }
             grantHitProficiency(target, source, skillId, triggerSkillReactions);
         }
@@ -91,7 +93,7 @@ public final class MagicDamageService {
     }
 
     private static int hitProficiencyAmount(MagicSkillDefinition skill) {
-        return Math.max(1, Math.min(4, 1 + Math.max(0, skill.tier()) / 2));
+        return TierTables.hitProficiency(skill.tier());
     }
 
     private record HitProficiencyKey(UUID casterId, UUID targetId, ResourceLocation skillId) {}

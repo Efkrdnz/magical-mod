@@ -1,0 +1,18 @@
+{
+  "magical_inscription": 1,
+  "name": "A Delay",
+  "about": "A resistor waits: hold the key a second before the needles start",
+  "tags": ["start-here", "sword"],
+  "check": "close:button run:8 cast:0 run:30 cast>=1",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">─/─r─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "button"},
+    {"at": [4, 2], "value": 2},
+    {"at": [6, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

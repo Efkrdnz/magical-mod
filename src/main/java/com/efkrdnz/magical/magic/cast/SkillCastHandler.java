@@ -1,5 +1,7 @@
 package com.efkrdnz.magical.magic.cast;
 
+import net.minecraft.server.level.ServerPlayer;
+
 /**
  * One skill's server behaviour. Registered next to the skill in a {@code MagicCastContent*} file;
  * the dispatcher (MagicCastingService.castResolved) does the validation, mana, aim, cooldown and
@@ -19,6 +21,11 @@ public interface SkillCastHandler {
 
     /** The handler runs BEFORE stats/mana are resolved and manages its own costs (kept services). */
     default boolean selfManaged() {
+        return false;
+    }
+
+    /** Refuse before any payer is touched. The handler owns the reason shown to the player. */
+    default boolean refuses(ServerPlayer player, boolean sneak) {
         return false;
     }
 

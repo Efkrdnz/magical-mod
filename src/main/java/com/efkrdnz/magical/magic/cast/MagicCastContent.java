@@ -32,6 +32,7 @@ public final class MagicCastContent {
         MagicCastContentEldritch.register();
         MagicCastContentPrimordial.register();
         MagicCastContentSword.register();
+        MagicCastContentKinesis.register();
         MagicalMod.LOGGER.info("Registered {} skill cast handlers", SkillCastRegistry.all().size());
     }
 }

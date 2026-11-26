@@ -37,7 +37,9 @@ public enum MagicStatus {
     /** Dazzled: mobs drop targets, players see white. */
     DAZZLED(true),
     /** Transmuted into a harmless shape: cannot attack, cast or use items. */
-    POLYMORPHED(true);
+    POLYMORPHED(true),
+    /** The soul is out of the body: no AI and no actions, whatever is done to it. */
+    SOULLESS(true);
 
     private final boolean syncToVictim;
 

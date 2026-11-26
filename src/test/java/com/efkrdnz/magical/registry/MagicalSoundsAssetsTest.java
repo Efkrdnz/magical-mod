@@ -131,6 +131,25 @@ class MagicalSoundsAssetsTest {
     }
 
     @Test
+    void theTelekinesisHandIsWiredAndOnDisk() throws IOException {
+        JsonObject sounds = JsonParser.parseString(read(SOUNDS_JSON)).getAsJsonObject();
+        String lang = read("/assets/magical/lang/en_us.json");
+        for (DeferredHolder<SoundEvent, SoundEvent> cue : List.of(MagicalSounds.KINESIS_GRAB, MagicalSounds.KINESIS_THROW,
+                MagicalSounds.KINESIS_CLENCH, MagicalSounds.KINESIS_CLAP, MagicalSounds.KINESIS_IMPACT,
+                MagicalSounds.REND_CRACK, MagicalSounds.REND_SHATTER, MagicalSounds.REND_TEAR, MagicalSounds.REND_STRAIN,
+                MagicalSounds.REND_OPEN, MagicalSounds.REND_PASS, MagicalSounds.REND_SHUT)) {
+            String path = cue.getId().getPath();
+            JsonObject entry = sounds.getAsJsonObject(path);
+            assertNotNull(entry, "sounds.json has no entry for " + path);
+            assertTrue(lang.contains('"' + entry.get("subtitle").getAsString() + '"'), path + " has no subtitle text");
+            try (InputStream in = MagicalSoundsAssetsTest.class.getResourceAsStream("/assets/magical/sounds/" + path.replace('.', '/') + ".ogg")) {
+                assertNotNull(in, path + " has no .ogg");
+                assertTrue(in.readAllBytes().length > 1000, path + " is too small to be a cue");
+            }
+        }
+    }
+
+    @Test
     void theCueSubtitleIsTranslated() throws IOException {
         assertTrue(read("/assets/magical/lang/en_us.json").contains('"' + SUBTITLE + '"'), "language file is missing " + SUBTITLE);
     }

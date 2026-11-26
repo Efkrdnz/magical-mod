@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Mender's Flask",
+  "about": "Throw it to your friends: where it lands a ring heals whoever stands in it",
+  "tags": ["shell", "healing"],
+  "check": "run:20 cast:0 close:landed run:60 cast:2",
+  "plate": "shell",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [5, 4], "trigger": "landed"},
+    {"at": [7, 4], "spell": {"verses": ["magical:balm_ring"], "from": "plate", "at": "self"}, "value": 1}
+  ]
+}

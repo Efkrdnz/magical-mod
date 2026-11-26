@@ -7,6 +7,7 @@ import com.efkrdnz.magical.forge.ForgedWeapons;
 import com.efkrdnz.magical.forge.TemperDefinition;
 import com.efkrdnz.magical.forge.strike.ForgeStrikeMath;
 import com.efkrdnz.magical.forge.strike.TemperStats;
+import com.efkrdnz.magical.inscription.InscriptionService;
 import com.efkrdnz.magical.network.ForgeStrikePayload;
 import com.efkrdnz.magical.network.MagicalNetwork;
 
@@ -88,7 +89,7 @@ public final class ForgeComboInput {
             reset();
             lastMainHand = mainHand.copy();
         }
-        forgedInHand = isForgedWeapon(mainHand);
+        forgedInHand = isForgedWeapon(mainHand) && !InscriptionService.quietsForge(mainHand);
         if (!forgedInHand) {
             reset();
             chargeThreshold = ForgeStrikeMath.BASE_CHARGE_THRESHOLD;

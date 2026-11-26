@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Inverter",
+  "about": "In a relay: a signal out of its front only while none comes in",
+  "tags": ["core", "logic", "relay"],
+  "check": "run:10 cast:0 close:powered run:10 cast:0",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">─/─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "trigger": "powered", "closed": true}
+  ]
+}

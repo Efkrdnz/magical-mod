@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "magical:block/inscribed_slab"
+    },
+    "facing=down": {
+      "model": "magical:block/inscribed_slab",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "magical:block/inscribed_slab",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "magical:block/inscribed_slab",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "magical:block/inscribed_slab",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "magical:block/inscribed_slab",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

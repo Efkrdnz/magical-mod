@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:dispenser",
+    "B": "minecraft:iron_block"
+  },
+  "pattern": [
+    " A ",
+    "IDI",
+    " B "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:arcane_turret"
+  }
+}

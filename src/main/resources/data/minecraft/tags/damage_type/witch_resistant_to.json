@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "magical:phantom_harm"
+    "magical:phantom_harm",
+    "magical:soul_wound"
   ]
 }

@@ -225,6 +225,8 @@ public final class SoulAuthorityService {
     }
 
     public static void onDeath(LivingDeathEvent event) {
+        if (com.efkrdnz.magical.magic.primordial.PrimordialDamage.finalEnding(event.getSource())
+                || com.efkrdnz.magical.magic.primordial.PrimordialUnnaming.blocks(event.getEntity())) return;
         if (!(event.getEntity().level() instanceof ServerLevel level) || !(event.getEntity() instanceof LivingEntity dead)) {
             return;
         }
@@ -354,7 +356,8 @@ public final class SoulAuthorityService {
         return entity instanceof LivingEntity living ? living : null;
     }
 
-    private static ServerPlayer findOwnerBoundTo(ServerLevel anyLevel, LivingEntity bound) {
+    /** Whose vow this is bound by, of those who are here; null for nobody's. */
+    public static ServerPlayer findOwnerBoundTo(ServerLevel anyLevel, LivingEntity bound) {
         for (ServerPlayer player : anyLevel.getServer().getPlayerList().getPlayers()) {
             PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
             if (state.hasSoulBond() && bound.getUUID().equals(state.soulBondEntityUuid())) {
@@ -362,6 +365,11 @@ public final class SoulAuthorityService {
             }
         }
         return null;
+    }
+
+    /** Breaks a player's soul bond from outside the vow - the overworld tower's aura does - if one holds. */
+    public static void breakBond(ServerPlayer owner) {
+        severBond(owner, Component.translatable("message.magical.tower.bond_severed"));
     }
 
     private static void severBond(ServerPlayer owner, Component message) {

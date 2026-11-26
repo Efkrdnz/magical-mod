@@ -186,7 +186,8 @@ public final class MagicMobCastingService {
             case UTILITY -> score -= 6.0D;
             default -> { }
         }
-        return score + apexAdjustment(skill, p, sense);
+        int boost = AscendantTier.isAscendant(difficulty) ? AscendantTier.CAST_BOOST : 0;
+        return score + apexAdjustment(skill, p, sense, boost);
     }
 
     /**
@@ -209,9 +210,12 @@ public final class MagicMobCastingService {
      * <p>And when neither is true the apex is worth holding. A boss that opens with its one
      * piercing spell has nothing left for the moment the ward goes up - which is precisely the
      * moment it needed it.
+     *
+     * <p>{@code boost} is the caster's own ({@link ApexCaster}): an Ascendant weighs its book one
+     * tier higher, exactly as the ward and the counter window will.
      */
-    private static double apexAdjustment(MagicSkillDefinition skill, MobCastProfile profile, MobCombatSense sense) {
-        boolean apex = TierFive.is(skill);
+    private static double apexAdjustment(MagicSkillDefinition skill, MobCastProfile profile, MobCombatSense sense, int boost) {
+        boolean apex = Apex.is(skill, boost);
         boolean offensive = profile.role() == MobCastProfile.Role.ATTACK
                 || profile.role() == MobCastProfile.Role.CONTROL;
         double adjustment = 0.0D;
@@ -306,6 +310,9 @@ public final class MagicMobCastingService {
         if (definition == null || !state.hasUnlocked(definition.id()) || state.isSkillOnCooldown(definition.id())) {
             return false;
         }
+        if (definition.tier() == 4 || definition.tier() == MagicContent.PRIMORDIAL_LAYER || parentIsTierFive(definition.id())) {
+            return false;
+        }
         if (isNeverCastableByMobs(definition.id())) {
             return false;
         }
@@ -327,6 +334,16 @@ public final class MagicMobCastingService {
         }
         MagicSkillResolvedStats stats = definition.resolve(state.tuningFor(definition.id()));
         return state.mana() >= stats.manaCost();
+    }
+
+    private static boolean parentIsTierFive(ResourceLocation id) {
+        if (MagicContent.gabrielSubSkills().stream().anyMatch(skill -> skill.id().equals(id))) {
+            return MagicContent.GABRIEL.tier() == 4;
+        }
+        if (MagicContent.sovereignAegisSubSkills().stream().anyMatch(skill -> skill.id().equals(id))) {
+            return MagicContent.SOVEREIGN_AEGIS.tier() == 4;
+        }
+        return false;
     }
 
     /**

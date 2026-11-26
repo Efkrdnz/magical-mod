@@ -1,0 +1,17 @@
+{
+  "magical_inscription": 1,
+  "name": "Frost Trail",
+  "about": "While you sneak, needles run ahead of you leaving frost that slows",
+  "tags": ["armour", "leggings", "frost"],
+  "check": "run:10 cast:0 close:sneak run:20 cast>=2",
+  "plate": "legs",
+  "rows": [
+    "",
+    "",
+    ">─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "sneak"},
+    {"at": [4, 2], "spell": {"verses": ["magical:frost_wake", "magical:needle"], "from": "feet", "at": "look"}}
+  ]
+}

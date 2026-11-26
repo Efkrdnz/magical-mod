@@ -102,17 +102,23 @@ public final class MagicalClientEvents {
         event.register(MagicalKeyMappings.OPEN_CODEX);
         event.register(MagicalKeyMappings.OPEN_WHEEL);
         event.register(MagicalKeyMappings.REFILL_BARRIER);
+        event.register(MagicalKeyMappings.OPEN_GRIMOIRE);
+        event.register(MagicalKeyMappings.HOLD_WHEEL);
+        event.register(MagicalKeyMappings.WORK_INSCRIPTION);
     }
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent event) {
         MagicalRenderTypes.registerShaders(event);
         com.efkrdnz.magical.client.renderer.fx.MagicalFxRenderTypes.registerShaders(event);
+        com.efkrdnz.magical.client.renderer.primordial.PrimordialRenderTypes.registerShaders(event);
     }
 
     /** The mod's four tinted sprites, one class moving them four ways, and the sigil. See {@code MagicalParticles}. */
     @SubscribeEvent
     public static void registerParticleProviders(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpecial(com.efkrdnz.magical.registry.MagicalParticles.DRACONIC_RING.get(),
+                new com.efkrdnz.magical.client.particle.DraconicRingParticle.Provider());
         event.registerSpriteSet(com.efkrdnz.magical.registry.MagicalParticles.SIGIL.get(),
                 com.efkrdnz.magical.client.particle.SigilParticle.Provider::new);
         event.registerSpriteSet(com.efkrdnz.magical.registry.MagicalParticles.RUNE.get(),
@@ -125,6 +131,10 @@ public final class MagicalClientEvents {
                 sprites -> new com.efkrdnz.magical.client.particle.TintedSpriteParticle.Provider(sprites, com.efkrdnz.magical.client.particle.TintedSpriteParticle.Motion.WISP));
         event.registerSpriteSet(com.efkrdnz.magical.registry.MagicalParticles.NOTE.get(),
                 sprites -> new com.efkrdnz.magical.client.particle.TintedSpriteParticle.Provider(sprites, com.efkrdnz.magical.client.particle.TintedSpriteParticle.Motion.NOTE));
+        event.registerSpriteSet(com.efkrdnz.magical.registry.MagicalParticles.FEATHER.get(),
+                sprites -> new com.efkrdnz.magical.client.particle.TintedSpriteParticle.Provider(sprites, com.efkrdnz.magical.client.particle.TintedSpriteParticle.Motion.FEATHER));
+        event.registerSpriteSet(com.efkrdnz.magical.registry.MagicalParticles.FOLD_TEAR.get(),
+                sprites -> new com.efkrdnz.magical.client.particle.TintedSpriteParticle.Provider(sprites, com.efkrdnz.magical.client.particle.TintedSpriteParticle.Motion.TEAR));
         event.registerSpriteSet(com.efkrdnz.magical.registry.MagicalParticles.FORGE_MATTER.get(),
                 com.efkrdnz.magical.client.particle.ForgeMatterParticle.Provider::new);
     }
@@ -151,6 +161,9 @@ public final class MagicalClientEvents {
         event.register(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "tower_liminal"),
                 new LiminalSkyEffects());
+        event.register(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "torn_firmament"),
+                new FirmamentSkyEffects());
     }
 
     @SubscribeEvent
@@ -164,13 +177,27 @@ public final class MagicalClientEvents {
     }
 
     @SubscribeEvent
+    public static void registerSelectItemModelProperties(
+            net.neoforged.neoforge.client.event.RegisterSelectItemModelPropertyEvent event) {
+        event.register(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "verse_type"),
+                com.efkrdnz.magical.client.item.VerseTypeProperty.TYPE);
+    }
+
+    @SubscribeEvent
     public static void addReloadListeners(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent event) {
         event.addListener(com.efkrdnz.magical.client.model.eldritch.EldritchModels.KEY,
                 new com.efkrdnz.magical.client.model.eldritch.EldritchModels());
     }
 
     @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        com.efkrdnz.magical.client.inscription.WornPlates.add(event);
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(MagicalEntities.THROWN_SHELL.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(MagicalEntities.UNWAKING_GOD.get(), com.efkrdnz.magical.client.renderer.UnwakingGodRenderer::new);
         event.registerEntityRenderer(MagicalEntities.UNWAKING_COUNTER.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FIGMENT.get(), com.efkrdnz.magical.client.mind.FigmentRenderer::new);
@@ -178,6 +205,20 @@ public final class MagicalClientEvents {
         event.registerEntityRenderer(MagicalEntities.MAGIC_OPPONENT.get(), MagicOpponentRenderer::new);
         event.registerEntityRenderer(MagicalEntities.TRAINING_DUMMY.get(), com.efkrdnz.magical.client.renderer.TrainingDummyRenderer::new);
         event.registerEntityRenderer(MagicalEntities.TRAINING_THREAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.EVENT_HORIZON.get(), com.efkrdnz.magical.client.renderer.apex.EventHorizonRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.FINAL_JUDGEMENT.get(), com.efkrdnz.magical.client.renderer.apex.FinalJudgementRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.CYCLONE.get(), com.efkrdnz.magical.client.renderer.apex.CycloneRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.CELESTIAL_MERIDIAN.get(), com.efkrdnz.magical.client.renderer.apex.MeridianRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.TEN_THOUSAND_YEARS.get(), com.efkrdnz.magical.client.renderer.apex.TenThousandYearsRenderer::new);
+        // Ascension draws nothing of its own: what is seen is the world it lifts, and vanilla dust.
+        event.registerEntityRenderer(MagicalEntities.ASCENSION.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.AIR_CRACK.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.AIR_SHATTER.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.THUNDERCLAP.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.HURLED_WEAPON.get(), com.efkrdnz.magical.client.swordhand.HurledWeaponRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.TEAR.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.PRIMORDIAL.get(), com.efkrdnz.magical.client.renderer.primordial.PrimordialRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.LAST_HOUR.get(), com.efkrdnz.magical.client.renderer.apex.LastHourRenderer::new);
         event.registerEntityRenderer(MagicalEntities.BLACK_FLAME_PROJECTILE.get(), BlackFlameProjectileRenderer::new);
         event.registerEntityRenderer(MagicalEntities.DIVINE_DIVIDER_WAVE.get(), DivineDividerWaveRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FLARE_TRIANGLE.get(), FlareTriangleRenderer::new);
@@ -203,6 +244,9 @@ public final class MagicalClientEvents {
         event.registerEntityRenderer(MagicalEntities.SOUL_BOND.get(), SoulBondRenderer::new);
         event.registerEntityRenderer(MagicalEntities.SOVEREIGN_AEGIS.get(), SovereignAegisRenderer::new);
         event.registerEntityRenderer(MagicalEntities.TOWER_AURA.get(), TowerAuraRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.UNSTABLE_CORE.get(), com.efkrdnz.magical.client.renderer.unstable.UnstableCoreRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.RIFT_SHARD.get(), com.efkrdnz.magical.client.renderer.rift.RiftShardRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.CONFLUENCE.get(), com.efkrdnz.magical.client.renderer.confluence.ConfluenceRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FORGE_STRIKE.get(), ForgeStrikeRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FORGE_EFFECT.get(), ForgeEffectRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FORGE_ZONE.get(), ForgeZoneRenderer::new);
@@ -221,12 +265,19 @@ public final class MagicalClientEvents {
         event.registerEntityRenderer(MagicalEntities.POLYMORPH_SHELL.get(), com.efkrdnz.magical.client.renderer.fx.ProfileRendererShell::new);
         event.registerEntityRenderer(MagicalEntities.WRENCHED_ITEM.get(), com.efkrdnz.magical.client.renderer.fx.WrenchedItemRenderer::new);
         event.registerBlockEntityRenderer(MagicalBlockEntities.ASTRAL_GATE.get(), AstralGateRenderer::new);
+        event.registerBlockEntityRenderer(MagicalBlockEntities.INSCRIBED_SLAB.get(), com.efkrdnz.magical.client.inscription.InscribedSlabRenderer::new);
+        event.registerBlockEntityRenderer(MagicalBlockEntities.MACHINE.get(), com.efkrdnz.magical.client.inscription.MachineRenderer::new);
+        event.registerBlockEntityRenderer(MagicalBlockEntities.MANA_CELL.get(), com.efkrdnz.magical.client.machine.ManaCellRenderer::new);
+        event.registerBlockEntityRenderer(MagicalBlockEntities.NEBULA_VEIL.get(), com.efkrdnz.magical.client.renderer.NebulaVeilRenderer::new);
         event.registerBlockEntityRenderer(MagicalBlockEntities.SACRIFICIAL_CORE.get(), SacrificialCoreRenderer::new);
     }
 
     @EventBusSubscriber(modid = MagicalMod.MODID, value = Dist.CLIENT)
     public static final class Hud {
         private static final float FLIGHT_FADE_SPEED = 0.08F;
+        // Looking past this pitch (degrees below the horizon) thins the flight circle so the ground shows.
+        private static final float FLIGHT_LOOK_DOWN_PITCH = 45.0F;
+        private static final float FLIGHT_LOOK_DOWN_OPACITY = 0.35F;
         private static float manaFlightFade;
         private static Vec3 lastManaFlightPosition = Vec3.ZERO;
 
@@ -259,6 +310,7 @@ public final class MagicalClientEvents {
                 }
                 FirstPersonEffects.tick(minecraft);
                 com.efkrdnz.magical.client.fx.TransientVisuals.tick();
+                com.efkrdnz.magical.client.inscription.ClientInscriptions.tick(minecraft);
                 com.efkrdnz.magical.client.fx.SpellParticles.tick();
                 if (minecraft.level != null && !minecraft.isPaused()) {
                     com.efkrdnz.magical.client.fx.SpellAccents.tickTrails(minecraft.level);
@@ -266,11 +318,13 @@ public final class MagicalClientEvents {
                 // Still ticked with a screen open: it drops any pending press or running charge
                 // rather than firing it the moment the screen closes.
                 ForgeComboInput.tick(minecraft);
+                com.efkrdnz.magical.client.inscription.InscriptionInput.tick(minecraft);
                 com.efkrdnz.magical.client.hud.HudState.tick(minecraft);
                 return;
             }
             FirstPersonEffects.tick(minecraft);
             com.efkrdnz.magical.client.fx.TransientVisuals.tick();
+            com.efkrdnz.magical.client.inscription.ClientInscriptions.tick(minecraft);
             com.efkrdnz.magical.client.fx.SpellParticles.tick();
             if (minecraft.level != null && !minecraft.isPaused()) {
                 com.efkrdnz.magical.client.fx.SpellAccents.tickTrails(minecraft.level);
@@ -279,6 +333,7 @@ public final class MagicalClientEvents {
             com.efkrdnz.magical.client.hud.ClientCooldowns.tick(minecraft);
             GenericHoldInput.tick(minecraft);
             ForgeComboInput.tick(minecraft);
+            com.efkrdnz.magical.client.inscription.InscriptionInput.tick(minecraft);
             for (int i = 0; i < MagicalKeyMappings.CAST_SLOTS.length; i++) {
                 if (MagicBarrageInput.tickSlot(minecraft, i)) {
                     while (MagicalKeyMappings.CAST_SLOTS[i].consumeClick()) {
@@ -361,6 +416,10 @@ public final class MagicalClientEvents {
             while (MagicalKeyMappings.REFILL_BARRIER.consumeClick()) {
                 MagicalNetwork.sendBarrierRefillRequest();
             }
+            // The screen reads only the synced state, so the client opens it on its own.
+            while (MagicalKeyMappings.OPEN_GRIMOIRE.consumeClick()) {
+                com.efkrdnz.magical.client.screen.grimoire.GrimoireScreen.open();
+            }
             // Last, after every input handler, so the snapshot sees this tick's charge and holds.
             com.efkrdnz.magical.client.hud.HudState.tick(minecraft);
         }
@@ -378,6 +437,10 @@ public final class MagicalClientEvents {
                 com.efkrdnz.magical.client.mind.BeliefSightRenderer.render(event, minecraft);
                 return;
             }
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+                com.efkrdnz.magical.client.kinesis.finish.FinishRenderer.bodies(event, minecraft);
+                return;
+            }
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
                 com.efkrdnz.magical.client.mind.IllusionRenderer.render(event, minecraft);
                 com.efkrdnz.magical.client.mind.DraftRenderer.render(event, minecraft);
@@ -390,6 +453,7 @@ public final class MagicalClientEvents {
             AstralStepRenderer.render(event, minecraft);
             ChronosEndRenderer.render(event, minecraft);
             com.efkrdnz.magical.client.fx.TransientVisuals.render(event, minecraft);
+            com.efkrdnz.magical.client.kinesis.GhostHandRenderer.render(event, minecraft);
             {
                 Vec3 cameraPosition = event.getCamera().getPosition();
                 float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
@@ -403,7 +467,8 @@ public final class MagicalClientEvents {
             MagicBarrageInput.renderPreview(event, minecraft);
             PlayerMagicState data = ClientMagicState.get();
             float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-            boolean activeFlight = data.isPassiveEnabled(MagicPassiveContent.MANA_FLIGHT.id()) && minecraft.player.getAbilities().flying;
+            boolean vanillaFlight = minecraft.player.isCreative() || minecraft.player.isSpectator();
+            boolean activeFlight = !vanillaFlight && data.isPassiveEnabled(MagicPassiveContent.MANA_FLIGHT.id()) && minecraft.player.getAbilities().flying;
             if (activeFlight) {
                 manaFlightFade = Math.min(1.0F, manaFlightFade + FLIGHT_FADE_SPEED);
                 lastManaFlightPosition = minecraft.player.getPosition(partialTick);
@@ -418,7 +483,9 @@ public final class MagicalClientEvents {
             event.getPoseStack().translate(lastManaFlightPosition.x - cameraPosition.x, lastManaFlightPosition.y - cameraPosition.y + 0.08D, lastManaFlightPosition.z - cameraPosition.z);
             MultiBufferSource.BufferSource buffer = minecraft.renderBuffers().bufferSource();
             float easedFade = manaFlightFade * manaFlightFade * (3.0F - 2.0F * manaFlightFade);
-            MagicCircleRenderer.renderManaFlightCircle(event.getPoseStack(), buffer, 0.8F + easedFade * 0.08F, 0.88F * easedFade, minecraft.player.tickCount + partialTick);
+            boolean lookingDown = activeFlight && minecraft.player.getViewXRot(partialTick) > FLIGHT_LOOK_DOWN_PITCH;
+            float opacity = 0.88F * easedFade * (lookingDown ? FLIGHT_LOOK_DOWN_OPACITY : 1.0F);
+            MagicCircleRenderer.renderManaFlightCircle(event.getPoseStack(), buffer, 0.8F + easedFade * 0.08F, opacity, minecraft.player.tickCount + partialTick, lookingDown);
             buffer.endBatch();
             event.getPoseStack().popPose();
         }
@@ -480,6 +547,7 @@ public final class MagicalClientEvents {
          */
         public static boolean dispatchScroll(double scrollDeltaY) {
             return com.efkrdnz.magical.client.mind.DaydreamMode.handleScroll(scrollDeltaY)
+                    || com.efkrdnz.magical.client.kinesis.KinesisGestureInput.handleScroll(scrollDeltaY)
                     || SovereignAegisInput.handleScroll(scrollDeltaY)
                     || BlackFlamesInput.handleScroll(scrollDeltaY)
                     || SpaceOffenseInput.handleScroll(scrollDeltaY)
@@ -498,6 +566,7 @@ public final class MagicalClientEvents {
                     || FractureOverlay.handleMouseButton(button, action)
                     || SpaceManipulationOverlay.handleMouseButton(button, action)
                     || SwordStanceOverlay.handleMouse(button, action)
+                    || com.efkrdnz.magical.client.kinesis.KinesisGestureInput.handleMouseButton(button, action)
                     // Last, because it claims a bare click rather than one inside an overlay: every
                     // hold above owns the mouse while it is open, and One Blade's two presses are
                     // only ever offered a button no open overlay wanted.
@@ -558,6 +627,7 @@ public final class MagicalClientEvents {
             if (!event.isAttack() || event.getHand() != InteractionHand.MAIN_HAND || minecraft.player == null || minecraft.screen != null) {
                 return;
             }
+            com.efkrdnz.magical.client.inscription.InscriptionInput.onAttack();
             ItemStack held = minecraft.player.getMainHandItem();
             if (!ForgeMaterials.isForgeable(held)) {
                 return;

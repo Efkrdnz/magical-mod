@@ -42,13 +42,11 @@ class CycloneFeedTest {
     }
 
     @Test
-    void potencyAndWidthGrowWithStacks() {
+    void potencyGrowsWithStacks() {
         assertEquals(1.0F, CycloneFeed.potency(0), 1.0E-6F);
         assertEquals(1.0F, CycloneFeed.potency(1), 1.0E-6F);
         assertEquals(1.5F, CycloneFeed.potency(2), 1.0E-6F);
         assertEquals(2.0F, CycloneFeed.potency(3), 1.0E-6F);
         assertEquals(2.0F, CycloneFeed.potency(9), 1.0E-6F);
-        assertEquals(1.0F, CycloneFeed.widen(0), 1.0E-6F);
-        assertEquals(1.3F, CycloneFeed.widen(3), 1.0E-6F);
     }
 }

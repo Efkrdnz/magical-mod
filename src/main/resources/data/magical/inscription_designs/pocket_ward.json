@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Pocket Ward",
+  "about": "Carry it; a blow taken sets a ring of rime round you, three times",
+  "tags": ["charm", "frost", "defence"],
+  "check": "tap:struck run:40 cast:1",
+  "plate": "charm",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─ccc/─*o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [4, 4], "value": 1},
+    {"at": [5, 4], "trigger": "struck"},
+    {"at": [7, 4], "spell": {"verses": ["magical:rime_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

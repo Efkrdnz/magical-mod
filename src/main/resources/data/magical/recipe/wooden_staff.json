@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "M": "#minecraft:planks",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "  A",
+    " M ",
+    "S  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:wooden_staff"
+  }
+}

@@ -35,6 +35,14 @@ import net.minecraft.world.phys.Vec3;
 public final class MagicBarrageFieldEntity extends Entity {
     public static final int SHATTER_DURATION = 52;
     private static final int SHATTER_SHARDS = 24;
+    /**
+     * A shot borrowed from a skill this high fires at {@link #DAMPED_SHOT} of its damage. Pinned to
+     * the skills it always damped, not to the apex: the arsenal fires many shots, and the heaviest
+     * spells in the book at full power would be the strongest thing the arsenal ever did. Code tier
+     * 2 since the tier shift is the old top row, so the same skills are damped as before it.
+     */
+    static final int DAMPED_FROM_TIER = 2;
+    static final float DAMPED_SHOT = 0.55F;
     private static final EntityDataAccessor<Float> RADIUS = SynchedEntityData.defineId(MagicBarrageFieldEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DAMAGE_SCALE = SynchedEntityData.defineId(MagicBarrageFieldEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> FIRE_INTERVAL = SynchedEntityData.defineId(MagicBarrageFieldEntity.class, EntityDataSerializers.INT);
@@ -181,7 +189,7 @@ public final class MagicBarrageFieldEntity extends Entity {
         entityData.set(LAST_SHOT_INDEX, index);
         entityData.set(LAST_SHOT_TICK, tickCount);
         Vec3 start = position().add(surfacePoint(index, count, radius() * 0.94F));
-        float damage = Math.max(1.5F, stats.damage() * damageScale() * (definition.tier() >= 4 ? 0.55F : 1.0F));
+        float damage = Math.max(1.5F, stats.damage() * damageScale() * (definition.tier() >= DAMPED_FROM_TIER ? DAMPED_SHOT : 1.0F));
         float size = Mth.clamp(0.62F + stats.size() * 0.22F, 0.55F, 1.65F);
         if (random.nextInt(4) == 0) {
             Vec3 locked = target.getBoundingBox().getCenter();

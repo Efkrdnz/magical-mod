@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Kept Glint",
+  "about": "Four of a skill you know, for whoever holds it",
+  "tags": ["weapon", "staff", "skill"],
+  "check": "run:20 cast:0 close:button run:200 cast:4",
+  "plate": "shaft",
+  "rows": [
+    "",
+    "",
+    "o─cccc─/GLINT─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "value": 1},
+    {"at": [5, 2], "value": 1},
+    {"at": [7, 2], "trigger": "button"},
+    {"at": [14, 2], "value": 1, "spell": {"skill": "magical:glint"}}
+  ]
+}

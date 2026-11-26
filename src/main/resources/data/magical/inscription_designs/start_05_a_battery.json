@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "A Battery",
+  "about": "Capacitors side by side are a battery: three slots of II, a bolt a press",
+  "tags": ["start-here", "sword"],
+  "check": "close:button run:4 open:button run:40 new:1 close:button run:4 open:button run:40 new:1 close:button run:4 open:button run:40 new:1 close:button run:4 open:button run:40 new:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 2},
+    {"at": [3, 2], "value": 2},
+    {"at": [4, 2], "value": 2},
+    {"at": [6, 2], "trigger": "button"},
+    {"at": [8, 2], "spell": {"verses": ["magical:arc_bolt"], "from": "plate", "at": "look"}, "value": 2}
+  ]
+}

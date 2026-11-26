@@ -32,6 +32,12 @@ class AscendantTierTest {
     }
 
     @Test
+    void anAscendantCastsOneTierAboveItsBook() {
+        // The tier shift moved its roster below the apex; one tier of boost puts it back exactly.
+        assertEquals(1, AscendantTier.CAST_BOOST);
+    }
+
+    @Test
     void tierSixIsAWallRatherThanAStepUpFromTheCloneCap() {
         assertTrue(AscendantTier.ECHO.health() > LEVEL_FIVE_CLONE_HEALTH * 2.0D,
                 "a tier 6 that merely continues the clone curve is the outcome this table exists to avoid");

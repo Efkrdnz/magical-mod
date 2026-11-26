@@ -3,8 +3,28 @@
   "minVersion": "0.8",
   "package": "com.efkrdnz.magical.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["WalkNodeEvaluatorMixin"],
+  "mixins": [
+    "WalkNodeEvaluatorMixin",
+    "ServerGamePacketListenerImplAccessor",
+    "PrimordialEnchantmentsMixin",
+    "TowerLevelMixin",
+    "TowerFluidMixin",
+    "TowerPathMixin",
+    "PlayerSpiritMixin",
+    "EntitySpiritMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "GameRendererMixin",
+    "EntityRenderDispatcherMixin",
+    "LevelRendererSpiritMixin",
+    "ItemModelResolverMixin",
+    "ItemStackRenderStateAccessor",
+    "LayerRenderStateAccessor",
+    "ReequipMixin",
+    "ModelPartAccessor",
+    "LivingEntityRendererMixin"
+  ]
 }

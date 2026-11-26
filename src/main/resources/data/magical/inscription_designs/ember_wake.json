@@ -1,0 +1,17 @@
+{
+  "magical_inscription": 1,
+  "name": "Ember Wake",
+  "about": "Flip the switch and needles run out ahead of you, setting alight what they pass",
+  "tags": ["armour", "leggings", "fire"],
+  "check": "run:10 cast:0 close:switch run:20 cast>=2",
+  "plate": "legs",
+  "rows": [
+    "",
+    "",
+    ">─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "switch"},
+    {"at": [4, 2], "spell": {"verses": ["magical:fire_wake", "magical:needle"], "from": "feet", "at": "look"}}
+  ]
+}

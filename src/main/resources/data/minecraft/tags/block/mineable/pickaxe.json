@@ -1,6 +1,15 @@
 {
   "replace": false,
   "values": [
+    "magical:nebula_veil",
+    "magical:first_clay",
+    "magical:inscribed_slab",
+    "magical:mana_conduit",
+    "magical:mana_cell",
+    "magical:mana_kiln",
+    "magical:ley_font",
+    "magical:arcane_turret",
+    "magical:arcane_relay",
     "magical:white_runestone_bricks",
     "magical:light_gray_runestone_bricks",
     "magical:gray_runestone_bricks",
@@ -200,6 +209,11 @@
     "magical:muddy_polished_slate",
     "magical:muddy_polished_ash",
     "magical:muddy_polished_dove",
-    "magical:muddy_polished_chalk"
+    "magical:muddy_polished_chalk",
+    "magical:rift_veined_stone",
+    "magical:rift_veined_deepslate",
+    "magical:torn_crust",
+    "magical:seam_stone",
+    "magical:rift_crystal"
   ]
 }

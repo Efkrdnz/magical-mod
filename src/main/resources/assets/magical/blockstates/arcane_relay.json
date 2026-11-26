@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,powered=false": {
+      "model": "magical:block/arcane_relay"
+    },
+    "facing=north,powered=true": {
+      "model": "magical:block/arcane_relay_on"
+    },
+    "facing=east,powered=false": {
+      "model": "magical:block/arcane_relay",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "magical:block/arcane_relay_on",
+      "y": 90
+    },
+    "facing=south,powered=false": {
+      "model": "magical:block/arcane_relay",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "magical:block/arcane_relay_on",
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "magical:block/arcane_relay",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "magical:block/arcane_relay_on",
+      "y": 270
+    }
+  }
+}

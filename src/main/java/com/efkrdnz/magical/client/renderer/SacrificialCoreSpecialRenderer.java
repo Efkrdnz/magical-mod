@@ -17,7 +17,7 @@ public final class SacrificialCoreSpecialRenderer implements SpecialModelRendere
         float time = (Util.getMillis() % 1200000L) / 50.0F;
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.5D, 0.5D);
-        SacrificialCoreRenderer.renderCore(poseStack, bufferSource, time);
+        SacrificialCoreRenderer.renderCore(poseStack, bufferSource.getBuffer(MagicalRenderTypes.sacrificialCore()), time);
         poseStack.popPose();
     }
 

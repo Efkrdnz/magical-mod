@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "S": "minecraft:polished_deepslate",
+    "A": "minecraft:amethyst_shard"
+  },
+  "pattern": [
+    " G ",
+    "SAS",
+    " S "
+  ],
+  "result": {
+    "count": 2,
+    "id": "magical:caster_stone"
+  }
+}

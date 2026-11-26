@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Feller's Echo",
+  "about": "A bolt for whatever it hits, twice",
+  "tags": ["weapon", "axe", "storm"],
+  "check": "tap:strike run:40 cast:1 tap:strike run:40 cast:2 tap:strike run:40 cast:2",
+  "plate": "head",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/HIT─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [5, 4], "trigger": "strike"},
+    {"at": [10, 4], "value": 1, "spell": {"verses": ["magical:arc_bolt"], "from": "plate", "at": "struck"}}
+  ]
+}

@@ -8,6 +8,7 @@ import com.efkrdnz.magical.magic.MagicSinService;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
 import com.efkrdnz.magical.magic.MagicSkillResolvedStats;
 import com.efkrdnz.magical.magic.PlayerMagicState;
+import com.efkrdnz.magical.magic.skill.kinesis.FinishService;
 import com.efkrdnz.magical.magic.sword.stance.Formation;
 import com.efkrdnz.magical.magic.sword.stance.Slot;
 import com.efkrdnz.magical.magic.sword.stance.SwordStance;
@@ -112,6 +113,12 @@ public final class SwordService {
          * leaves a <em>gap</em> where it stood, which is what a missing sword looks like.
          */
         private int awayMask;
+
+        /**
+         * Bit <i>i</i> set means sword <i>i</i> is in a hand that is not the formation's: the ghost hands of
+         * Swordhand. Neither with the wielder nor away: it cannot be spent, and no clock brings it home.
+         */
+        private int lentMask;
 
         private float scale = 1.0F;
 
@@ -218,9 +225,8 @@ public final class SwordService {
     public static void refreshRung(ServerPlayer player, PlayerMagicState state) {
         // Weapon God came after the apex did, and a class hands out its passives only on the
         // evolve - so a wielder who reached Sword God before it existed would never have it.
-        // Asked first rather than unlocked blind: unlockPassive also clears the disabled flag, and
-        // this runs every slow tick, so a blind call would switch it back on under a player who
-        // had turned it off.
+        // Asked first rather than unlocked blind, because this runs every slow tick and a blind
+        // call would sync every slow tick (unlockPassive leaves an owned passive's checkbox alone).
         ResourceLocation weaponGod = com.efkrdnz.magical.magic.MagicPassiveContent.WEAPON_GOD.id();
         if (state.hasClass(MagicalClasses.SWORD_GOD) && !state.hasPassive(weaponGod)) {
             state.unlockPassive(weaponGod);
@@ -284,7 +290,8 @@ public final class SwordService {
         if (!state.swordArray().drawn()) {
             return 0;
         }
-        return ~held(player).awayMask & liveMask(state);
+        Held wielder = held(player);
+        return ~(wielder.awayMask | wielder.lentMask) & liveMask(state);
     }
 
     /** How many swords are with the wielder. The cap on every volley, and it is on screen. */
@@ -335,7 +342,7 @@ public final class SwordService {
         int live = liveMask(state);
         int taken = 0;
         while (taken < want) {
-            int free = ~wielder.awayMask & live;
+            int free = ~(wielder.awayMask | wielder.lentMask) & live;
             if (free == 0) {
                 break;
             }
@@ -388,6 +395,39 @@ public final class SwordService {
         }
     }
 
+    // ---- lent ---------------------------------------------------------------------------------
+
+    /** Puts a sword that is with the wielder into a hand that is not the formation's. False when it is not there. */
+    public static boolean lend(ServerPlayer player, PlayerMagicState state, int sword) {
+        if (sword < 0 || (presentMask(player, state) & 1 << sword) == 0) {
+            return false;
+        }
+        held(player).lentMask |= 1 << sword;
+        return true;
+    }
+
+    /** Back into the formation. Harmless for a sword that is not lent. */
+    public static void takeBack(ServerPlayer player, int sword) {
+        if (sword >= 0) {
+            held(player).lentMask &= ~(1 << sword);
+        }
+    }
+
+    /** Whether a sword that was lent still is: a change of stance, of rack or of level, and a sheathe, take it back. */
+    public static boolean isLent(ServerPlayer player, PlayerMagicState state, int sword) {
+        return sword >= 0 && state.swordArray().drawn() && (held(player).lentMask & liveMask(state) & 1 << sword) != 0;
+    }
+
+    /** A lent sword is gone, as one that was spent is: its clock brings it home. */
+    public static void sendAway(ServerPlayer player, PlayerMagicState state, int sword) {
+        if (isLent(player, state, sword)) {
+            Held wielder = held(player);
+            wielder.lentMask &= ~(1 << sword);
+            wielder.awayMask |= 1 << sword;
+            wielder.nextReturn = Math.max(wielder.nextReturn, wielder.world.now() + returnTicks(state));
+        }
+    }
+
     /** 60 ticks, 30 with Returning, and halved again by Sword God's relentless rule. */
     public static int returnTicks(PlayerMagicState state) {
         int base = returning(state) ? RETURN_TICKS_RETURNING : RETURN_TICKS;
@@ -416,6 +456,7 @@ public final class SwordService {
         }
         Held wielder = held(player);
         wielder.awayMask = 0;
+        wielder.lentMask = 0;
         // Called, not swung in from wherever the last formation was pointing.
         wielder.followTick = Long.MIN_VALUE;
         hold(player);
@@ -442,6 +483,7 @@ public final class SwordService {
         }
         Held wielder = held(player);
         wielder.awayMask = 0;
+        wielder.lentMask = 0;
         dissolveEverything(player);
         SwordArrayEntity entity = arrayEntity(player);
         if (entity != null) {
@@ -673,7 +715,7 @@ public final class SwordService {
             return null;
         }
         return player.serverLevel().getEntity(wielder.victimId) instanceof LivingEntity living
-                && living.isAlive() ? living : null;
+                && living.isAlive() && !FinishService.has(living) ? living : null;
     }
 
     /**
@@ -730,6 +772,8 @@ public final class SwordService {
      * Guard's six on the way through. A debt is not paid by changing shape.
      */
     private static void recompactAway(Held wielder) {
+        // A sword in a hand is a number on the mask that is about to be renumbered: it comes back, and is taken again.
+        wielder.lentMask = 0;
         int gone = Integer.bitCount(wielder.awayMask);
         wielder.awayMask = gone >= 32 ? -1 : (1 << gone) - 1;
     }

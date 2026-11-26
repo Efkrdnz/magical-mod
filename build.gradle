@@ -26,8 +26,23 @@ sourceSets.main.resources {
     exclude("src/generated/**/.cache") // datagen cache files
 }
 
+// Sodium and Iris ride in the dev client whenever runClient is asked for, for frame rate and to see
+// the world shaders under a pack (client/renderer/iris/DeferredWorldShaders); the pack is chosen in
+// run/config/iris.properties. -PnoIris leaves them out. A capture (-PautoScreenshot, -PautoExit)
+// leaves them out unless -PwithIris asks, so a capture is drawn as the game draws it with no pack.
+// Never in the server, the game tests, the unit tests or the published jar.
+def wantsIris = project.hasProperty('withIris') || (!project.hasProperty('noIris')
+        && !project.hasProperty('autoScreenshot') && !project.hasProperty('autoExit')
+        && gradle.startParameter.taskNames.any { it.toLowerCase().endsWith('runclient') })
+
 repositories {
     // Add here additional repositories if required by some of the dependencies below.
+    if (wantsIris) {
+        exclusiveContent {
+            forRepository { maven { url = "https://api.modrinth.com/maven" } }
+            filter { includeGroup "maven.modrinth" }
+        }
+    }
 }
 
 base {
@@ -68,6 +83,18 @@ neoForge {
             //   ./gradlew runClient -PautoScreenshot=200      saves a screenshot 200 ticks after joining (a comma list: one at each)
             if (project.hasProperty('quickPlay')) {
                 programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+            }
+            //   ./gradlew runClient -PfreshWorld=cyclone-capture-20261003   a capture's own world: opened, or made first (superflat, creative) if missing
+            if (project.hasProperty('freshWorld')) {
+                systemProperty 'magical.freshWorld', project.property('freshWorld').toString()
+                //   -PfreshWorldPreset=normal makes that world with real terrain rather than superflat
+                if (project.hasProperty('freshWorldPreset')) {
+                    systemProperty 'magical.freshWorldPreset', project.property('freshWorldPreset').toString()
+                }
+            }
+            //   ./gradlew runClient -PquickPlayServer=localhost   joins a running runServer instead (the auto* props work there too, as an op)
+            if (project.hasProperty('quickPlayServer')) {
+                programArguments.addAll('--quickPlayMultiplayer', project.property('quickPlayServer').toString())
             }
             if (project.hasProperty('autoScreenshot')) {
                 systemProperty 'magical.autoScreenshot', project.property('autoScreenshot').toString()
@@ -181,6 +208,12 @@ dependencies {
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
     // http://www.gradle.org/docs/current/userguide/dependency_management.html
 
+    // Iris and Sodium in the dev client: see wantsIris at the top.
+    if (wantsIris) {
+        localRuntime "maven.modrinth:sodium:mc1.21.4-0.6.13-neoforge"
+        localRuntime "maven.modrinth:iris:1.8.8+1.21.4-neoforge"
+    }
+
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -230,6 +263,24 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+}
+
+// A capture's own world (-PfreshWorld) is thrown away when the client closes - unless a save of that
+// name was already there before the launch, so a name that matches somebody's world never deletes it.
+if (project.hasProperty('freshWorld')) {
+    def worldName = project.property('freshWorld').toString()
+    if (!(worldName ==~ /[A-Za-z0-9_-]+/)) {
+        throw new GradleException("freshWorld must be letters, digits, '_' or '-': ${worldName}")
+    }
+    def captureSave = layout.projectDirectory.dir("run/saves/${worldName}").asFile
+    def existedBefore = captureSave.exists()
+    tasks.matching { it.name == 'runClient' }.configureEach {
+        doLast {
+            if (!existedBefore && captureSave.exists()) {
+                captureSave.deleteDir()
+            }
+        }
+    }
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.

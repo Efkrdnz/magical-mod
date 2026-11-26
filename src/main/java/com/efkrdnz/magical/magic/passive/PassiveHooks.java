@@ -21,7 +21,8 @@ public final class PassiveHooks {
 
     public static boolean isSpellDamage(DamageSource source) {
         return source != null && (source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC)
-                || source.is(com.efkrdnz.magical.magic.mind.MindDamageTypes.PHANTOM_HARM));
+                || source.is(com.efkrdnz.magical.magic.mind.MindDamageTypes.PHANTOM_HARM)
+                || source.is(com.efkrdnz.magical.magic.skill.kinesis.soul.SoulWound.TYPE));
     }
 
     /** A kill counts as a spell kill when the killing blow was magic rather than a swing. */

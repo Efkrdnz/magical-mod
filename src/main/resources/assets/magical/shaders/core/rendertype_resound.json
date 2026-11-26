@@ -1,0 +1,17 @@
+{
+  "vertex": "magical:core/rendertype_resound",
+  "fragment": "magical:core/rendertype_resound",
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "SoundMode", "type": "int", "count": 1, "values": [ 0 ] },
+    { "name": "SoundTime", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "SoundA", "type": "float", "count": 4, "values": [ 1.0, 1.0, 0.0, 0.0 ] },
+    { "name": "SoundB", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+    { "name": "SoundTint", "type": "float", "count": 3, "values": [ 1.0, 1.0, 1.0 ] }
+  ]
+}

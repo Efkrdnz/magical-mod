@@ -79,7 +79,8 @@ public record MobCombatSense(boolean targetWarded, boolean apexThreatInbound, bo
             if (threat.counterOwner() == caster) {
                 continue;
             }
-            if (TierFive.is(threat.counterSkillId())) {
+            // Weighed with the thrower's boost: an Ascendant's spell is apex where a player's is not.
+            if (Apex.is(threat.counterSkillId(), Apex.boostOf(threat.counterOwner()))) {
                 return true;
             }
         }
@@ -99,7 +100,7 @@ public record MobCombatSense(boolean targetWarded, boolean apexThreatInbound, bo
         }
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
         for (var id : state.unlockedSkills()) {
-            if (TierFive.is(id) && !state.isSkillOnCooldown(id)) {
+            if (Apex.is(id) && !state.isSkillOnCooldown(id)) {
                 return true;
             }
         }

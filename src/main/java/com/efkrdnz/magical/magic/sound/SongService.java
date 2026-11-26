@@ -265,6 +265,10 @@ public final class SongService {
 
     static void give(ServerPlayer player, Performance performance, SongEffect effect, int streak) {
         ServerLevel level = player.serverLevel();
+        // A song is air moving: where the air is gone round the singer, there is nothing to give.
+        if (com.efkrdnz.magical.magic.physics.SpaceMagic.onBody(player, player, SOUND) <= 0.0D) {
+            return;
+        }
         int bar = performance.run.score().tempo().barTicks();
         int amplifier = SongEffect.amplifier(streak);
         switch (effect) {
@@ -324,8 +328,12 @@ public final class SongService {
         return performance != null && performance.dancers.containsKey(entity.getId());
     }
 
+    private static final int SOUND = com.efkrdnz.magical.magic.physics.SpellNature.SOUND.bit();
+
     private static List<LivingEntity> enemies(ServerPlayer player) {
-        return SkillTargets.hostilesWithin(player.serverLevel(), player, player.position(), EARSHOT);
+        List<LivingEntity> heard = new java.util.ArrayList<>(SkillTargets.hostilesWithin(player.serverLevel(), player, player.position(), EARSHOT));
+        heard.removeIf(enemy -> com.efkrdnz.magical.magic.physics.SpaceMagic.onBody(enemy, player, SOUND) <= 0.0D);
+        return heard;
     }
 
     @SubscribeEvent

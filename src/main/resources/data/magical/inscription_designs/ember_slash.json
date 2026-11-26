@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Ember Slash",
+  "about": "Every swing throws a spray of embers, three swings to a charge",
+  "tags": ["weapon", "sword", "fire"],
+  "check": "tap:swing run:40 cast:1 tap:swing run:40 cast:2",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "o─ccc─/─EMBER─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "value": 1},
+    {"at": [6, 2], "trigger": "swing"},
+    {"at": [14, 2], "spell": {"verses": ["magical:ember"], "from": "plate", "at": "look"}, "value": 1}
+  ]
+}

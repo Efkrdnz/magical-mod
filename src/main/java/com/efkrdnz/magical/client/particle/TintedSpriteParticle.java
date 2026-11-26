@@ -37,7 +37,11 @@ public final class TintedSpriteParticle extends TextureSheetParticle {
         /** Rises, spreads and thins through its frames; lit by the world, so it is smoke, not light. */
         WISP(0.93F, -0.15F, false, false, false, 26, 16),
         /** Bobs up, sways, fades; full bright. Picks one note and keeps it. */
-        NOTE(0.90F, -0.06F, false, true, true, 24, 10);
+        NOTE(0.90F, -0.06F, false, true, true, 24, 10),
+        /** Drifts down slowly, rocking side to side, fading; full bright. Final Judgement's white feathers. */
+        FEATHER(0.94F, 0.02F, false, true, true, 46, 18),
+        /** Hangs where it was put, opens through its frames and seals shut; full bright. Space Walker's fold. */
+        TEAR(0.50F, 0.0F, false, true, false, 16, 4);
 
         private final float friction;
         private final float gravity;
@@ -79,7 +83,7 @@ public final class TintedSpriteParticle extends TextureSheetParticle {
         this.setColor(((rgb >> 16) & 0xFF) / 255.0F, ((rgb >> 8) & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F);
         this.baseSize = 0.1F * options.scale() * (0.8F + random.nextFloat() * 0.4F);
         this.quadSize = baseSize;
-        this.spin = motion == Motion.SHARD || motion == Motion.NOTE ? (random.nextFloat() - 0.5F) * 0.5F : 0.0F;
+        this.spin = motion == Motion.SHARD || motion == Motion.NOTE || motion == Motion.FEATHER ? (random.nextFloat() - 0.5F) * 0.5F : 0.0F;
         this.roll = random.nextFloat() * Mth.TWO_PI * (motion == Motion.SHARD ? 1.0F : 0.0F);
         this.oRoll = roll;
         if (motion.pickOne) {
@@ -102,7 +106,7 @@ public final class TintedSpriteParticle extends TextureSheetParticle {
             remove();
             return;
         }
-        if (motion == Motion.MOTE || motion == Motion.WISP) {
+        if (motion == Motion.MOTE || motion == Motion.WISP || motion == Motion.TEAR) {
             setSpriteFromAge(sprites);
         }
         oRoll = roll;
@@ -127,6 +131,14 @@ public final class TintedSpriteParticle extends TextureSheetParticle {
                 alpha = t < 0.65F ? 1.0F : 1.0F - (t - 0.65F) / 0.35F;
                 roll = 0.35F * (float) Math.sin((age + spin * 40.0F) * 0.45F);
             }
+            case FEATHER -> {
+                // a feather rocks as it sinks: the roll and a small sideways drift share one swing
+                alpha = t < 0.7F ? 1.0F : 1.0F - (t - 0.7F) / 0.3F;
+                float swing = (float) Math.sin((age + spin * 40.0F) * 0.22F);
+                roll = 0.6F * swing;
+                xd += 0.004F * swing;
+            }
+            case TEAR -> alpha = t < 0.7F ? 1.0F : 1.0F - (t - 0.7F) / 0.3F;
         }
     }
 
@@ -155,7 +167,7 @@ public final class TintedSpriteParticle extends TextureSheetParticle {
     private static int tint(TintedParticleOptions options, Motion motion) {
         int rgb = (Math.round(options.red() * 255.0F) << 16) | (Math.round(options.green() * 255.0F) << 8) | Math.round(options.blue() * 255.0F);
         return switch (motion) {
-            case RUNE, MOTE, NOTE -> AccentPlan.lift(rgb, AccentPlan.LIGHT_SPRITE_FLOOR);
+            case RUNE, MOTE, NOTE, FEATHER, TEAR -> AccentPlan.lift(rgb, AccentPlan.LIGHT_SPRITE_FLOOR);
             case SHARD -> AccentPlan.lift(rgb, AccentPlan.SHARD_FLOOR);
             case WISP -> AccentPlan.lift(rgb, AccentPlan.WISP_FLOOR);
         };

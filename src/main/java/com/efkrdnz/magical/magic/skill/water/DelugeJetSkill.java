@@ -27,6 +27,7 @@ import com.efkrdnz.magical.magic.visual.SpinSignature;
 import com.efkrdnz.magical.magic.visual.StampId;
 import com.efkrdnz.magical.magic.visual.VisualProfile;
 import com.efkrdnz.magical.registry.MagicalAttachments;
+import com.efkrdnz.magical.tower.site.TowerGuard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -113,6 +114,12 @@ public final class DelugeJetSkill implements SkillModule {
             }
             BlockHitResult hit = level.clip(new ClipContext(origin, origin.add(dir.scale(RANGE)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
             double length = hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().distanceTo(origin) : RANGE;
+            // The overworld tower's aura ends the jet where it meets the shell.
+            double shell = TowerGuard.clip(level, origin, origin.add(dir.scale(length))).distanceTo(origin);
+            boolean stopped = shell < length - 1.0E-3D;
+            if (stopped) {
+                length = shell;
+            }
             entity.setRadius((float) length);
             entity.setValue(Math.min(1.0F, entity.tickCount / 6.0F));
             // push + grind + extinguish along the capsule
@@ -141,7 +148,7 @@ public final class DelugeJetSkill implements SkillModule {
                 }
             }
             // erosion where the tip meets soft terrain
-            if (hit.getType() == HitResult.Type.BLOCK) {
+            if (!stopped && hit.getType() == HitResult.Type.BLOCK) {
                 CompoundTag data = entity.serverData();
                 BlockPos pos = hit.getBlockPos();
                 BlockState state = level.getBlockState(pos);

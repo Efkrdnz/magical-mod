@@ -19,7 +19,7 @@ public final class AstralGateSpecialRenderer implements SpecialModelRenderer<Voi
         poseStack.translate(0.5D, 0.5D, 0.5D);
         // The portal disc is 3 blocks wide; shrink it to fit the item slot.
         poseStack.scale(0.3F, 0.3F, 0.3F);
-        AstralGateRenderer.renderGate(poseStack, bufferSource, time);
+        AstralGateRenderer.renderGate(poseStack, bufferSource.getBuffer(MagicalRenderTypes.astralGate()), time);
         poseStack.popPose();
     }
 

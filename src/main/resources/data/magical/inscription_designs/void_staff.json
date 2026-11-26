@@ -1,0 +1,19 @@
+{
+  "magical_inscription": 1,
+  "name": "Void Staff",
+  "about": "Two presses, two pits that drag everything near them in",
+  "tags": ["weapon", "staff", "void"],
+  "check": "close:button run:4 open:button run:40 cast:1 close:button run:4 open:button run:40 cast:2",
+  "plate": "shaft",
+  "rows": [
+    "",
+    "",
+    "o─cc─/─VOID─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 2},
+    {"at": [3, 2], "value": 2},
+    {"at": [5, 2], "trigger": "button"},
+    {"at": [12, 2], "spell": {"verses": ["magical:void_pit"], "from": "plate", "at": "look"}, "value": 2}
+  ]
+}

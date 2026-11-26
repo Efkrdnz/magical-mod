@@ -32,6 +32,8 @@ public enum MagicAttribute {
             case PRIMORDIAL -> PRIMORDIAL;
             case ELDRITCH -> ELDRITCH;
             case SWORD -> SWORD;
+            // Telekinesis is the default; a path with an element registers its own attribute.
+            case KINESIS -> ARCANE;
         };
     }
 

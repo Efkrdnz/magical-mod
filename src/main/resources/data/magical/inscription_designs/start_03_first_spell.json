@@ -1,0 +1,17 @@
+{
+  "magical_inscription": 1,
+  "name": "First Spell",
+  "about": "Hold the key and a level 0 caster fires needles for as long as charge reaches it",
+  "tags": ["start-here", "sword"],
+  "check": "run:10 cast:0 close:button run:20 cast>=2",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "button"},
+    {"at": [4, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

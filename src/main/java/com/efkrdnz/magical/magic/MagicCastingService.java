@@ -1,6 +1,8 @@
 package com.efkrdnz.magical.magic;
 
 import com.efkrdnz.magical.boss.unwaking.UnwakingCapabilities;
+import com.efkrdnz.magical.magic.apex.ApexService;
+import com.efkrdnz.magical.magic.skill.apex.FinalJudgementSkill;
 import com.efkrdnz.magical.entity.DivineDividerWaveEntity;
 import com.efkrdnz.magical.entity.FlareTriangleEntity;
 import com.efkrdnz.magical.entity.AbyssalDischargeEntity;
@@ -56,14 +58,45 @@ public final class MagicCastingService {
     public static void castSovereignAegisMode(ServerPlayer player, int slot, int mode) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
         ResourceLocation parentId = slot >= 0 && slot < MagicContent.LOADOUT_SIZE ? state.equippedSkill(slot) : null;
-        castSovereignAegisMode(player, state, parentId, mode);
+        castSovereignAegisMode(player, state, parentId, mode, player.isShiftKeyDown());
+    }
+
+    /** Debug/test route for the sub-skills that normally arrive through an Aegis wheel. */
+    public static void debugCastSubSkill(ServerPlayer player, ResourceLocation parentId,
+            ResourceLocation subSkillId, boolean sneak) {
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        if (com.efkrdnz.magical.magic.kinesis.KinesisLadder.isLadder(parentId.getPath())) {
+            if (!state.hasUnlocked(parentId)) state.unlock(parentId);
+            if (!state.hasUnlocked(subSkillId)) state.unlock(subSkillId);
+            state.setSkillCooldown(subSkillId, 0);
+            castResolved(player, state, subSkillId, 0, sneak);
+            return;
+        }
+        boolean gabriel = MagicContent.GABRIEL.id().equals(parentId);
+        java.util.List<MagicSkillDefinition> choices = gabriel
+                ? MagicContent.gabrielSubSkills() : MagicContent.sovereignAegisSubSkills();
+        int mode = -1;
+        for (int i = 0; i < choices.size(); i++) {
+            if (choices.get(i).id().equals(subSkillId)) {
+                mode = i;
+                break;
+            }
+        }
+        if (mode < 0) {
+            return;
+        }
+        if (!state.hasUnlocked(parentId)) state.unlock(parentId);
+        if (!state.hasUnlocked(subSkillId)) state.unlock(subSkillId);
+        state.setSkillCooldown(parentId, 0);
+        state.setSkillCooldown(subSkillId, 0);
+        castSovereignAegisMode(player, state, parentId, mode, sneak);
     }
 
     /**
      * The wheel used to be a second way in here, and carried its own membership check. Now the only
      * way in is a cast slot, and being in a slot of the active loadout is that permission already.
      */
-    private static void castSovereignAegisMode(ServerPlayer player, PlayerMagicState state, ResourceLocation parentId, int mode) {
+    private static void castSovereignAegisMode(ServerPlayer player, PlayerMagicState state, ResourceLocation parentId, int mode, boolean sneak) {
         boolean gabriel = MagicContent.GABRIEL.id().equals(parentId);
         if (!MagicContent.SOVEREIGN_AEGIS.id().equals(parentId) && !gabriel) {
             return;
@@ -96,14 +129,22 @@ public final class MagicCastingService {
             return;
         }
         if (isPerfectSealSubSkill(subSkill) && UnwakingCapabilities.refuseControl(player, findLookedAtLiving(player, 32.0D + stats.size() * 2.0D))) return;
+        // Final Judgement refuses before it bills: no ground or no room for a catastrophe
+        FinalJudgementSkill.Anchor verdict = null;
+        if (MagicContent.GABRIEL_JUDGEMENT.id().equals(subSkill.id())) {
+            verdict = FinalJudgementSkill.anchorFor(player, sneak);
+            if (verdict == null || !ApexService.admit(player, subSkill)) {
+                return;
+            }
+        }
         if (!MagicSinService.spendManaForSkill(player, state, stats.manaCost())) {
-            player.displayClientMessage(Component.translatable("message.magical.not_enough_mana"), true);
+            refuseForMana(player, state, stats.manaCost());
             return;
         }
 
         boolean cast;
         if (MagicContent.GABRIEL_JUDGEMENT.id().equals(subSkill.id())) {
-            cast = castJudgement(player, stats);
+            cast = FinalJudgementSkill.cast(player, stats, verdict);
         } else if (MagicContent.GABRIEL_HOLY_FIELD.id().equals(subSkill.id())) {
             cast = castGabrielHolyField(player, stats);
         } else if (isUltimateProtectionSubSkill(subSkill)) {
@@ -328,9 +369,21 @@ public final class MagicCastingService {
             player.displayClientMessage(Component.translatable("message.magical.skill_locked"), true);
             return;
         }
+        if (com.efkrdnz.magical.magic.primordial.PrimordialUnnaming.blocks(player)) {
+            player.displayClientMessage(Component.translatable("message.magical.before.unnamed"), true);
+            return;
+        }
+        if (!(MagicContent.isHeldKinesis(skillId) ? com.efkrdnz.magical.tower.site.TowerGuard.allowsHands(player)
+                : com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player))) {
+            return;
+        }
         com.efkrdnz.magical.magic.status.MagicStatus blocker = com.efkrdnz.magical.magic.status.MagicStatusService.castBlocker(player);
         if (blocker != null) {
             player.displayClientMessage(Component.translatable("message.magical.status_blocks_cast." + blocker.name().toLowerCase(java.util.Locale.ROOT)), true);
+            return;
+        }
+        // Before any billing: a spell the laws round the caster would put out never leaves the hand.
+        if (com.efkrdnz.magical.magic.physics.SpaceMagic.refusesCast(player, state, definition)) {
             return;
         }
         if (com.efkrdnz.magical.magic.cast.SkillCastRegistry.has(skillId)) {
@@ -382,8 +435,11 @@ public final class MagicCastingService {
                 player.serverLevel(), player, player.getLookAngle(), handler.aimRange(), handler.aimTolerance(), handler.aimDropsToGround(), 8, null);
         if (java.util.Set.of("arcane_exile", "arcane_snap", "puppet_sigil", "polymorph").contains(definition.id().getPath())
                 && UnwakingCapabilities.refuseControl(player, aim.living())) return;
+        if (handler.refuses(player, sneak)) {
+            return;
+        }
         if (!MagicSinService.spendManaForSkill(player, state, stats.manaCost())) {
-            player.displayClientMessage(Component.translatable("message.magical.not_enough_mana"), true);
+            refuseForMana(player, state, stats.manaCost());
             return;
         }
         if (com.efkrdnz.magical.magic.passive.SacrificeCurses.fizzles(player, state, definition, seed)) {
@@ -426,6 +482,15 @@ public final class MagicCastingService {
                 state.sync(player);
             }
             case HANDLED -> state.sync(player);
+        }
+    }
+
+    /** The useful reason a standard payer could not cover this cast. */
+    public static void refuseForMana(ServerPlayer player, PlayerMagicState state, int cost) {
+        if (cost > state.maxMana()) {
+            player.displayClientMessage(Component.translatable("message.magical.apex.beyond_pool", cost, state.maxMana()), true);
+        } else {
+            player.displayClientMessage(Component.translatable("message.magical.not_enough_mana"), true);
         }
     }
 
@@ -725,7 +790,7 @@ public final class MagicCastingService {
     private static void spawnCastingCircle(ServerLevel level, ServerPlayer player, MagicSkillResolvedStats stats, float radius, int life, boolean forward) {
         int style = circleStyleFor(stats);
         int color = stats.definition().color();
-        int detail = MagicCircleEffectEntity.detailForTier(stats.definition().tier());
+        int detail = MagicCircleEffectEntity.detailForTier(stats.definition().grade());
         if (forward) {
             Vec3 look = player.getLookAngle();
             if (look.lengthSqr() < 0.0001D) {

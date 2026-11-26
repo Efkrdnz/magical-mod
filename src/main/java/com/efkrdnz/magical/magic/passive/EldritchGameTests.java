@@ -95,6 +95,9 @@ public final class EldritchGameTests {
         // A husk: a zombie that does not burn in the daylight of the test world, so every drop of
         // health in these tests is the work of a call. On the floor from the start: a cell sits
         // above it, and a victim still falling at the tick of the cast is aimed at where it was.
+        // The only one there is: a held call takes any hostile in reach, and tests that ran before this leave theirs.
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(32.0D),
+                mob -> mob instanceof net.minecraft.world.entity.monster.Enemy).forEach(net.minecraft.world.entity.Entity::discard);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.HUSK, helper.relativeVec(onFloor(helper, VICTIM)));
         player.lookAt(EntityAnchorArgument.Anchor.EYES, zombie.getEyePosition());
         return zombie;

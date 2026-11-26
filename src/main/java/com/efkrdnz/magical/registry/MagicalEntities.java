@@ -31,6 +31,9 @@ import com.efkrdnz.magical.entity.SpaceSummonEntity;
 import com.efkrdnz.magical.entity.SpaceSubspaceEntity;
 import com.efkrdnz.magical.entity.SpellEntityVisibility;
 import com.efkrdnz.magical.entity.TowerAuraEntity;
+import com.efkrdnz.magical.entity.UnstableCoreEntity;
+import com.efkrdnz.magical.entity.RiftShardEntity;
+import com.efkrdnz.magical.entity.ConfluenceEntity;
 import com.efkrdnz.magical.entity.TrainingDummyEntity;
 import com.efkrdnz.magical.entity.TrainingThreatEntity;
 import net.minecraft.core.registries.Registries;
@@ -224,6 +227,33 @@ public final class MagicalEntities {
                     .clientTrackingRange(32)
                     .updateInterval(20)
                     .build(key("tower_aura")));
+
+    /** A magical altar's impossible heart; {@code Size} in the summon NBT scales it (UnstableCoreEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<UnstableCoreEntity>> UNSTABLE_CORE = ENTITY_TYPES.register(
+            "unstable_core",
+            () -> EntityType.Builder.<UnstableCoreEntity>of(UnstableCoreEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build(key("unstable_core")));
+
+    /** A crystal with a prism inside and a corona off its silhouette; {@code Size} scales it (RiftShardEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<RiftShardEntity>> RIFT_SHARD = ENTITY_TYPES.register(
+            "rift_shard",
+            () -> EntityType.Builder.<RiftShardEntity>of(RiftShardEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build(key("rift_shard")));
+
+    /** Orbs falling in, merging and shed again as light; {@code Size} scales it (ConfluenceEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<ConfluenceEntity>> CONFLUENCE = ENTITY_TYPES.register(
+            "confluence",
+            () -> EntityType.Builder.<ConfluenceEntity>of(ConfluenceEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build(key("confluence")));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ForgeStrikeEntity>> FORGE_STRIKE = ENTITY_TYPES.register(
             "forge_strike",
@@ -459,6 +489,212 @@ public final class MagicalEntities {
             () -> EntityType.Builder.<TrainingThreatEntity>of(TrainingThreatEntity::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F).clientTrackingRange(4).updateInterval(20).noSave()
                     .build(key("training_threat")));
+
+    // Event Horizon's core. Never saved: a well a restart found standing would pull with nobody's
+    // cast behind it, and the gravity it cuts is transient anyway. Tracked ten chunks out, because a
+    // client pulls its own player toward it from anywhere in a field up to 150 across.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.apex.EventHorizonEntity>> EVENT_HORIZON = ENTITY_TYPES.register(
+            "event_horizon",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.apex.EventHorizonEntity>of(com.efkrdnz.magical.entity.apex.EventHorizonEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(10)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("event_horizon")));
+
+    // Final Judgement's column. Never saved, like every catastrophe; sent every other tick, because a
+    // locked anchor follows its body and a walking pillar moves in steps of 0.06.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.apex.FinalJudgementEntity>> FINAL_JUDGEMENT = ENTITY_TYPES.register(
+            "final_judgement",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.apex.FinalJudgementEntity>of(com.efkrdnz.magical.entity.apex.FinalJudgementEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    // the seals hang a hundred blocks across at the top of the world: seen from far off
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+                    .noSave()
+                    .noSummon()
+                    .build(key("final_judgement")));
+
+    // The Cyclone's controller, on the storm's foot. Never saved; tracked sixteen chunks out and sent
+    // every other tick like Final Judgement, because the funnel reaches the top of the world and drifts.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.apex.CycloneEntity>> CYCLONE = ENTITY_TYPES.register(
+            "cyclone",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.apex.CycloneEntity>of(com.efkrdnz.magical.entity.apex.CycloneEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(16)
+                    .updateInterval(2)
+                    .noSave()
+                    .noSummon()
+                    .build(key("cyclone")));
+
+    // Celestial Meridian's sphere. Never saved; tracked twelve chunks out, because the sphere is up to
+    // three hundred across and its ring and its sun and moon are meant to be seen from anywhere in it.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.apex.CelestialMeridianEntity>> CELESTIAL_MERIDIAN = ENTITY_TYPES.register(
+            "celestial_meridian",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.apex.CelestialMeridianEntity>of(com.efkrdnz.magical.entity.apex.CelestialMeridianEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("celestial_meridian")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.apex.TenThousandYearsEntity>> TEN_THOUSAND_YEARS = ENTITY_TYPES.register(
+            "ten_thousand_years",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.apex.TenThousandYearsEntity>of(com.efkrdnz.magical.entity.apex.TenThousandYearsEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("ten_thousand_years")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.apex.AscensionEntity>> ASCENSION = ENTITY_TYPES.register(
+            "ascension",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.apex.AscensionEntity>of(com.efkrdnz.magical.entity.apex.AscensionEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("ascension")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.rend.AirCrackEntity>> AIR_CRACK = ENTITY_TYPES.register(
+            "air_crack",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.rend.AirCrackEntity>of(com.efkrdnz.magical.entity.rend.AirCrackEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("air_crack")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.rend.AirShatterEntity>> AIR_SHATTER = ENTITY_TYPES.register(
+            "air_shatter",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.rend.AirShatterEntity>of(com.efkrdnz.magical.entity.rend.AirShatterEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("air_shatter")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.resound.ThunderclapEntity>> THUNDERCLAP = ENTITY_TYPES.register(
+            "thunderclap",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.resound.ThunderclapEntity>of(com.efkrdnz.magical.entity.resound.ThunderclapEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("thunderclap")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.steel.SwordHostEntity>> SWORD_HOST = ENTITY_TYPES.register(
+            "sword_host",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.steel.SwordHostEntity>of(com.efkrdnz.magical.entity.steel.SwordHostEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .noSave()
+                    .noSummon()
+                    .build(key("sword_host")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.steel.LongCutEntity>> LONG_CUT = ENTITY_TYPES.register(
+            "long_cut",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.steel.LongCutEntity>of(com.efkrdnz.magical.entity.steel.LongCutEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(14)
+                    .updateInterval(2)
+                    .noSave()
+                    .noSummon()
+                    .build(key("long_cut")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.steel.PincushionEntity>> PINCUSHION = ENTITY_TYPES.register(
+            "pincushion",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.steel.PincushionEntity>of(com.efkrdnz.magical.entity.steel.PincushionEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .noSave()
+                    .noSummon()
+                    .build(key("pincushion")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.steel.HurledWeaponEntity>> HURLED_WEAPON = ENTITY_TYPES.register(
+            "hurled_weapon",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.steel.HurledWeaponEntity>of(com.efkrdnz.magical.entity.steel.HurledWeaponEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(4)
+                    .noSave()
+                    .noSummon()
+                    .build(key("hurled_weapon")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.rend.TearEntity>> TEAR = ENTITY_TYPES.register(
+            "tear",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.rend.TearEntity>of(com.efkrdnz.magical.entity.rend.TearEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("tear")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.soul.PulledSoulEntity>> PULLED_SOUL = ENTITY_TYPES.register(
+            "pulled_soul",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.soul.PulledSoulEntity>of(com.efkrdnz.magical.entity.soul.PulledSoulEntity::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+                    .build(key("pulled_soul")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.soul.SoulGolemEntity>> SOUL_GOLEM = ENTITY_TYPES.register(
+            "soul_golem",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.soul.SoulGolemEntity>of(com.efkrdnz.magical.entity.soul.SoulGolemEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 2.0F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .noSummon()
+                    .build(key("soul_golem")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.puppet.BoulderEntity>> BOULDER = ENTITY_TYPES.register(
+            "boulder",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.puppet.BoulderEntity>of(com.efkrdnz.magical.entity.puppet.BoulderEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .fireImmune()
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .noSummon()
+                    .build(key("boulder")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.puppet.CradleEntity>> CRADLE = ENTITY_TYPES.register(
+            "cradle",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.puppet.CradleEntity>of(com.efkrdnz.magical.entity.puppet.CradleEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+                    .build(key("cradle")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.puppet.GreatPuppetEntity>> GREAT_PUPPET = ENTITY_TYPES.register(
+            "great_puppet",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.puppet.GreatPuppetEntity>of(com.efkrdnz.magical.entity.puppet.GreatPuppetEntity::new, MobCategory.MISC)
+                    .sized(2.0F, 4.0F)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+                    .build(key("great_puppet")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.apex.LastHourEntity>> LAST_HOUR = ENTITY_TYPES.register(
+            "last_hour",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.apex.LastHourEntity>of(com.efkrdnz.magical.entity.apex.LastHourEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(10)
+                    .noSave()
+                    .noSummon()
+                    .build(key("last_hour")));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.primordial.PrimordialEntity>> PRIMORDIAL = ENTITY_TYPES.register(
+            "primordial",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.primordial.PrimordialEntity>of(com.efkrdnz.magical.entity.primordial.PrimordialEntity::new, MobCategory.MISC)
+                    .sized(1, 1).clientTrackingRange(32).updateInterval(2).noSave().noSummon().build(key("primordial")));
+
+    /** A thrown shell of the Inscription Table: somebody's item, so it is kept. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.inscription.ThrownShellEntity>> THROWN_SHELL = ENTITY_TYPES.register(
+            "thrown_shell",
+            () -> EntityType.Builder.<com.efkrdnz.magical.inscription.ThrownShellEntity>of(com.efkrdnz.magical.inscription.ThrownShellEntity::new, MobCategory.MISC)
+                    .sized(0.3F, 0.3F).fireImmune().clientTrackingRange(6).updateInterval(2).noSummon().build(key("thrown_shell")));
 
     public static void register(IEventBus modEventBus) {
         ENTITY_TYPES.register(modEventBus);

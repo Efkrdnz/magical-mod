@@ -1,0 +1,17 @@
+{
+  "magical_inscription": 1,
+  "name": "Seeking Staff",
+  "about": "Needles at the nearest enemy while the key is held",
+  "tags": ["weapon", "staff"],
+  "check": "run:20 cast:0 close:button run:60 cast>=8",
+  "plate": "shaft",
+  "rows": [
+    "",
+    "",
+    ">─/─SEEK─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "button"},
+    {"at": [9, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "nearest"}}
+  ]
+}

@@ -53,6 +53,16 @@ public enum AscendantTier {
     /** Highest difficulty the command and the tower will accept. */
     public static final int MAX_TIER = 10;
 
+    /**
+     * Tiers an Ascendant adds to every non-negative spell it casts, for the apex questions alone
+     * (see {@code magic/Apex}). Its base roster is the old top tier, which the tier shift moved
+     * below the apex; one tier of boost puts exactly those spells back at it, so the boss still goes
+     * through a raised Ultimate Protection and still needs an apex answer, and the tier 9-10
+     * additions stay where they were. A trait would not do: every tier needs it, and tier 6 carries
+     * no traits at all.
+     */
+    public static final int CAST_BOOST = 1;
+
     private final int tier;
     private final String path;
     private final double health;
@@ -173,7 +183,8 @@ public enum AscendantTier {
     /**
      * Ticks of skill cooldown an Ascendant burns per game tick.
      *
-     * <p>The tier-4 roster it draws from was priced for a player who casts one of these a minute:
+     * <p>The roster it draws from - the old top tier, Tier 3 since the tier shift - was priced for
+     * a player who casts one of these a minute:
      * Crucible alone is 1200 ticks. A boss on player cooldowns would open with its whole hand and
      * then stand there unarmed for the rest of the fight, which is not a fight. Burning cooldown
      * several times faster is what lets the burst-and-recover rhythm in {@link #recoveryTicks}

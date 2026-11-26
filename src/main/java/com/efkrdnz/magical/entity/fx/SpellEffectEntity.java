@@ -192,6 +192,9 @@ public class SpellEffectEntity extends Entity implements ProfiledEffect, Counter
 
     @Override
     public void onCountered(ServerLevel level, ServerPlayer defender, MagicSkillDefinition counterSkill, Vec3 clashPosition) {
+        if (behavior().onCountered(this, defender, counterSkill, clashPosition)) {
+            return;
+        }
         MagicCounterService.spawnClash(level, clashPosition, definition().color(), counterSkill.color());
         serverData.putBoolean("Countered", true);
         setPhase(PHASE_DONE);
@@ -200,6 +203,9 @@ public class SpellEffectEntity extends Entity implements ProfiledEffect, Counter
 
     @Override
     public void onGluttonyCountered(ServerLevel level, ServerPlayer defender, Vec3 clashPosition) {
+        if (behavior().onGluttonyCountered(this, defender, clashPosition)) {
+            return;
+        }
         CounterableSkillThreat.super.onGluttonyCountered(level, defender, clashPosition);
         setPhase(PHASE_DONE);
     }

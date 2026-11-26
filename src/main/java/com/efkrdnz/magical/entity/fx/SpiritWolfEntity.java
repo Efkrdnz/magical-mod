@@ -3,6 +3,7 @@ package com.efkrdnz.magical.entity.fx;
 import com.efkrdnz.magical.entity.SpellEntityVisibility;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
+import com.efkrdnz.magical.magic.service.CasterOwned;
 import com.efkrdnz.magical.magic.service.SkillTargets;
 import com.efkrdnz.magical.magic.status.MagicStatus;
 import com.efkrdnz.magical.magic.status.MagicStatusService;
@@ -35,7 +36,7 @@ import net.minecraft.world.phys.Vec3;
  * hostile (preferring what the owner last damaged), leaps and bites on a cadence, howls once on
  * its first sighting, and can be told to guard a spot instead.
  */
-public class SpiritWolfEntity extends PathfinderMob implements ProfiledEffect {
+public class SpiritWolfEntity extends PathfinderMob implements ProfiledEffect, CasterOwned {
     private static final EntityDataAccessor<Integer> SKILL_INDEX = SynchedEntityData.defineId(SpiritWolfEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(SpiritWolfEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SEED = SynchedEntityData.defineId(SpiritWolfEntity.class, EntityDataSerializers.INT);
@@ -90,6 +91,11 @@ public class SpiritWolfEntity extends PathfinderMob implements ProfiledEffect {
     }
 
     public UUID ownerUuid() {
+        return ownerUuid;
+    }
+
+    @Override
+    public UUID casterOwner() {
         return ownerUuid;
     }
 

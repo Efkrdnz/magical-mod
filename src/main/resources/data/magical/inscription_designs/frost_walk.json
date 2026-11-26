@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Frost Walk",
+  "about": "Get wet and everything round you turns to ice, water included",
+  "tags": ["armour", "boots", "frost", "utility"],
+  "check": "run:20 cast:0 close:wet run:4 open:wet run:40 cast:1",
+  "plate": "boots",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 5], "value": 1},
+    {"at": [3, 5], "value": 1},
+    {"at": [4, 5], "value": 1},
+    {"at": [6, 5], "trigger": "wet"},
+    {"at": [8, 5], "spell": {"verses": ["magical:touch_ice"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

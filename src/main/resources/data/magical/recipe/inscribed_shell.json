@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "I": "minecraft:iron_ingot",
+    "G": "minecraft:gunpowder"
+  },
+  "pattern": [
+    " C ",
+    "IGI",
+    " I "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:inscribed_shell"
+  }
+}

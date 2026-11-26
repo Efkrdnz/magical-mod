@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Volley Core",
+  "about": "In a turret: three shards at a time at its target, fed from the cells it is joined to",
+  "tags": ["core", "turret"],
+  "check": "run:20 cast:0 close:sighted run:60 cast>=1",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "value": 2},
+    {"at": [3, 6], "value": 2},
+    {"at": [4, 6], "value": 2},
+    {"at": [6, 6], "trigger": "sighted"},
+    {"at": [8, 6], "spell": {"verses": ["magical:trident", "magical:shard", "magical:shard", "magical:shard"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

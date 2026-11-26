@@ -3,7 +3,6 @@ package com.efkrdnz.magical.magic.incantation;
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.verse.VerseBodyEntity;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
-import com.efkrdnz.magical.magic.AuthorityContent;
 import com.efkrdnz.magical.magic.MagicCastingService;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.PlayerMagicState;
@@ -45,9 +44,10 @@ public final class IncantationGameTests {
         player.setYRot(-90.0F);
         player.setXRot(0.0F);
         PlayerMagicState state = state(player);
-        state.setAuthority(AuthorityContent.MANA);
+        // The incantations are everyone's magic; a fake player never ticks, so they are granted here.
+        state.grantBaseMagic();
         state.refillMana();
-        state.grimoire().learnAll(VerseContent.CATALOGUE.all().stream().map(Verse::id).toList());
+        state.grimoire().library().addAll(VerseContent.CATALOGUE.all().stream().map(Verse::id).toList(), 64);
         IncantationService.forget(player.getUUID());
         return player;
     }
@@ -102,16 +102,19 @@ public final class IncantationGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 40, batch = "incantation_3")
-    public static void aWrittenIncantationMustBeKnown(GameTestHelper helper) {
+    public static void aWrittenVerseMustBeOwned(GameTestHelper helper) {
         ServerPlayer player = wielder(helper);
         state(player).grimoire().clear();
         helper.runAtTickTime(1, () -> {
-            boolean unknown = IncantationService.setIncantation(player, SLOT, 1, List.of(ProjectileVerses.NEEDLE));
-            helper.assertFalse(unknown, "a verse never learned cannot be written");
-            state(player).grimoire().learnAll(List.of(ProjectileVerses.NEEDLE));
-            boolean known = IncantationService.setIncantation(player, SLOT, 1, List.of(ProjectileVerses.NEEDLE));
-            helper.assertTrue(known, "and can be once it is");
+            boolean unowned = IncantationService.setIncantation(player, SLOT, 1, List.of(ProjectileVerses.NEEDLE));
+            helper.assertFalse(unowned, "a verse never owned cannot be written");
+            state(player).grimoire().library().add(ProjectileVerses.NEEDLE, 1);
+            boolean owned = IncantationService.setIncantation(player, SLOT, 1, List.of(ProjectileVerses.NEEDLE));
+            helper.assertTrue(owned, "and can be once one copy is");
+            boolean twice = IncantationService.setIncantation(player, SLOT + 1, 1, List.of(ProjectileVerses.NEEDLE));
+            helper.assertFalse(twice, "the one copy is already written in slot one");
             helper.assertTrue(state(player).grimoire().incantation(SLOT).size() == 1, "the slot holds it");
+            helper.assertTrue(state(player).grimoire().incantation(SLOT + 1).isEmpty(), "and the second slot nothing");
             helper.succeed();
         });
     }

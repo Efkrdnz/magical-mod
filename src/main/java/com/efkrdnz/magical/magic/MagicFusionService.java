@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic;
 
 import com.efkrdnz.magical.classes.MagicalClasses;
+import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -44,7 +45,13 @@ public final class MagicFusionService {
             consuming("total_eclipse", MagicContent.TOTAL_ECLIPSE, MagicalClasses.MAGIC_ORIGINATOR,
                     MagicContent.FALLEN_FIRMAMENT, MagicContent.GLINT),
             consuming("tectonic_verdict", MagicContent.TECTONIC_VERDICT, MagicalClasses.MAGIC_ORIGINATOR,
-                    MagicContent.MAGMA_VENT, MagicContent.CREASE_FOLD));
+                    MagicContent.MAGMA_VENT, MagicContent.CREASE_FOLD),
+            consuming("event_horizon", MagicContent.EVENT_HORIZON, MagicalClasses.MAGIC_ORIGINATOR,
+                    MagicContent.FALLEN_FIRMAMENT, MagicContent.DIASPORA),
+            consuming("equinox", MagicContent.EQUINOX, MagicalClasses.MAGIC_ORIGINATOR,
+                    MagicContent.CRUCIBLE, MagicContent.LEVIATHAN_COIL),
+            consuming("cyclone", MagicContent.CYCLONE, MagicalClasses.MAGIC_ORIGINATOR,
+                    MagicContent.HEAVENS_GAZE, MagicContent.RIP_CURRENT));
 
     private MagicFusionService() {}
 
@@ -168,7 +175,7 @@ public final class MagicFusionService {
             for (int[] at : replacements) {
                 state.setLoadoutSlot(at[0], at[1], recipe.outputSkill());
             }
-            player.displayClientMessage(Component.translatable("message.magical.fusion_created", Component.translatable(skill.nameKey())), false);
+            player.displayClientMessage(Component.translatable("message.magical.fusion_created", SkillNames.chat(skill)), false);
             state.addClassXp(recipe.requiredClass(), 35);
             state.sync(player);
             return true;

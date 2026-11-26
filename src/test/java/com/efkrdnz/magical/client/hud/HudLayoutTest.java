@@ -202,7 +202,7 @@ class HudLayoutTest {
         assertEquals(new Rect("readout line 1", 6, 57, 143, 9), layout.readoutLine(1));
         // The third line ends on y 76, the row the B rail's first mark starts on at 240 tall.
         assertEquals(76, HudLayout.of(427, 240, HudAnchor.TOP_LEFT, 1.0F).readoutLine(2).bottom());
-        assertEquals(76, LoadoutSwitcherLayout.mark(0, MagicContent.MAX_LOADOUTS, 240).y());
+        assertEquals(76, LoadoutSwitcherLayout.mark(0, LoadoutSwitcherLayout.shown(MagicContent.MAX_LOADOUTS, 240), 240).y());
         // A line runs to the centre column: wider on a wider GUI, capped before it reads as a sentence.
         assertEquals(HudLayout.READOUT_MAX_W, HudLayout.of(640, 360, HudAnchor.TOP_LEFT, 1.0F).readoutWidth());
         assertEquals(HudLayout.READOUT_MIN_W, HudLayout.of(427, 240, HudAnchor.TOP_LEFT, 1.0F).readoutWidth());
@@ -445,7 +445,7 @@ class HudLayoutTest {
                     HudLayout layout = HudLayout.of(gui[0], gui[1], anchor, scale);
                     boolean touches = false;
                     for (Rect rect : layout.blockShapes(true, HudLayout.READOUT_LINES_MAX)) {
-                        for (CodexLayout.Rect rail : LoadoutSwitcherLayout.rects(MagicContent.MAX_LOADOUTS, gui[0], gui[1])) {
+                        for (CodexLayout.Rect rail : LoadoutSwitcherLayout.rects(LoadoutSwitcherLayout.shown(MagicContent.MAX_LOADOUTS, gui[1]), gui[0], gui[1])) {
                             touches |= rect.overlaps(new Rect(rail.name(), rail.x(), rail.y(), rail.w(), rail.h()));
                         }
                     }

@@ -267,6 +267,12 @@ public final class ForgeComboService {
     // --- input ------------------------------------------------------------------------------
 
     public static void onStrike(ServerPlayer player, ForgeStrikePayload payload) {
+        if (com.efkrdnz.magical.inscription.InscriptionService.quietsForge(player.getMainHandItem())) {
+            if (payload.kind() == ForgeStrikePayload.CHARGE_RELEASE || payload.kind() == ForgeStrikePayload.CHARGE_CANCEL) {
+                onChargeCancel(player);
+            }
+            return;
+        }
         switch (payload.kind()) {
             case ForgeStrikePayload.PRESS -> fire(player, payload.whiff(), false, 0.0f);
             case ForgeStrikePayload.CHARGE_BEGIN -> onChargeBegin(player);

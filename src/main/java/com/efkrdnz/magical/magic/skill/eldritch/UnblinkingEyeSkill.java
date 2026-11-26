@@ -43,7 +43,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * ELDRITCH T-5 - a lidless eye hangs where you looked and watches.
+ * ELDRITCH T-4 - a lidless eye hangs where you looked and watches.
  *
  * <p>What it sees is revealed to its owner, takes a quarter more of their spells (read by
  * {@code EldritchPassives.outgoingSpellDamage}) and feels the stare itself every two seconds. It

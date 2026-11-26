@@ -1,22 +1,13 @@
 package com.efkrdnz.magical.magic.cast;
 
-import com.efkrdnz.magical.magic.skill.primordial.CalderaSkill;
-import com.efkrdnz.magical.magic.skill.primordial.CycloneSkill;
-import com.efkrdnz.magical.magic.skill.primordial.FaultLineSkill;
-import com.efkrdnz.magical.magic.skill.primordial.SkyfallSkill;
-import com.efkrdnz.magical.magic.skill.primordial.TsunamiSkill;
-import com.efkrdnz.magical.magic.skill.primordial.UpheavalSkill;
+import com.efkrdnz.magical.magic.MagicContent;
+import com.efkrdnz.magical.magic.primordial.PrimordialRules;
+import com.efkrdnz.magical.magic.skill.primordial.PrimordialSkill;
 
-/** PRIMORDIAL, the -4 layer: six catastrophes the land was already capable of. */
 public final class MagicCastContentPrimordial {
     private MagicCastContentPrimordial() {}
-
     public static void register() {
-        new CycloneSkill().register();
-        new FaultLineSkill().register();
-        new SkyfallSkill().register();
-        new CalderaSkill().register();
-        new TsunamiSkill().register();
-        new UpheavalSkill().register();
+        var skills = MagicContent.primordialSkills();
+        for (int i = 0; i < skills.size(); i++) new PrimordialSkill(skills.get(i), PrimordialRules.Kind.values()[i]).register();
     }
 }

@@ -10,6 +10,7 @@ import com.efkrdnz.magical.magic.visual.ProfileCues.ReleaseCue;
 import com.efkrdnz.magical.magic.visual.ProfileCues.SoundSpec;
 import com.efkrdnz.magical.magic.visual.ProfileCues.TrailSpec;
 import com.efkrdnz.magical.magic.visual.ProfileCues.WindupCue;
+import com.efkrdnz.magical.magic.visual.name.SkillNameStyle;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
@@ -40,7 +41,8 @@ public record VisualProfile(
         BoundsSpec bounds,
         boolean holdable,
         boolean explicit,
-        Accent accent) {
+        Accent accent,
+        SkillNameStyle nameStyle) {
 
     public Silhouette primary() {
         return silhouettes.get(0);
@@ -106,6 +108,7 @@ public record VisualProfile(
         private FxKinds.Mark impactMark = FxKinds.Mark.SHOCK_RING;
         private FxKinds.Smoke impactMatter = FxKinds.Smoke.DUST;
         private FxKinds.Overlay victimOverlay = FxKinds.Overlay.VIGNETTE;
+        private SkillNameStyle nameStyle = SkillNameStyle.PLAIN;
 
         private Builder(MagicSkillDefinition definition) {
             this.definition = definition;
@@ -137,13 +140,17 @@ public record VisualProfile(
         public Builder explicit(boolean value) { this.explicit = value; return this; }
         /** The matter this skill throws; {@link Accent#NONE} keeps the old all-shader look. See {@link Accent}. */
         public Builder accent(Accent value) { this.accent = value; return this; }
+        /** How the name is lettered wherever it is written; {@link SkillNameStyle#PLAIN} draws it as every other name. */
+        public Builder nameStyle(SkillNameStyle value) { this.nameStyle = value; return this; }
 
         private Accent resolveAccent() {
             return VisualProfile.resolveAccent(definition, material, accent, explicit);
         }
 
         public VisualProfile build() {
-            int t = definition.tier();
+            // The grade, not the tier: the look is pinned to how big the skill is, so moving it down
+            // a codex row does not shrink its circle, windup or feedback.
+            int t = definition.grade();
             TierProfile tp = tier != null ? tier : TierProfile.forTier(t);
             int baseColor = definition.color() != 0 ? definition.color() : material.variantColor(paletteVariant);
             Palette pal = palette != null ? palette : Palette.derive(baseColor, material.variantColor(paletteVariant + 1));
@@ -158,7 +165,7 @@ public record VisualProfile(
             }
             boolean through = windupThroughTerrain != null ? windupThroughTerrain : tp.throughTerrain();
             return new VisualProfile(definition.id(), material, paletteVariant, pal, tp, cast, anchor, through, delivery, wu, release,
-                    List.copyOf(silhouettes), trail, imp, linger, firstPerson, snd, budget, bounds, holdable, explicit, resolveAccent());
+                    List.copyOf(silhouettes), trail, imp, linger, firstPerson, snd, budget, bounds, holdable, explicit, resolveAccent(), nameStyle);
         }
     }
 }

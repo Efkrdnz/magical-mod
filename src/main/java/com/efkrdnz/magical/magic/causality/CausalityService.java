@@ -93,7 +93,7 @@ public final class CausalityService {
      */
     public static float dispatch(ServerPlayer player, CausalEvent event) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        if (!holds(state) || state.weave().empty() || state.weave().suspended()) {
+        if (!holds(state) || state.weave().empty() || state.weave().suspended() || com.efkrdnz.magical.tower.site.TowerGuard.forbidsMagic(player)) {
             return event.magnitude();
         }
         long now = player.level().getGameTime();

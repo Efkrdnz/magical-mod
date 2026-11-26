@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Shard Bomb",
+  "about": "Throw it, and where it lands it fires three shards at whoever is nearest",
+  "tags": ["shell", "grenade"],
+  "check": "run:20 cast:0 close:landed run:40 cast:1",
+  "plate": "shell",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─c─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 2},
+    {"at": [4, 4], "trigger": "landed"},
+    {"at": [6, 4], "spell": {"verses": ["magical:trident", "magical:shard", "magical:shard", "magical:shard"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

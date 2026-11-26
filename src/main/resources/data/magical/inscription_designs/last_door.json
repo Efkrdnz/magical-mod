@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Last Door",
+  "about": "Mends you once, when you are nearly done",
+  "tags": ["armour", "chestplate", "healing"],
+  "check": "close:low run:100 open:low run:20 close:low run:100 cast:1",
+  "plate": "chest",
+  "rows": [
+    "",
+    "",
+    "",
+    "  >─/──┐",
+    "       │",
+    "  o─c──|DOOR*─o"
+  ],
+  "parts": [
+    {"at": [4, 3], "trigger": "low"},
+    {"at": [4, 5], "value": 2},
+    {"at": [12, 5], "value": 2, "spell": {"verses": ["magical:endurance", "magical:balm_ring"], "from": "feet", "at": "self"}}
+  ]
+}

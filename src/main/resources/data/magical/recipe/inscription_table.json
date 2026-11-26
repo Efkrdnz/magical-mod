@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "C": "minecraft:copper_ingot",
+    "P": "#minecraft:planks",
+    "D": "minecraft:polished_deepslate"
+  },
+  "pattern": [
+    "ACA",
+    "PPP",
+    " D "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:inscription_table"
+  }
+}

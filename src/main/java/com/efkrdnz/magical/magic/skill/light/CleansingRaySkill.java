@@ -28,6 +28,7 @@ import com.efkrdnz.magical.magic.visual.SpellFx;
 import com.efkrdnz.magical.magic.visual.SpinSignature;
 import com.efkrdnz.magical.magic.visual.StampId;
 import com.efkrdnz.magical.magic.visual.VisualProfile;
+import com.efkrdnz.magical.tower.site.TowerGuard;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
@@ -117,6 +118,12 @@ public final class CleansingRaySkill implements SkillModule {
                 Vec3 end = origin.add(rays[i].scale(RANGE));
                 BlockHitResult hit = level.clip(new ClipContext(origin, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner != null ? owner : entity));
                 double len = hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().distanceTo(origin) : RANGE;
+                // The overworld tower's aura ends a ray where it meets the shell.
+                Vec3 shell = TowerGuard.clip(level, origin, origin.add(rays[i].scale(len)));
+                boolean stopped = shell.distanceTo(origin) < len - 1.0E-3D;
+                if (stopped) {
+                    len = shell.distanceTo(origin);
+                }
                 data.putFloat("L" + i, (float) len);
                 AABB sweep = new AABB(origin, origin.add(rays[i].scale(len))).inflate(0.6D);
                 for (LivingEntity hostile : SkillTargets.hostilesIn(level, entity.owner(), sweep)) {
@@ -133,7 +140,7 @@ public final class CleansingRaySkill implements SkillModule {
                     SkillTargets.hurt(level, entity.owner(), hostile, entity.damage(), entity.definition(), true);
                     SpellFx.followingCircle(level, entity.definition(), com.efkrdnz.magical.entity.MagicCircleEffectEntity.ROLE_TARGET, hostile, 0.5F, entity.extra());
                 }
-                if (hit.getType() == HitResult.Type.BLOCK) {
+                if (!stopped && hit.getType() == HitResult.Type.BLOCK) {
                     SpellFx.decal(level, entity.definition(), hit.getLocation(), new Vec3(hit.getDirection().getStepX(), hit.getDirection().getStepY(), hit.getDirection().getStepZ()), 0.5F);
                 }
             }

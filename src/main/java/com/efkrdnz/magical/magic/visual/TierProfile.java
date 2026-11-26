@@ -1,6 +1,11 @@
 package com.efkrdnz.magical.magic.visual;
 
-/** Tier fixes ESCALATION: radius, layer budget, seals, spin, windup/linger, feedback strength. */
+/**
+ * Grade fixes ESCALATION: radius, layer budget, seals, spin, windup/linger, feedback strength.
+ *
+ * <p>Indexed by {@code MagicSkillDefinition.grade()}, not by the skill's tier. The two match unless
+ * a skill was registered graded; the name and the {@code tier} field predate the split.
+ */
 public record TierProfile(
         int tier,
         float radius,

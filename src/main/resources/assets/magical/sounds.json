@@ -162,5 +162,390 @@
     "category": "record",
     "subtitle": "subtitles.magical.song",
     "sounds": [ { "name": "magical:song/lead" } ]
+  },
+  "kinesis.reap_reach": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_reach",
+    "sounds": [ { "name": "magical:kinesis/reap_reach" } ]
+  },
+  "kinesis.reap_pull": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_pull",
+    "sounds": [ { "name": "magical:kinesis/reap_pull" } ]
+  },
+  "kinesis.reap_strain": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_strain",
+    "sounds": [ { "name": "magical:kinesis/reap_strain" } ]
+  },
+  "kinesis.reap_snap": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_snap",
+    "sounds": [ { "name": "magical:kinesis/reap_snap" } ]
+  },
+  "kinesis.reap_home": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_home",
+    "sounds": [ { "name": "magical:kinesis/reap_home" } ]
+  },
+  "kinesis.reap_leave": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_leave",
+    "sounds": [ { "name": "magical:kinesis/reap_leave" } ]
+  },
+  "kinesis.reap_animate": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_animate",
+    "sounds": [ { "name": "magical:kinesis/reap_animate" } ]
+  },
+  "kinesis.reap_exchange": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_exchange",
+    "sounds": [ { "name": "magical:kinesis/reap_exchange" } ]
+  },
+  "kinesis.resound_snap": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_snap",
+    "sounds": [ { "name": "magical:kinesis/resound_snap" } ]
+  },
+  "kinesis.resound_burst": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_burst",
+    "sounds": [ { "name": "magical:kinesis/resound_burst" } ]
+  },
+  "kinesis.resound_clap": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_clap",
+    "sounds": [ { "name": "magical:kinesis/resound_clap" } ]
+  },
+  "kinesis.resound_thunder": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_thunder",
+    "sounds": [ { "name": "magical:kinesis/resound_thunder" } ]
+  },
+  "kinesis.resound_bounce": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_bounce",
+    "sounds": [ { "name": "magical:kinesis/resound_bounce" } ]
+  },
+  "kinesis.resound_break": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_break",
+    "sounds": [ { "name": "magical:kinesis/resound_break" } ]
+  },
+  "kinesis.resound_parry": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_parry",
+    "sounds": [ { "name": "magical:kinesis/resound_parry" } ]
+  },
+  "kinesis.resound_fork": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_fork",
+    "sounds": [ { "name": "magical:kinesis/resound_fork" } ]
+  },
+  "kinesis.resound_ring": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_ring",
+    "sounds": [ { "name": "magical:kinesis/resound_ring" } ]
+  },
+  "kinesis.resound_beat": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_beat",
+    "sounds": [ { "name": "magical:kinesis/resound_beat" } ]
+  },
+  "kinesis.resound_shatter": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.resound_shatter",
+    "sounds": [ { "name": "magical:kinesis/resound_shatter" } ]
+  },
+  "kinesis.swordhand_draw": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_draw",
+    "sounds": [ { "name": "magical:kinesis/swordhand_draw" } ]
+  },
+  "kinesis.swordhand_light": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_light",
+    "sounds": [ { "name": "magical:kinesis/swordhand_light" } ]
+  },
+  "kinesis.swordhand_heavy": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_heavy",
+    "sounds": [ { "name": "magical:kinesis/swordhand_heavy" } ]
+  },
+  "kinesis.swordhand_thrust": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_thrust",
+    "sounds": [ { "name": "magical:kinesis/swordhand_thrust" } ]
+  },
+  "kinesis.swordhand_part": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_part",
+    "sounds": [ { "name": "magical:kinesis/swordhand_part" } ]
+  },
+  "kinesis.swordhand_string": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_string",
+    "sounds": [ { "name": "magical:kinesis/swordhand_string" } ]
+  },
+  "kinesis.swordhand_catch": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_catch",
+    "sounds": [ { "name": "magical:kinesis/swordhand_catch" } ]
+  },
+  "kinesis.swordhand_host": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_host",
+    "sounds": [ { "name": "magical:kinesis/swordhand_host" } ]
+  },
+  "kinesis.swordhand_unison": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_unison",
+    "sounds": [ { "name": "magical:kinesis/swordhand_unison" } ]
+  },
+  "kinesis.swordhand_grow": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_grow",
+    "sounds": [ { "name": "magical:kinesis/swordhand_grow" } ]
+  },
+  "kinesis.swordhand_fall": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_fall",
+    "sounds": [ { "name": "magical:kinesis/swordhand_fall" } ]
+  },
+  "kinesis.swordhand_sunder": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_sunder",
+    "sounds": [ { "name": "magical:kinesis/swordhand_sunder" } ]
+  },
+  "kinesis.swordhand_shut": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_shut",
+    "sounds": [ { "name": "magical:kinesis/swordhand_shut" } ]
+  },
+  "kinesis.swordhand_pull": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_pull",
+    "sounds": [ { "name": "magical:kinesis/swordhand_pull" } ]
+  },
+  "kinesis.swordhand_make": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_make",
+    "sounds": [ { "name": "magical:kinesis/swordhand_make" } ]
+  },
+  "kinesis.swordhand_pin": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_pin",
+    "sounds": [ { "name": "magical:kinesis/swordhand_pin" } ]
+  },
+  "kinesis.swordhand_sheathe": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_sheathe",
+    "sounds": [ { "name": "magical:kinesis/swordhand_sheathe" } ]
+  },
+  "kinesis.swordhand_twist": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_twist",
+    "sounds": [ { "name": "magical:kinesis/swordhand_twist" } ]
+  },
+  "kinesis.swordhand_home": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_home",
+    "sounds": [ { "name": "magical:kinesis/swordhand_home" } ]
+  },
+  "kinesis.puppet_flick": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.puppet_flick",
+    "sounds": [ { "name": "magical:kinesis/puppet_flick" } ]
+  },
+  "kinesis.puppet_hook": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.puppet_hook",
+    "sounds": [ { "name": "magical:kinesis/puppet_hook" } ]
+  },
+  "kinesis.puppet_reel": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.puppet_reel",
+    "sounds": [ { "name": "magical:kinesis/puppet_reel" } ]
+  },
+  "kinesis.puppet_strain": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.puppet_strain",
+    "sounds": [ { "name": "magical:kinesis/puppet_strain" } ]
+  },
+  "kinesis.puppet_wire": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.puppet_wire",
+    "sounds": [ { "name": "magical:kinesis/puppet_wire" } ]
+  },
+  "kinesis.puppet_snap": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.puppet_snap",
+    "sounds": [ { "name": "magical:kinesis/puppet_snap" } ]
+  },
+  "kinesis.pair_found": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.pair_found",
+    "sounds": [ { "name": "magical:kinesis/pair_found" } ]
+  },
+  "kinesis.swordhand_unpin": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_unpin",
+    "sounds": [ { "name": "magical:kinesis/swordhand_unpin" } ]
+  },
+  "kinesis.swordhand_loose": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.swordhand_loose",
+    "sounds": [ { "name": "magical:kinesis/swordhand_loose" } ]
+  },
+  "kinesis.reap_spare": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.reap_spare",
+    "sounds": [ { "name": "magical:kinesis/reap_spare" } ]
+  },
+  "kinesis.rend_crack": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rend_crack",
+    "sounds": [ { "name": "magical:kinesis/rend_crack" } ]
+  },
+  "kinesis.rend_shatter": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rend_shatter",
+    "sounds": [ { "name": "magical:kinesis/rend_shatter" } ]
+  },
+  "kinesis.rend_tear": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rend_tear",
+    "sounds": [ { "name": "magical:kinesis/rend_tear" } ]
+  },
+  "kinesis.rend_strain": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rend_strain",
+    "sounds": [ { "name": "magical:kinesis/rend_strain" } ]
+  },
+  "kinesis.rend_open": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rend_open",
+    "sounds": [ { "name": "magical:kinesis/rend_open" } ]
+  },
+  "kinesis.rend_pass": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rend_pass",
+    "sounds": [ { "name": "magical:kinesis/rend_pass" } ]
+  },
+  "kinesis.rend_shut": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rend_shut",
+    "sounds": [ { "name": "magical:kinesis/rend_shut" } ]
+  },
+  "inscription.cut": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.cut",
+    "sounds": [ { "name": "magical:inscription/cut" } ]
+  },
+  "inscription.scrape": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.scrape",
+    "sounds": [ { "name": "magical:inscription/scrape" } ]
+  },
+  "inscription.engraved": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.engraved",
+    "sounds": [ { "name": "magical:inscription/engraved" } ]
+  },
+  "inscription.slot": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.slot",
+    "sounds": [ { "name": "magical:inscription/slot" } ]
+  },
+  "inscription.cast": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.cast",
+    "sounds": [ { "name": "magical:inscription/cast" } ]
+  },
+  "inscription.word": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.word",
+    "sounds": [ { "name": "magical:inscription/word" } ]
+  },
+  "inscription.pour": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.pour",
+    "sounds": [ { "name": "magical:inscription/pour" } ]
+  },
+  "inscription.full": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.full",
+    "sounds": [ { "name": "magical:inscription/full" } ]
+  },
+  "inscription.switch": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.switch",
+    "sounds": [ { "name": "magical:inscription/switch" } ]
+  },
+  "inscription.fizzle": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.fizzle",
+    "sounds": [ { "name": "magical:inscription/fizzle" } ]
+  },
+  "inscription.burst": {
+    "category": "player",
+    "subtitle": "subtitles.magical.inscription.burst",
+    "sounds": [ { "name": "magical:inscription/burst" } ]
+  },
+  "kinesis.grab": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.grab",
+    "sounds": [ { "name": "magical:kinesis/grab" } ]
+  },
+  "kinesis.throw": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.throw",
+    "sounds": [ { "name": "magical:kinesis/throw" } ]
+  },
+  "kinesis.clench": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.clench",
+    "sounds": [ { "name": "magical:kinesis/clench" } ]
+  },
+  "kinesis.clap": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.clap",
+    "sounds": [ { "name": "magical:kinesis/clap" } ]
+  },
+  "kinesis.impact": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.impact",
+    "sounds": [ { "name": "magical:kinesis/impact" } ]
+  },
+  "kinesis.crunch": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.crunch",
+    "sounds": [ { "name": "magical:kinesis/crunch" } ]
+  },
+  "kinesis.rip": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.rip",
+    "sounds": [ { "name": "magical:kinesis/rip" } ]
+  },
+  "kinesis.snap": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.snap",
+    "sounds": [ { "name": "magical:kinesis/snap" } ]
+  },
+  "kinesis.flick": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.flick",
+    "sounds": [ { "name": "magical:kinesis/flick" } ]
+  },
+  "kinesis.squish": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.squish",
+    "sounds": [ { "name": "magical:kinesis/squish" } ]
+  },
+  "kinesis.click": {
+    "category": "player",
+    "subtitle": "subtitles.magical.kinesis.click",
+    "sounds": [ { "name": "magical:kinesis/click" } ]
   }
 }

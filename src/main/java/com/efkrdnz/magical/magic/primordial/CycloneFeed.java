@@ -6,12 +6,11 @@ package com.efkrdnz.magical.magic.primordial;
  * <p>Its owner's spell deepens the element it already is (up to {@link #MAX_STACKS}) or replaces
  * it with its own at one stack; a spell that feeds {@link StormElement#DUST} (anything chaotic)
  * cleanses it back to calm. The land feeds only a calm storm, and never deepens it: magic is the
- * only thing that makes a storm worse than the ground made it.
+ * only thing that makes a storm worse than the ground made it - crueller, never bigger.
  */
 public final class CycloneFeed {
     public static final int MAX_STACKS = 3;
     private static final float POTENCY_PER_STACK = 0.5F;
-    private static final float WIDEN_PER_STACK = 0.1F;
 
     public record State(StormElement element, int stacks) {
         public static final State CALM = new State(StormElement.DUST, 0);
@@ -44,10 +43,5 @@ public final class CycloneFeed {
     public static float potency(int stacks) {
         int s = Math.max(1, Math.min(MAX_STACKS, stacks));
         return 1.0F + POTENCY_PER_STACK * (s - 1);
-    }
-
-    /** Each stack widens the funnel by a tenth. */
-    public static float widen(int stacks) {
-        return 1.0F + WIDEN_PER_STACK * Math.max(0, Math.min(MAX_STACKS, stacks));
     }
 }

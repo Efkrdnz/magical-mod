@@ -50,7 +50,7 @@ public final class MagicSkillTuningView {
             return List.of(MagicTuningStat.SIZE, MagicTuningStat.SPEED, MagicTuningStat.EFFICIENCY);
         }
         if (MagicContent.GABRIEL_JUDGEMENT.id().equals(skill.id())) {
-            return List.of(MagicTuningStat.DAMAGE, MagicTuningStat.SIZE, MagicTuningStat.EFFICIENCY);
+            return List.of(MagicTuningStat.DAMAGE, MagicTuningStat.SPEED, MagicTuningStat.SIZE, MagicTuningStat.EFFICIENCY);
         }
         if (MagicContent.GABRIEL_HOLY_FIELD.id().equals(skill.id())) {
             return List.of(MagicTuningStat.DAMAGE, MagicTuningStat.SPEED, MagicTuningStat.DURATION, MagicTuningStat.SIZE, MagicTuningStat.EFFICIENCY);
@@ -161,7 +161,8 @@ public final class MagicSkillTuningView {
             if (MagicContent.GABRIEL_JUDGEMENT.id().equals(skill.id())) {
                 return switch (stat) {
                     case DAMAGE -> "screen.magical.tuning.judgement_force";
-                    case SIZE -> "screen.magical.tuning.beam_radius";
+                    case SPEED -> "screen.magical.tuning.verdict_tempo";
+                    case SIZE -> "screen.magical.tuning.sentence_radius";
                     case EFFICIENCY -> "screen.magical.tuning.mana_mercy";
                     default -> stat.translationKey();
                 };

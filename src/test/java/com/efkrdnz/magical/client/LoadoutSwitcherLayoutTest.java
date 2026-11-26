@@ -91,6 +91,21 @@ class LoadoutSwitcherLayoutTest {
         assertEquals(0, LoadoutSwitcherLayout.textWidth(0, 640), "an empty name is empty");
     }
 
+    /** A long list is a window that keeps the highlight in it, pinned at both ends. */
+    @Test
+    void aLongListScrollsWithTheHighlight() {
+        int count = 40;
+        int shown = LoadoutSwitcherLayout.shown(count, 240);
+        assertEquals(LoadoutSwitcherLayout.MAX_SHOWN, shown);
+        assertEquals(3, LoadoutSwitcherLayout.shown(3, 240), "a short list is drawn whole");
+        assertEquals(0, LoadoutSwitcherLayout.first(0, count, 240), "the top pins to the first loadout");
+        assertEquals(count - shown, LoadoutSwitcherLayout.first(count - 1, count, 240), "the bottom pins to the last");
+        for (int highlighted = 0; highlighted < count; highlighted++) {
+            int first = LoadoutSwitcherLayout.first(highlighted, count, 240);
+            assertTrue(highlighted >= first && highlighted < first + shown, "loadout " + highlighted + " scrolled out of view");
+        }
+    }
+
     /** The limit is a function of the screen, the way both frameless precedents clamp theirs. */
     @Test
     void theLimitShrinksWithTheScreen() {

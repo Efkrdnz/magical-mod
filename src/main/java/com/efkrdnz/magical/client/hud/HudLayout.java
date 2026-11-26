@@ -558,7 +558,8 @@ public final class HudLayout {
 
     /** Measured once, when the layout is made: the HUD asks every frame the switcher is up. */
     private boolean measureLoadoutRail() {
-        List<CodexLayout.Rect> rail = LoadoutSwitcherLayout.rects(MagicContent.MAX_LOADOUTS, guiWidth, guiHeight);
+        List<CodexLayout.Rect> rail = LoadoutSwitcherLayout.rects(
+                LoadoutSwitcherLayout.shown(MagicContent.MAX_LOADOUTS, guiHeight), guiWidth, guiHeight);
         for (Rect shape : blockShapes(true, READOUT_LINES_MAX)) {
             for (CodexLayout.Rect r : rail) {
                 if (shape.overlaps(new Rect(r.name(), r.x(), r.y(), r.w(), r.h()))) {

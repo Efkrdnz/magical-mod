@@ -41,7 +41,7 @@ class PyramidLayersTest {
 
     @Test
     void theEldritchLayerIsTheEldritchSix() {
-        Set<ResourceLocation> onTheLayer = MagicContent.skillsForTier(-5).stream()
+        Set<ResourceLocation> onTheLayer = MagicContent.skillsForTier(-4).stream()
                 .map(MagicSkillDefinition::id).collect(Collectors.toCollection(LinkedHashSet::new));
         assertEquals(Set.of(MagicContent.GRASP_OF_THE_DEEP.id(), MagicContent.UNBLINKING_EYE.id(),
                 MagicContent.HUNGERING_MAW.id(), MagicContent.TENDRIL_LASH.id(),
@@ -50,12 +50,12 @@ class PyramidLayersTest {
     }
 
     @Test
-    void thePrimordialLayerIsTheSixCatastrophes() {
-        Set<ResourceLocation> onTheLayer = MagicContent.skillsForTier(-4).stream()
-                .map(MagicSkillDefinition::id).collect(Collectors.toCollection(LinkedHashSet::new));
-        assertEquals(Set.of(MagicContent.CYCLONE.id(), MagicContent.FAULT_LINE.id(), MagicContent.SKYFALL.id(),
-                MagicContent.CALDERA.id(), MagicContent.TSUNAMI.id(), MagicContent.UPHEAVAL.id()), onTheLayer,
-                "the primordial layer must hold the six catastrophes and nothing else");
+    void thePrimordialLayerIsTheDeepestAndHoldsSixOrigins() {
+        assertEquals(-5, MagicContent.PRIMORDIAL_LAYER);
+        assertEquals(6, MagicContent.skillsForTier(MagicContent.PRIMORDIAL_LAYER).size());
+        assertTrue(MagicContent.skillsForTier(MagicContent.PRIMORDIAL_LAYER).stream()
+                .allMatch(skill -> skill.school() == MagicSchool.PRIMORDIAL));
+        assertEquals(-5, MagicContent.minTier());
     }
 
     @Test

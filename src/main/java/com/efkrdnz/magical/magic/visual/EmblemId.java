@@ -112,13 +112,20 @@ public enum EmblemId {
     VOLLEY,
     UPTHRUST,
     GREATSWORD,
-    // the Primordial catastrophes
+    // the Cyclone's funnel
     VORTEX,
-    FAULT,
-    SKYFALL,
-    CALDERA,
-    TSUNAMI,
-    HEAVE;
+    // Tier 5: a black core in a photon ring, two arms of the disc curling into it
+    EVENT_HORIZON,
+    EQUINOX,
+    // Tier 5, command-only: rings of age running out from a dot; a clock face with its two hands
+    TEN_THOUSAND_YEARS,
+    LAST_HOUR,
+    DOOM,
+    GENESIS,
+    DAWN,
+    SUNDER,
+    THE_DEEP,
+    BEFORE;
 
     /**
      * Where the emblems begin in the shared SDF atlas, immediately after the stamps.

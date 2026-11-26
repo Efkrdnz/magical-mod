@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Thorn Boss",
+  "about": "Every blow taken is answered by a keen needle, for as long as you hold it",
+  "tags": ["shield", "defence"],
+  "check": "run:10 cast:0 tap:struck run:20 cast>=1",
+  "plate": "boss",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "trigger": "struck"},
+    {"at": [4, 6], "spell": {"verses": ["magical:keen_edge", "magical:needle"], "from": "plate", "at": "striker"}}
+  ]
+}

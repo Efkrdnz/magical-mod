@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Douse",
+  "about": "Catch fire and a pool of water spills round you to put it out",
+  "tags": ["armour", "chestplate", "water", "utility"],
+  "check": "run:20 cast:0 close:burning run:4 open:burning run:40 cast:1",
+  "plate": "chest",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 5], "value": 1},
+    {"at": [3, 5], "value": 1},
+    {"at": [5, 5], "trigger": "burning"},
+    {"at": [7, 5], "spell": {"verses": ["magical:sea_water"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

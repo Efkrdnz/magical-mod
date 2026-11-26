@@ -36,6 +36,11 @@ public final class ManifestGuard {
         return MindService.anyLive() && level instanceof ServerLevel server && Manifestation.holds(server, pos);
     }
 
+    /** Whether a live manifestation owns this cell; used by other terrain writers. */
+    public static boolean isHeld(ServerLevel level, BlockPos pos) {
+        return MindService.anyLive() && Manifestation.holds(level, pos);
+    }
+
     @SubscribeEvent
     public static void onDrops(BlockDropsEvent event) {
         if (held(event.getLevel(), event.getPos())) {

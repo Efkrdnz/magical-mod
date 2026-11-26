@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.client.renderer;
 
+import com.efkrdnz.magical.client.renderer.iris.DeferredWorldShaders;
 import com.efkrdnz.magical.registry.MagicalBlocks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -57,7 +58,8 @@ public final class AstralStepRenderer {
             return;
         }
 
-        VertexConsumer astral = buffer.getBuffer(MagicalRenderTypes.astralStep());
+        // Through the deferred buffer, or a shader pack overwrites the program and the steps vanish.
+        VertexConsumer astral = DeferredWorldShaders.buffer(buffer, MagicalRenderTypes.astralStep());
         for (VisibleStep step : visibleSteps) {
             renderAstralSurface(poseStack, astral, minecraft, camera, step.pos(), step.state(), step.alpha());
         }

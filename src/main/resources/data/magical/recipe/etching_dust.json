@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:amethyst_shard",
+    "minecraft:quartz",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "count": 8,
+    "id": "magical:etching_dust"
+  }
+}

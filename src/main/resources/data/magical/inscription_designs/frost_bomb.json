@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Frost Bomb",
+  "about": "Throw it, and where it lands two rings of rime freeze the ground",
+  "tags": ["shell", "grenade", "frost"],
+  "check": "run:20 cast:0 close:landed run:60 cast:2",
+  "plate": "shell",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [5, 4], "trigger": "landed"},
+    {"at": [7, 4], "spell": {"verses": ["magical:rime_ring"], "from": "plate", "at": "self"}, "value": 1}
+  ]
+}

@@ -85,7 +85,8 @@ class AccentResolutionTest {
     @Test
     void everySchoolThatThrowsMatterHasAnAccentOfItsOwn() {
         for (SchoolMaterial material : SchoolMaterial.values()) {
-            if (material != SchoolMaterial.SWORD && material != SchoolMaterial.BLOOD) {
+            // Kinesis throws no spell matter at all: it moves the world's own, so like the sword it has no accent.
+            if (material != SchoolMaterial.SWORD && material != SchoolMaterial.BLOOD && material != SchoolMaterial.KINESIS) {
                 assertTrue(Accent.of(material).active(), material.name());
             }
         }
@@ -98,7 +99,8 @@ class AccentResolutionTest {
         for (ResourceLocation id : MagicContent.orderedSkillIds()) {
             SchoolMaterial material = VisualProfiles.of(id).material();
             if (MagicContent.isAuthoritySkill(id) || !VisualProfiles.hasExplicit(id)
-                    || material == SchoolMaterial.SWORD || material == SchoolMaterial.BLOOD) {
+                    || material == SchoolMaterial.SWORD || material == SchoolMaterial.BLOOD
+                    || material == SchoolMaterial.KINESIS) {
                 continue;
             }
             eligible++;

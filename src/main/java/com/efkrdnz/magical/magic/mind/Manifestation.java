@@ -122,7 +122,7 @@ final class Manifestation {
      * world's original when the element does. A cell the element refused, or one a player built into
      * after breaking it ({@link #forget}), is not in the edit and is not held.
      */
-    static boolean holds(ServerLevel level, BlockPos pos) {
+    public static boolean holds(ServerLevel level, BlockPos pos) {
         return editHolding(level, pos) != null;
     }
 

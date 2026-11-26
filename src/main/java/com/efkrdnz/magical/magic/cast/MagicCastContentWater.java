@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.magic.cast;
 
+import com.efkrdnz.magical.magic.skill.water.CycloneSkill;
 import com.efkrdnz.magical.magic.skill.water.DelugeJetSkill;
 import com.efkrdnz.magical.magic.skill.water.DrowningBellSkill;
 import com.efkrdnz.magical.magic.skill.water.IceRampartSkill;
@@ -18,5 +19,6 @@ public final class MagicCastContentWater {
         new IceRampartSkill().register();
         new DelugeJetSkill().register();
         new LeviathanCoilSkill().register();
+        new CycloneSkill().register();
     }
 }

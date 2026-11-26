@@ -5,6 +5,7 @@ import com.efkrdnz.magical.classes.MagicalClassDefinition;
 import com.efkrdnz.magical.classes.MagicalClassProgress;
 import com.efkrdnz.magical.classes.MagicalClasses;
 import com.efkrdnz.magical.magic.passive.RacePassives;
+import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import com.efkrdnz.magical.network.MagicalNetwork;
 import com.efkrdnz.magical.race.MagicalRace;
 import com.efkrdnz.magical.race.MagicalRaces;
@@ -29,6 +30,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class PlayerMagicState {
+    /** The sync-only key that carries {@link #hushed} to the client; never written by {@code save()}. */
+    private static final String HUSHED_KEY = "hushed";
+    /**
+     * A capture's own world ({@code -PfreshWorld}, which sets this property in the client JVM the
+     * integrated server shares) never puts the race or class chooser on screen: re-opened every
+     * second, they landed in frames and swallowed held keys. Nothing else about onboarding changes -
+     * a capture still picks its race and class by command when it wants the starter skills.
+     */
+    private static final boolean CAPTURE_WORLD = !System.getProperty("magical.freshWorld", "").isBlank();
+
     public static final long SIN_CURSE_DISPEL_WAIT_MILLIS = 5L * 60L * 1000L;
     public static final int MAX_SIN_GAUGE = 600;
     public static final int MAX_GREED_HOARD = 1200;
@@ -113,6 +124,12 @@ public final class PlayerMagicState {
      * betrayal every single time.
      */
     private int selectedBloodShape;
+    /** The Hold a Telekinesis hand was last set to, by name; empty until one is chosen. */
+    private String kinesisHold = "";
+    /** What the hands have been found to make a pair with. */
+    private final java.util.EnumSet<com.efkrdnz.magical.magic.kinesis.HandBond> foundBonds =
+            java.util.EnumSet.noneOf(com.efkrdnz.magical.magic.kinesis.HandBond.class);
+    private String kinesisStance = "";
     /**
      * What dark magic charges. Corruption is not a resource: nothing spends it, nothing refunds it,
      * and no amount of time removes it. It only ever goes up, and only Purification brings it down.
@@ -183,6 +200,13 @@ public final class PlayerMagicState {
     private final Set<ResourceLocation> activeCurses = new LinkedHashSet<>();
     private final Map<ResourceLocation, Long> passiveDisabledAtMillis = new LinkedHashMap<>();
     private final Map<ResourceLocation, Integer> passiveLevels = new LinkedHashMap<>();
+    private final Map<ResourceLocation, ResourceLocation> skillPerks = new java.util.HashMap<>();
+    private boolean unnamed;
+    /**
+     * Standing on the overworld tower, where no passive works. Set every tick by the tower's guard and
+     * never saved, but sent with every sync so the client can end what it runs on its own (Daydream).
+     */
+    private boolean hushed;
     private final Map<ResourceLocation, MagicSkillTuning> tuning = new LinkedHashMap<>();
     private final Map<ResourceLocation, MagicalClassProgress> classProgress = new LinkedHashMap<>();
     private final Map<ResourceLocation, Integer> skillCooldowns = new LinkedHashMap<>();
@@ -324,6 +348,33 @@ public final class PlayerMagicState {
     /** The shapes Blood Manipulation draws from. Never null; unset slots hold the empty shape. */
     public BloodShapeBook bloodShapes() {
         return bloodShapes;
+    }
+
+    /** The Hold of the Telekinesis wheel, by name; empty until one is chosen. */
+    public String kinesisHold() {
+        return kinesisHold;
+    }
+
+    public void setKinesisHold(String hold) {
+        kinesisHold = hold == null ? "" : hold;
+    }
+
+    public Set<com.efkrdnz.magical.magic.kinesis.HandBond> foundBonds() {
+        return java.util.Collections.unmodifiableSet(foundBonds);
+    }
+
+    /** True for one that had not been found before; it stays found when a half of it is lost. */
+    public boolean findBond(com.efkrdnz.magical.magic.kinesis.HandBond bond) {
+        return foundBonds.add(bond);
+    }
+
+    /** The stance of the ready hands, by name; empty until one is chosen. */
+    public String kinesisStance() {
+        return kinesisStance;
+    }
+
+    public void setKinesisStance(String stance) {
+        kinesisStance = stance == null ? "" : stance;
     }
 
     /** Which shape the next cast will use, 0..8. */
@@ -944,6 +995,9 @@ public final class PlayerMagicState {
             return;
         }
         unlockPassive(passiveId);
+        // A pact half is on for as long as it runs, owned before or not: togglePassive refuses it.
+        disabledPassives.remove(passiveId);
+        passiveDisabledAtMillis.remove(passiveId);
         ritualTicks.merge(passiveId, ticks, Math::max);
     }
 
@@ -1006,6 +1060,20 @@ public final class PlayerMagicState {
         return List.copyOf(spaceWaypoints);
     }
 
+    public ResourceLocation perkFor(ResourceLocation skill) { return skillPerks.getOrDefault(skill, SkillPerks.NONE); }
+
+    public boolean setSkillPerk(ResourceLocation skill, ResourceLocation perk) {
+        if (!hasUnlocked(skill) || !SkillPerks.accepts(skill, perk)) return false;
+        if (SkillPerks.NONE.equals(perk)) skillPerks.remove(skill);
+        else skillPerks.put(skill, perk);
+        return true;
+    }
+
+    public boolean unnamed() { return unnamed; }
+    public void setUnnamed(boolean value) { unnamed = value; }
+    public boolean hushed() { return hushed; }
+    public void setHushed(boolean value) { hushed = value; }
+
     public MagicSkillTuning tuningFor(ResourceLocation skillId) {
         return tuning.computeIfAbsent(skillId, ignored -> MagicSkillTuning.DEFAULT);
     }
@@ -1019,7 +1087,7 @@ public final class PlayerMagicState {
     }
 
     public boolean isPassiveEnabled(ResourceLocation passiveId) {
-        return hasPassive(passiveId) && !disabledPassives.contains(passiveId);
+        return !unnamed && !hushed && hasPassive(passiveId) && !disabledPassives.contains(passiveId);
     }
 
     public boolean isSinEnabled(ResourceLocation passiveId) {
@@ -1120,6 +1188,10 @@ public final class PlayerMagicState {
         if (definition.parents().stream().noneMatch(this::hasClass)) {
             return false;
         }
+        // The Esper fork: one -kinesis path, for good.
+        if (MagicalClasses.forkTakenInstead(classId, this::hasClass) != null) {
+            return false;
+        }
         MagicalClassProgress pool = classProgressFor(MagicalClasses.baseOf(classId));
         if (!pool.spendXp(definition.xpCost())) {
             return false;
@@ -1143,6 +1215,7 @@ public final class PlayerMagicState {
                 && !definition.isBase()
                 && !hasClass(classId)
                 && definition.parents().stream().anyMatch(this::hasClass)
+                && MagicalClasses.forkTakenInstead(classId, this::hasClass) == null
                 && classProgressFor(MagicalClasses.baseOf(classId)).xp() >= definition.xpCost();
     }
 
@@ -1162,6 +1235,9 @@ public final class PlayerMagicState {
     public boolean unlock(ResourceLocation skillId) {
         if (MagicContent.get(skillId) == null) {
             return false;
+        }
+        if (com.efkrdnz.magical.magic.kinesis.KinesisLadder.isLadder(skillId.getPath())) {
+            return unlockKinesisRung(skillId);
         }
         tuning.computeIfAbsent(skillId, ignored -> MagicSkillTuning.DEFAULT);
         boolean changed = unlockedSkills.add(skillId);
@@ -1209,15 +1285,17 @@ public final class PlayerMagicState {
         clearAuthoritySkills();
         this.authorityId = authorityId;
         definition.skillIds().forEach(this::unlock);
+        syncHandSkills();
         return true;
     }
 
     public void clearAuthority() {
         clearAuthoritySkills();
         authorityId = null;
+        syncHandSkills();
         activeSubspaceEntityId = -1;
         fracture.reset();
-        grimoire.clear();
+        // The Grimoire is not the Authority's: its Library and incantations stay with the player.
         weave.clear();
         mind.clear();
         ledger.clear();
@@ -1296,6 +1374,90 @@ public final class PlayerMagicState {
         }
     }
 
+    /**
+     * A rung of a kinesis ladder. A wielder owns at most one rung of a path, so unlocking one is
+     * monotone: under a higher rung it changes nothing, over a lower one it takes the lower one's
+     * place. That makes it safe to call in any order, which matters because every owned class
+     * re-grants its skills on load, in no particular order. The gestures come with the rung, and a save
+     * from before one of them existed is given it here.
+     */
+    private boolean unlockKinesisRung(ResourceLocation rungId) {
+        String path = rungId.getPath();
+        ResourceLocation owned = ownedKinesisRung(path);
+        if (owned != null && !com.efkrdnz.magical.magic.kinesis.KinesisLadder.isBelow(owned.getPath(), path)) {
+            grantKinesisModes(owned);
+            return false;
+        }
+        if (owned != null) {
+            supersedeKinesisRung(owned, rungId);
+        } else {
+            tuning.computeIfAbsent(rungId, ignored -> MagicSkillTuning.DEFAULT);
+            unlockedSkills.add(rungId);
+        }
+        grantKinesisModes(rungId);
+        return true;
+    }
+
+    private void grantKinesisModes(ResourceLocation rungId) {
+        for (MagicSkillDefinition mode : MagicContent.kinesisModeDefinitions(rungId)) {
+            tuning.computeIfAbsent(mode.id(), ignored -> MagicSkillTuning.DEFAULT);
+            unlockedSkills.add(mode.id());
+        }
+        syncHandSkills();
+    }
+
+    /** What the hands and something else make together is there while both are; its tuning stays. */
+    private void syncHandSkills() {
+        List<MagicSkillDefinition> theirs = MagicContent.handSkills(com.efkrdnz.magical.magic.kinesis.KinesisService.bonds(this));
+        for (MagicSkillDefinition skill : MagicContent.handSkills()) {
+            if (theirs.contains(skill)) {
+                tuning.computeIfAbsent(skill.id(), ignored -> MagicSkillTuning.DEFAULT);
+                unlockedSkills.add(skill.id());
+            } else {
+                unlockedSkills.remove(skill.id());
+            }
+        }
+    }
+
+    /** The rung of the same path as {@code ladderPath} this wielder owns, or null. */
+    public ResourceLocation ownedKinesisRung(String ladderPath) {
+        com.efkrdnz.magical.magic.kinesis.KinesisLadder.Family family =
+                com.efkrdnz.magical.magic.kinesis.KinesisLadder.familyOf(ladderPath);
+        if (family == null) {
+            return null;
+        }
+        for (String rung : family.rungs()) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(com.efkrdnz.magical.MagicalMod.MODID, rung);
+            if (unlockedSkills.contains(id)) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The climb: the higher rung takes the lower one's place in every loadout, its tuning and its
+     * clock, and the lower one is gone. Not {@link #removeSkill}, which would take the shared modes
+     * with it.
+     */
+    private void supersedeKinesisRung(ResourceLocation lower, ResourceLocation higher) {
+        unlockedSkills.remove(lower);
+        unlockedSkills.add(higher);
+        MagicSkillTuning carried = tuning.remove(lower);
+        tuning.put(higher, carried != null ? carried : MagicSkillTuning.DEFAULT);
+        for (MagicLoadout loadout : loadouts) {
+            for (int slot = 0; slot < loadout.size(); slot++) {
+                if (lower.equals(loadout.slot(slot))) {
+                    loadout.setSlot(slot, higher);
+                }
+            }
+        }
+        setSkillCooldown(higher, skillCooldown(lower));
+        setSkillCooldown(lower, 0);
+        skillPerks.remove(lower);
+        refreshLoadoutCooldownsFromSkills();
+    }
+
     public boolean removeSkill(ResourceLocation skillId) {
         if (MagicContent.get(skillId) == null) {
             return false;
@@ -1304,6 +1466,10 @@ public final class PlayerMagicState {
         if (!removed) {
             return false;
         }
+        // A rung's modes are shared down the ladder, and a wielder holds one rung, so the modes go
+        // with whichever rung is removed.
+        MagicContent.kinesisModeDefinitions(skillId).forEach(mode -> removeSkill(mode.id()));
+        syncHandSkills();
         if (MagicContent.GABRIEL.id().equals(skillId)) {
             MagicContent.gabrielSubSkills().forEach(subSkill -> removeSkill(subSkill.id()));
         }
@@ -1327,6 +1493,7 @@ public final class PlayerMagicState {
         }
         refreshLoadoutCooldownsFromSkills();
         tuning.remove(skillId);
+        skillPerks.remove(skillId);
         setSkillCooldown(skillId, 0);
         cooldownEchoCounters.remove(skillId);
         envyProgress.remove(skillId);
@@ -1344,6 +1511,17 @@ public final class PlayerMagicState {
      * up able to do follows from the one decision the player actually made. A state with no race
      * still rolls, which only happens if the chooser was configured away.
      */
+    /** Unlocks whatever of {@link MagicContent#BASE_MAGIC} is missing; true when anything was. */
+    public boolean grantBaseMagic() {
+        boolean changed = false;
+        for (ResourceLocation skillId : MagicContent.BASE_MAGIC) {
+            if (!unlockedSkills.contains(skillId)) {
+                changed |= unlock(skillId);
+            }
+        }
+        return changed;
+    }
+
     public List<ResourceLocation> unlockStarterAwakening(ServerPlayer player) {
         List<ResourceLocation> unlocked = new ArrayList<>();
         for (ResourceLocation skillId : MagicContent.STARTER_UNLOCKS) {
@@ -1364,6 +1542,13 @@ public final class PlayerMagicState {
     public boolean unlockPassive(ResourceLocation passiveId) {
         MagicPassiveDefinition definition = MagicPassiveContent.get(passiveId);
         if (definition == null || definition.curse()) {
+            return false;
+        }
+        if (unlockedPassives.contains(passiveId)) {
+            // Owning it again changes nothing, least of all its checkbox. Every class re-grants its
+            // passives on each load, and the client loads every sync, so clearing the disabled flag
+            // here switched a class passive back on the moment its owner switched it off.
+            passiveLevels.putIfAbsent(passiveId, 1);
             return false;
         }
         disabledPassives.remove(passiveId);
@@ -1525,11 +1710,11 @@ public final class PlayerMagicState {
     }
 
     public void setMana(int mana) {
-        this.mana = clamp(mana, 0, maxMana());
+        this.mana = clamp(unnamed ? Math.min(this.mana, mana) : mana, 0, maxMana());
     }
 
     public void setBarrier(int barrier) {
-        this.barrier = clamp(barrier, 0, maxBarrier());
+        this.barrier = clamp(unnamed ? Math.min(this.barrier, barrier) : barrier, 0, maxBarrier());
     }
 
     public void addMana(int amount) {
@@ -1846,8 +2031,10 @@ public final class PlayerMagicState {
         return Math.min(MagicSkillTuning.ABSOLUTE_MAX, floor + proficiencyLevel() * 2);
     }
 
+    public static final int MAX_SPACE_WAYPOINTS = 24;
+
     public boolean addSpaceWaypoint(SpaceWaypoint waypoint) {
-        if (waypoint == null || spaceWaypoints.size() >= 24) {
+        if (waypoint == null || spaceWaypoints.size() >= MAX_SPACE_WAYPOINTS) {
             return false;
         }
         spaceWaypoints.add(waypoint);
@@ -1990,36 +2177,28 @@ public final class PlayerMagicState {
             return;
         }
         MagicSkillDefinition definition = MagicContent.get(skillId);
-        if (definition == null || definition.tier() >= 5) {
+        if (definition == null || !MagicContent.envyMayAwaken(definition)) {
             return;
         }
         int required = envyRequired(definition);
-        int gained = Math.max(1, Math.round(Math.max(1.0F, damage) * (2.0F + Math.max(0, definition.tier()))));
+        int gained = Math.max(1, Math.round(Math.max(1.0F, damage) * TierTables.envyGain(definition.tier())));
         int progress = Math.min(required, envyProgress.getOrDefault(skillId, 0) + gained);
         if (progress >= required && envyAwakens(player, definition)) {
             unlock(skillId);
             envyProgress.remove(skillId);
-            player.displayClientMessage(Component.translatable("message.magical.envy_awakened", Component.translatable(definition.nameKey())), false);
+            player.displayClientMessage(Component.translatable("message.magical.envy_awakened", SkillNames.chat(definition)), false);
             return;
         }
         envyProgress.put(skillId, progress);
     }
 
     private boolean envyAwakens(ServerPlayer player, MagicSkillDefinition definition) {
-        int tier = Math.max(0, definition.tier());
-        int chance = switch (tier) {
-            case 0, 1, 2 -> 100;
-            case 3 -> 70;
-            case 4 -> 35;
-            default -> 0;
-        };
-        return player.getRandom().nextInt(100) < chance;
+        return player.getRandom().nextInt(100) < TierTables.envyChance(definition.tier());
     }
 
     /** Envy progress a skill needs to awaken; the HUD draws the satellite's gauge against it. */
     public int envyRequired(MagicSkillDefinition definition) {
-        int tier = Math.max(0, definition.tier());
-        return 80 + tier * tier * 80 + Math.max(0, definition.baseManaCost());
+        return TierTables.envyRequiredBase(definition.tier()) + Math.max(0, definition.baseManaCost());
     }
 
     public boolean tickServer(ServerPlayer player) {
@@ -2028,7 +2207,7 @@ public final class PlayerMagicState {
         // top of the ladder mana stops coming back on its own. Everything else still refills it -
         // potions, vault taps, class passives - so the curse is a hard squeeze rather than a wall.
         boolean manaStilled = hasCurse(MagicPassiveContent.CORRUPTION_CURSE.id());
-        if (!manaStilled && player.tickCount % MagicalConfig.MANA_REGEN_INTERVAL_TICKS.get() == 0 && mana < maxMana()) {
+        if (!unnamed && !manaStilled && player.tickCount % MagicalConfig.MANA_REGEN_INTERVAL_TICKS.get() == 0 && mana < maxMana()) {
             mana = Math.min(maxMana(), mana + MagicalConfig.MANA_PER_REGEN.get());
             changed = true;
         }
@@ -2053,7 +2232,7 @@ public final class PlayerMagicState {
         // race's, so granting it before the choice would hand out somebody else's magic. Same
         // re-opening trick as the class chooser below, for the same reason.
         boolean awaitingRace = MagicalConfig.STARTER_UNLOCK_ON_LOGIN.get() && !hasRace();
-        if (awaitingRace && player.tickCount > 40 && player.tickCount % 20 == 0
+        if (awaitingRace && !CAPTURE_WORLD && player.tickCount > 40 && player.tickCount % 20 == 0
                 && player.containerMenu == player.inventoryMenu) {
             RaceSelectService.open(player);
         }
@@ -2061,9 +2240,14 @@ public final class PlayerMagicState {
             for (ResourceLocation skillId : unlockStarterAwakening(player)) {
                 MagicSkillDefinition skill = MagicContent.get(skillId);
                 if (skill != null) {
-                    player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", Component.translatable(skill.nameKey())), false);
+                    player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", SkillNames.chat(skill)), false);
                 }
             }
+            changed = true;
+        }
+        // The Grimoire and its four incantations are everyone's magic, old characters' too. Granted after
+        // the awakening above, which only runs on an empty book.
+        if (!awaitingRace && grantBaseMagic()) {
             changed = true;
         }
         if (!awaitingRace && MagicalConfig.STARTER_UNLOCK_ON_LOGIN.get() && unlockedPassives.isEmpty()) {
@@ -2072,7 +2256,7 @@ public final class PlayerMagicState {
         }
         // No starting class yet: put the chooser on screen and keep it there. Re-opening from the
         // server is what actually enforces the choice, since a client can close a container itself.
-        if (!awaitingRace && MagicalConfig.STARTER_UNLOCK_ON_LOGIN.get() && !hasAnyRootClass()
+        if (!awaitingRace && !CAPTURE_WORLD && MagicalConfig.STARTER_UNLOCK_ON_LOGIN.get() && !hasAnyRootClass()
                 && player.tickCount > 40 && player.tickCount % 20 == 0
                 && player.containerMenu == player.inventoryMenu) {
             ClassSelectService.open(player);
@@ -2118,6 +2302,9 @@ public final class PlayerMagicState {
     public PlayerMagicState copy() {
         PlayerMagicState copy = new PlayerMagicState();
         copy.mana = mana;
+        copy.skillPerks.putAll(skillPerks);
+        copy.unnamed = unnamed;
+        copy.hushed = hushed;
         copy.barrier = barrier;
         copy.proficiencyXp = proficiencyXp;
         copy.tuningBudgetVersion = tuningBudgetVersion;
@@ -2140,6 +2327,9 @@ public final class PlayerMagicState {
         // nothing logged anywhere.
         copy.bloodShapes = bloodShapes.copy();
         copy.selectedBloodShape = selectedBloodShape;
+        copy.kinesisHold = kinesisHold;
+        copy.foundBonds.addAll(foundBonds);
+        copy.kinesisStance = kinesisStance;
         copy.corruption = corruption;
         copy.notice = notice;
         copy.manaBoostPurchases = manaBoostPurchases;
@@ -2226,6 +2416,9 @@ public final class PlayerMagicState {
             player.setData(MagicalAttachments.MAGIC_STATE.get(), copy());
         }
         CompoundTag snapshot = save();
+        if (hushed) {
+            snapshot.putBoolean(HUSHED_KEY, true);
+        }
         if (snapshot.equals(lastSyncedTag)) {
             // Byte-identical to what this client was last given, so it already holds exactly this.
             return;
@@ -2243,6 +2436,10 @@ public final class PlayerMagicState {
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("mana", mana);
+        CompoundTag perksTag = new CompoundTag();
+        skillPerks.forEach((skill, perk) -> perksTag.putString(skill.toString(), perk.toString()));
+        tag.put("skillPerks", perksTag);
+        tag.putBoolean("unnamed", unnamed);
         tag.putInt("barrier", barrier);
         tag.putInt("proficiencyXp", proficiencyXp);
         tag.putInt("manaVault", manaVault);
@@ -2259,6 +2456,17 @@ public final class PlayerMagicState {
         if (!bloodShapes.isEmpty()) {
             tag.put("bloodShapes", bloodShapes.save());
             tag.putInt("selectedBloodShape", selectedBloodShape);
+        }
+        if (!foundBonds.isEmpty()) {
+            ListTag found = new ListTag();
+            foundBonds.forEach(bond -> found.add(StringTag.valueOf(bond.name())));
+            tag.put("handBonds", found);
+        }
+        if (!kinesisHold.isEmpty()) {
+            tag.putString("kinesisHold", kinesisHold);
+        }
+        if (!kinesisStance.isEmpty()) {
+            tag.putString("kinesisStance", kinesisStance);
         }
         tag.putInt("corruption", corruption);
         tag.putInt("notice", notice);
@@ -2415,6 +2623,32 @@ public final class PlayerMagicState {
         return tag;
     }
 
+    /**
+     * The allocation with every stat outside the skill's current view zeroed, so a skill whose view
+     * shrank (the Cyclone kept its id and lost Size and Duration) hands those points back. Asks the
+     * handler registry only when it knows the skill, so a load before registration keeps all.
+     */
+    private static MagicSkillTuning inView(ResourceLocation id, MagicSkillTuning saved) {
+        if (!com.efkrdnz.magical.magic.cast.SkillCastRegistry.has(id)) {
+            return saved;
+        }
+        List<MagicTuningStat> view = MagicSkillTuningView.statsFor(MagicContent.get(id));
+        MagicSkillTuning kept = saved;
+        for (MagicTuningStat stat : MagicTuningStat.values()) {
+            int points = switch (stat) {
+                case DAMAGE -> saved.damage();
+                case SPEED -> saved.speed();
+                case SIZE -> saved.size();
+                case DURATION -> saved.duration();
+                case EFFICIENCY -> saved.efficiency();
+            };
+            if (!view.contains(stat) && points != 0) {
+                kept = kept.adjust(stat, -points);
+            }
+        }
+        return kept;
+    }
+
     public static PlayerMagicState load(CompoundTag tag) {
         PlayerMagicState state = new PlayerMagicState();
         state.mana = tag.contains("mana") ? tag.getInt("mana") : MagicalConfig.MAX_MANA.get();
@@ -2431,6 +2665,15 @@ public final class PlayerMagicState {
         state.openWoundTicks = Math.max(0, tag.getInt("openWoundTicks"));
         state.bloodShapes = BloodShapeBook.load(tag.getList("bloodShapes", Tag.TAG_COMPOUND));
         state.setSelectedBloodShape(tag.getInt("selectedBloodShape"));
+        state.setKinesisHold(tag.getString("kinesisHold"));
+        for (Tag entry : tag.getList("handBonds", Tag.TAG_STRING)) {
+            for (com.efkrdnz.magical.magic.kinesis.HandBond bond : com.efkrdnz.magical.magic.kinesis.HandBond.values()) {
+                if (bond.name().equals(entry.getAsString())) {
+                    state.foundBonds.add(bond);
+                }
+            }
+        }
+        state.setKinesisStance(tag.getString("kinesisStance"));
         state.corruption = clamp(tag.getInt("corruption"), 0, MAX_CORRUPTION);
         state.notice = clamp(tag.getInt("notice"), 0, MAX_NOTICE);
         state.classMaxManaBonus = tag.getInt("classMaxManaBonus");
@@ -2505,6 +2748,7 @@ public final class PlayerMagicState {
         if (loadedAuthority != null) {
             loadedAuthority.skillIds().forEach(state::unlock);
         }
+        state.syncHandSkills();
 
         if (tag.contains("loadouts")) {
             for (Tag entry : tag.getList("loadouts", Tag.TAG_COMPOUND)) {
@@ -2566,6 +2810,16 @@ public final class PlayerMagicState {
         }
 
         int rosterVersion = tag.contains("rosterVersion") ? tag.getInt("rosterVersion") : 1;
+        state.unnamed = tag.getBoolean("unnamed");
+        // Only ever in a sync: save() leaves it out, so a load from disk always reads false.
+        state.hushed = tag.getBoolean(HUSHED_KEY);
+        // The first server tick recomputes transient unnaming against the live domes.
+        CompoundTag perks = tag.getCompound("skillPerks");
+        for (String key : perks.getAllKeys()) {
+            ResourceLocation skill = ResourceLocation.tryParse(key);
+            ResourceLocation perk = ResourceLocation.tryParse(perks.getString(key));
+            if (skill != null && perk != null) state.setSkillPerk(skill, perk);
+        }
         state.tuningBudgetVersion = tag.getInt("tuningBudgetVersion");
         // Under the old rules every stat had its own cap, so a saved skill can hold far more than
         // the budget now allows. Those allocations are refunded whole - proficiencyXp is already
@@ -2575,11 +2829,23 @@ public final class PlayerMagicState {
         CompoundTag tuningTag = tag.getCompound("tuning");
         for (String key : tuningTag.getAllKeys()) {
             ResourceLocation id = ResourceLocation.parse(key);
-            if (MagicContent.get(id) != null) {
+            if (MagicContent.get(id) == null) {
+                // A removed skill (Fault Line and the rest of the old Primordial five): its points
+                // come back as a refund. The entry is never put back, so the next save forgets it
+                // and a later load cannot refund it again.
+                if (!MagicSkillTuning.DEFAULT.equals(MagicSkillTuning.load(tuningTag.getCompound(key)))) {
+                    state.pendingTuningRefunds++;
+                }
+            } else {
                 MagicSkillTuning saved = MagicSkillTuning.load(tuningTag.getCompound(key));
                 if (migrateBudget && !saved.fitsIn(budget)) {
                     state.pendingTuningRefunds++;
                     saved = MagicSkillTuning.DEFAULT;
+                }
+                MagicSkillTuning viewed = inView(id, saved);
+                if (viewed != saved) {
+                    state.pendingTuningRefunds++;
+                    saved = viewed;
                 }
                 state.tuning.put(id, saved);
             }
@@ -2741,7 +3007,7 @@ public final class PlayerMagicState {
         for (int level = previousLevel + 1; level <= newLevel; level++) {
             ResourceLocation reward = MagicContent.randomProficiencyReward(unlockedSkills, player == null ? net.minecraft.util.RandomSource.create() : player.getRandom());
             if (reward != null && unlock(reward) && player != null) {
-                player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", Component.translatable(MagicContent.get(reward).nameKey())), false);
+                player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", SkillNames.chat(reward)), false);
             }
         }
     }
@@ -2750,7 +3016,7 @@ public final class PlayerMagicState {
         if (definition != null) {
             for (ResourceLocation reward : definition.rewardSkills()) {
                 if (unlock(reward) && player != null) {
-                    player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", Component.translatable(MagicContent.get(reward).nameKey())), false);
+                    player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", SkillNames.chat(reward)), false);
                 }
             }
             for (ResourceLocation passiveId : definition.rewardPassives()) {
@@ -2759,6 +3025,7 @@ public final class PlayerMagicState {
                     player.displayClientMessage(Component.translatable("message.magical.passive_unlocked", Component.translatable(passive.nameKey())), false);
                 }
             }
+            syncHandSkills();
         }
     }
 

@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Stomp",
+  "about": "Sneak as you fall and a storm ring breaks out where you come down",
+  "tags": ["armour", "boots", "storm"],
+  "check": "close:falling run:20 cast:0 close:sneak run:4 open:sneak run:40 cast:1",
+  "plate": "boots",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 5], "value": 2},
+    {"at": [3, 5], "value": 2},
+    {"at": [5, 5], "trigger": "falling"},
+    {"at": [7, 5], "trigger": "sneak"},
+    {"at": [9, 5], "spell": {"verses": ["magical:storm_ring"], "from": "feet", "at": "self"}, "value": 2}
+  ]
+}

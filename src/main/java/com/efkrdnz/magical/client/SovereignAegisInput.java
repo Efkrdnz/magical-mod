@@ -1,25 +1,17 @@
 package com.efkrdnz.magical.client;
 
+import com.efkrdnz.magical.client.text.SkillNameText;
 import com.efkrdnz.magical.magic.MagicContent;
+import com.efkrdnz.magical.magic.MagicSkillDefinition;
 import com.efkrdnz.magical.network.MagicalNetwork;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public final class SovereignAegisInput {
-    private static final ResourceLocation[] MODES = {
-            MagicContent.AEGIS_ULTIMATE_PROTECTION.id(),
-            MagicContent.AEGIS_SANCTUARY.id(),
-            MagicContent.AEGIS_PERFECT_SEAL.id()
-    };
-    private static final ResourceLocation[] GABRIEL_MODES = {
-            MagicContent.GABRIEL_ULTIMATE_PROTECTION.id(),
-            MagicContent.GABRIEL_JUDGEMENT.id(),
-            MagicContent.GABRIEL_PERFECT_SEAL.id(),
-            MagicContent.GABRIEL_HOLY_FIELD.id()
-    };
     private static final boolean[] WAS_DOWN = new boolean[MagicContent.LOADOUT_SIZE];
     private static int activeSlot = -1;
     private static int selectedMode;
@@ -76,25 +68,39 @@ public final class SovereignAegisInput {
         }
         int width = guiGraphics.guiWidth();
         int height = guiGraphics.guiHeight();
-        int centerX = width / 2;
-        int centerY = height / 2 + 72;
-        int radius = 82;
         float age = minecraft.player.tickCount + minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         ResourceLocation parentId = activeParentId();
         ResourceLocation[] modes = modesFor(parentId);
+        if (modes.length == 0) {
+            return;
+        }
         selectedMode = Math.floorMod(selectedMode, modes.length);
+        int centerX = width / 2;
+        int centerY = height / 2 + 72;
+        int radius = 82;
+        float labelRadius = 0.56F;
         drawPizzaWheel(guiGraphics, centerX, centerY, radius, age, modes.length);
-        guiGraphics.drawCenteredString(minecraft.font, Component.translatable(MagicContent.get(parentId).nameKey()), centerX, centerY - radius - 22, MagicContent.GABRIEL.id().equals(parentId) ? 0xFFD700 : 0xFFF7D7);
+        SkillNameText.drawCentered(guiGraphics, minecraft.font, MagicContent.get(parentId), centerX, centerY - radius - 22, 0xFFF7D7);
         for (int i = 0; i < modes.length; i++) {
             float angle = sliceCenter(i, modes.length);
-            int x = centerX + Math.round(Mth.cos(angle) * radius * 0.56F);
-            int y = centerY + Math.round(Mth.sin(angle) * radius * 0.56F);
+            int x = centerX + Math.round(Mth.cos(angle) * radius * labelRadius);
+            int y = centerY + Math.round(Mth.sin(angle) * radius * labelRadius);
             boolean selected = i == selectedMode;
             if (selected) {
                 drawSliceFill(guiGraphics, centerX, centerY, radius - 6, i, modes.length, 0x55FFF4B2);
                 drawArc(guiGraphics, centerX, centerY, radius + 3, sliceStart(i, modes.length), sliceEnd(i, modes.length), 4, 0xE8FFF0B5);
             }
-            guiGraphics.drawCenteredString(minecraft.font, Component.translatable(MagicContent.get(modes[i]).nameKey()), x, y - 4, selected ? 0xFFF7C6 : 0xD8E9FF);
+            MagicSkillDefinition mode = MagicContent.get(modes[i]);
+            SkillNameText.drawCentered(guiGraphics, minecraft.font, mode, x, y - 4, selected ? 0xFFF7C6 : 0xD8E9FF);
+            // Gabriel's Judgement shares its name with the Tier 4 one it consumed, so it says which it is
+            String epithet = "skill." + mode.id().getNamespace() + "." + mode.id().getPath() + ".epithet";
+            if (I18n.exists(epithet)) {
+                guiGraphics.pose().pushPose();
+                guiGraphics.pose().translate(x, y + 6, 0.0F);
+                guiGraphics.pose().scale(0.75F, 0.75F, 1.0F);
+                guiGraphics.drawCenteredString(minecraft.font, Component.translatable(epithet), 0, 0, 0xCFC3A0);
+                guiGraphics.pose().popPose();
+            }
         }
         drawHub(guiGraphics, centerX, centerY, age);
         guiGraphics.drawCenteredString(minecraft.font, Component.literal("Mouse wheel selects, release to cast"), centerX, centerY + radius + 14, 0xBFD7FF);
@@ -199,12 +205,13 @@ public final class SovereignAegisInput {
         return -Mth.HALF_PI + Mth.TWO_PI * index / modeCount + Mth.PI / modeCount;
     }
 
+    /** Any wheel parent: the Aegis or Gabriel (MagicContent.wheelModes). */
     private static boolean isSupportedParent(ResourceLocation skillId) {
-        return MagicContent.SOVEREIGN_AEGIS.id().equals(skillId) || MagicContent.GABRIEL.id().equals(skillId);
+        return !MagicContent.wheelModes(skillId).isEmpty();
     }
 
     private static ResourceLocation[] modesFor(ResourceLocation skillId) {
-        return MagicContent.GABRIEL.id().equals(skillId) ? GABRIEL_MODES : MODES;
+        return MagicContent.wheelModes(skillId).stream().map(MagicSkillDefinition::id).toArray(ResourceLocation[]::new);
     }
 
     private static ResourceLocation activeParentId() {

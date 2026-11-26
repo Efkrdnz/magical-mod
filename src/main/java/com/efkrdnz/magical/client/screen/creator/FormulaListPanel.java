@@ -21,6 +21,7 @@ import com.efkrdnz.magical.classes.MagicalClasses;
 import com.efkrdnz.magical.client.screen.CodexLayout.Rect;
 import com.efkrdnz.magical.client.screen.EmblemPainter;
 import com.efkrdnz.magical.client.screen.MagicalGuiStyle;
+import com.efkrdnz.magical.client.text.SkillNameText;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicFusionService;
 import com.efkrdnz.magical.magic.MagicFusionService.FormulaState;
@@ -83,8 +84,7 @@ final class FormulaListPanel {
             FormulaState formula = rows.get(scroll + row);
             Rect text = formulaText(row);
             int nameColor = formula.status() == Status.CREATED ? CREATED_GREEN : MagicalGuiStyle.TEXT_PRIMARY;
-            g.drawString(font, font.plainSubstrByWidth(outputName(formula).getString(), text.w()),
-                    x0 + text.x(), y0 + text.y(), nameColor, false);
+            drawName(g, font, formula.recipe().outputSkill(), x0 + text.x(), y0 + text.y(), text.w(), nameColor);
             g.drawString(font, ingredientsLine(formula, state), x0 + text.x(), y0 + text.y() + 11, MagicalGuiStyle.TEXT_MUTED, false);
             Rect chip = formulaChip(row);
             String label = font.plainSubstrByWidth(chipLabel(formula).getString(), chip.w() - 6);
@@ -102,7 +102,7 @@ final class FormulaListPanel {
             return List.of();
         }
         List<Component> lines = new ArrayList<>(4);
-        lines.add(outputName(formula).copy().withColor(accent(formula.status()) & 0xFFFFFF));
+        lines.add(nameLine(formula.recipe().outputSkill(), accent(formula.status()) & 0xFFFFFF));
         lines.add(statusLine(formula).copy().withColor(accent(formula.status()) & 0xFFFFFF));
         lines.add(formula.recipe().requirement());
         lines.add(formula.recipe().lossWarning());
@@ -134,13 +134,33 @@ final class FormulaListPanel {
         };
     }
 
-    static Component outputName(FormulaState formula) {
-        return skillName(formula.recipe().outputSkill());
-    }
-
     static Component skillName(ResourceLocation id) {
         MagicSkillDefinition skill = MagicContent.get(id);
-        return skill == null ? Component.literal(id.getPath()) : Component.translatable(skill.nameKey());
+        return skill == null ? Component.literal(id.getPath()) : SkillNameText.plain(skill);
+    }
+
+    /** A skill's name on one line, lettered in its style; an id with no skill is written as its path. */
+    static void drawName(GuiGraphics g, Font font, ResourceLocation id, int x, int y, int maxWidth, int color) {
+        MagicSkillDefinition skill = MagicContent.get(id);
+        if (skill == null) {
+            g.drawString(font, font.plainSubstrByWidth(id.getPath(), maxWidth), x, y, color, false);
+            return;
+        }
+        SkillNameText.draw(g, font, skill, x, y, maxWidth, color);
+    }
+
+    /** {@link #drawName} as a tooltip line. */
+    static Component nameLine(ResourceLocation id, int color) {
+        MagicSkillDefinition skill = MagicContent.get(id);
+        return skill == null ? Component.literal(id.getPath()).withColor(color) : SkillNameText.line(skill, color);
+    }
+
+    /**
+     * A name on a line that says whether the player owns it: lettered in its style when they do, and
+     * plain in {@code color} when they do not, because there the colour is the message.
+     */
+    static Component ownedName(ResourceLocation id, PlayerMagicState state, int color) {
+        return state.hasUnlocked(id) ? nameLine(id, color) : skillName(id).copy().withColor(color);
     }
 
     /** The status in full: which inputs are missing, which class is needed. */
@@ -186,6 +206,6 @@ final class FormulaListPanel {
 
     private static Component inputName(ResourceLocation id, PlayerMagicState state) {
         int color = state.hasUnlocked(id) ? MagicalGuiStyle.TEXT_PRIMARY : MISSING_RED & 0xFFFFFF;
-        return skillName(id).copy().withColor(color);
+        return ownedName(id, state, color);
     }
 }

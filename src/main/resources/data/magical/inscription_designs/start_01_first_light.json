@@ -1,0 +1,14 @@
+{
+  "magical_inscription": 1,
+  "name": "First Light",
+  "about": "Charge runs from a source to an end and lights the word between them",
+  "tags": ["start-here", "sword"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">───LIGHT───o"
+  ],
+  "parts": []
+}

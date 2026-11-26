@@ -2,6 +2,7 @@ package com.efkrdnz.magical.client.renderer;
 
 import com.efkrdnz.magical.block.AstralGateBlock;
 import com.efkrdnz.magical.block.AstralGateBlockEntity;
+import com.efkrdnz.magical.client.renderer.iris.DeferredWorldShaders;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -41,17 +42,18 @@ public final class AstralGateRenderer implements BlockEntityRenderer<AstralGateB
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.5D, 0.5D);
         poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
-        renderGate(poseStack, bufferSource, time);
+        // Through the deferred buffer, or a shader pack overwrites the program and the portal vanishes.
+        renderGate(poseStack, DeferredWorldShaders.buffer(bufferSource, MagicalRenderTypes.astralGate()), time);
         poseStack.popPose();
     }
 
     /**
      * Draws the vortex portal disc in the XY plane (normal +Z) around the current pose
-     * origin. Shared by the block entity renderer and the item special renderer.
+     * origin. Shared by the block entity renderer and the item special renderer, which hands it
+     * the ordinary buffer: an item icon is not part of the world a shader pack replays.
      */
-    public static void renderGate(PoseStack poseStack, MultiBufferSource bufferSource, float time) {
+    public static void renderGate(PoseStack poseStack, VertexConsumer consumer, float time) {
         Matrix4f matrix = poseStack.last().pose();
-        VertexConsumer consumer = bufferSource.getBuffer(MagicalRenderTypes.astralGate());
         for (int ring = 0; ring < RINGS; ring++) {
             for (int segment = 0; segment < SEGMENTS; segment++) {
                 vertex(consumer, matrix, ring, segment, time);

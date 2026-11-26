@@ -119,6 +119,7 @@ public final class HudGlyphs {
             case REACH_CLAMPED -> StampId.CHEVRON.atlasCell();
             case ROOTED -> StampId.TRIANGLE.atlasCell();
             case ASLEEP -> StampId.CRESCENT.atlasCell();
+            case SOULLESS -> StampId.WAVE.atlasCell();
             case DAZZLED -> StampId.STAR4.atlasCell();
             case POLYMORPHED -> StampId.FOOTPRINT.atlasCell();
             case REVEALED, GAZE -> StampId.EYE.atlasCell();

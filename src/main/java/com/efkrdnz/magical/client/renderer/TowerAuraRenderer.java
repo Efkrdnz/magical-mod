@@ -1,6 +1,8 @@
 package com.efkrdnz.magical.client.renderer;
 
+import com.efkrdnz.magical.client.renderer.iris.DeferredWorldShaders;
 import com.efkrdnz.magical.entity.TowerAuraEntity;
+import com.efkrdnz.magical.entity.TowerAuraShape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -13,7 +15,8 @@ import org.joml.Matrix4f;
 
 public final class TowerAuraRenderer extends EntityRenderer<TowerAuraEntity, TowerAuraRenderer.State> {
     private static final int SEGMENTS = 48;
-    private static final int BANDS = 16;
+    /** Enough rings that a bending shell reads as a curve and not a stack of cones. */
+    private static final int BANDS = 32;
 
     public TowerAuraRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -33,6 +36,7 @@ public final class TowerAuraRenderer extends EntityRenderer<TowerAuraEntity, Tow
     public void extractRenderState(TowerAuraEntity entity, State state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.radius = entity.radius();
+        state.topRadius = entity.topRadius();
         state.height = entity.height();
         state.time = (entity.level() != null ? entity.level().getGameTime() % 240000L : 0L) + partialTick;
     }
@@ -40,7 +44,8 @@ public final class TowerAuraRenderer extends EntityRenderer<TowerAuraEntity, Tow
     @Override
     public void render(State state, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         Matrix4f matrix = poseStack.last().pose();
-        VertexConsumer consumer = buffer.getBuffer(MagicalRenderTypes.towerAura());
+        // Through the deferred buffer, or a shader pack overwrites the program and the shell vanishes.
+        VertexConsumer consumer = DeferredWorldShaders.buffer(buffer, MagicalRenderTypes.towerAura());
         drawShell(consumer, matrix, state, 1.0F, 1.0F);
         // Faint outer echo shell, out of phase, for depth in the flux.
         drawShell(consumer, matrix, state, 1.045F, 0.38F);
@@ -68,7 +73,7 @@ public final class TowerAuraRenderer extends EntityRenderer<TowerAuraEntity, Tow
                 + 0.035F * Mth.sin(time * 0.031F + angle * 3.0F + heightFraction * 9.0F)
                 + 0.028F * Mth.sin(time * 0.019F - angle * 5.0F + heightFraction * 14.0F + 2.1F)
                 + 0.018F * Mth.sin(time * 0.057F + angle * 8.0F - heightFraction * 22.0F);
-        float radius = state.radius * radiusScale * flux;
+        float radius = TowerAuraShape.radiusAt(state.radius, state.topRadius, heightFraction) * radiusScale * flux;
         float x = Mth.cos(angle) * radius;
         float z = Mth.sin(angle) * radius;
         float y = heightFraction * state.height;
@@ -87,6 +92,7 @@ public final class TowerAuraRenderer extends EntityRenderer<TowerAuraEntity, Tow
 
     public static final class State extends EntityRenderState {
         private float radius = 26.0F;
+        private float topRadius = 26.0F;
         private float height = 320.0F;
         private float time;
     }

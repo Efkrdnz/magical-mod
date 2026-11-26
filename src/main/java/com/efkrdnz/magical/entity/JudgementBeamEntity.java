@@ -45,6 +45,8 @@ public final class JudgementBeamEntity extends Entity implements CounterableSkil
     private static final EntityDataAccessor<Boolean> IMPACTED = SynchedEntityData.defineId(JudgementBeamEntity.class, EntityDataSerializers.BOOLEAN);
     private UUID casterUuid;
     private UUID targetUuid;
+    /** The skill that threw this beam: standalone Judgement, which is all that throws one now. */
+    private net.minecraft.resources.ResourceLocation skillId = MagicContent.JUDGEMENT.id();
     private double lockedX;
     private double lockedY;
     private double lockedZ;
@@ -69,6 +71,7 @@ public final class JudgementBeamEntity extends Entity implements CounterableSkil
 
     private void initialize(LivingEntity target, MagicSkillResolvedStats stats) {
         targetUuid = target.getUUID();
+        skillId = stats.definition().id();
         lockedX = target.getX();
         lockedY = target.getY();
         lockedZ = target.getZ();
@@ -134,7 +137,7 @@ public final class JudgementBeamEntity extends Entity implements CounterableSkil
     private void impact(LivingEntity target) {
         entityData.set(IMPACTED, true);
         Entity caster = casterEntity();
-        MagicDamageService.hurt(target, damageSources().indirectMagic(this, caster == null ? this : caster), damage(), MagicContent.GABRIEL_JUDGEMENT.id());
+        MagicDamageService.hurt(target, damageSources().indirectMagic(this, caster == null ? this : caster), damage(), skillId);
         if (target instanceof ServerPlayer player) {
             MagicalNetwork.playFirstPersonImpact(player, color(), 24, 0.42F, 16, 0.85F, 2, -4.0F);
         }
@@ -149,7 +152,7 @@ public final class JudgementBeamEntity extends Entity implements CounterableSkil
         for (Entity entity : Bodies.around(level(), this, area, candidate -> candidate instanceof LivingEntity && candidate.isAlive() && candidate != target && candidate != caster)) {
             double distance = Math.sqrt(entity.distanceToSqr(position()));
             float falloff = (float) Mth.clamp(1.0D - distance / Math.max(0.1D, aoeRadius()), 0.18D, 1.0D);
-            MagicDamageService.hurt(entity, damageSources().indirectMagic(this, caster == null ? this : caster), damage() * 0.35F * falloff, MagicContent.GABRIEL_JUDGEMENT.id());
+            MagicDamageService.hurt(entity, damageSources().indirectMagic(this, caster == null ? this : caster), damage() * 0.35F * falloff, skillId);
             if (entity instanceof ServerPlayer player) {
                 MagicalNetwork.playFirstPersonImpact(player, color(), 16, 0.26F, 9, 0.42F, 0, -1.5F);
             }
@@ -215,6 +218,10 @@ public final class JudgementBeamEntity extends Entity implements CounterableSkil
         if (tag.hasUUID("Target")) {
             targetUuid = tag.getUUID("Target");
         }
+        if (tag.contains("SkillId")) {
+            net.minecraft.resources.ResourceLocation saved = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("SkillId"));
+            skillId = saved != null && MagicContent.get(saved) != null ? saved : MagicContent.JUDGEMENT.id();
+        }
         lockedX = tag.getDouble("LockedX");
         lockedY = tag.getDouble("LockedY");
         lockedZ = tag.getDouble("LockedZ");
@@ -235,6 +242,7 @@ public final class JudgementBeamEntity extends Entity implements CounterableSkil
         if (targetUuid != null) {
             tag.putUUID("Target", targetUuid);
         }
+        tag.putString("SkillId", skillId.toString());
         tag.putDouble("LockedX", lockedX);
         tag.putDouble("LockedY", lockedY);
         tag.putDouble("LockedZ", lockedZ);
@@ -269,12 +277,13 @@ public final class JudgementBeamEntity extends Entity implements CounterableSkil
 
     @Override
     public net.minecraft.resources.ResourceLocation counterSkillId() {
-        return MagicContent.GABRIEL_JUDGEMENT.id();
+        return skillId;
     }
 
     @Override
     public MagicAttribute counterAttribute() {
-        return MagicContent.GABRIEL_JUDGEMENT.attribute();
+        MagicSkillDefinition definition = MagicContent.get(skillId);
+        return definition != null ? definition.attribute() : MagicContent.JUDGEMENT.attribute();
     }
 
     @Override

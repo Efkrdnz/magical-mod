@@ -26,7 +26,50 @@ public final class MagicalNetwork {
     private MagicalNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("11")
+        event.registrar("40")
+                .playToClient(InscriptionExamplesPayload.TYPE, InscriptionExamplesPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(OpenInscriptionTablePayload.TYPE, OpenInscriptionTablePayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(EngraveResultPayload.TYPE, EngraveResultPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(InscriptionLivePayload.TYPE, InscriptionLivePayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToServer(InscriptionActPayload.TYPE, InscriptionActPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player) {
+                                com.efkrdnz.magical.inscription.InscriptionService.act(player, payload);
+                            }
+                        }))
+                .playToServer(PourPayload.TYPE, PourPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player) {
+                                com.efkrdnz.magical.inscription.InscriptionService.pour(player, payload);
+                            }
+                        }))
+                .playToServer(EngravePayload.TYPE, EngravePayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player) {
+                                com.efkrdnz.magical.inscription.InscriptionService.engrave(player, payload);
+                            }
+                        }))
+                .playToServer(SetSkillPerkPayload.TYPE, SetSkillPerkPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player) {
+                                PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+                                if (state.setSkillPerk(payload.skill(), payload.perk())) state.sync(player);
+                            }
+                        }))
+                .playToClient(OpenEffectSpawnerPayload.TYPE, OpenEffectSpawnerPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToServer(PlaceEffectPayload.TYPE, PlaceEffectPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player) {
+                                com.efkrdnz.magical.item.EffectSpawnerItem.place(player, payload);
+                            }
+                        }))
+                .playToClient(CycloneDebrisPayload.TYPE, CycloneDebrisPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(OpenScorePayload.TYPE, OpenScorePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(SongPlayPayload.TYPE, SongPlayPayload.STREAM_CODEC, (payload, context) ->
@@ -37,9 +80,77 @@ public final class MagicalNetwork {
                                 com.efkrdnz.magical.magic.sound.SongService.write(player, payload.data());
                             }
                         }))
-                .playToServer(SongBeatPayload.TYPE, SongBeatPayload.STREAM_CODEC, (payload, context) ->
+                .playToClient(KinesisHandPayload.TYPE, KinesisHandPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToServer(KinesisGesturePayload.TYPE, KinesisGesturePayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsHands(player)) {
+                                com.efkrdnz.magical.magic.skill.kinesis.KinesisHand.gesture(player,
+                                        com.efkrdnz.magical.magic.kinesis.KinesisGesture.byOrdinal(payload.gesture()));
+                            }
+                        }))
+                .playToClient(ReadyHandsPayload.TYPE, ReadyHandsPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(HandAnswerPayload.TYPE, HandAnswerPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(HandStrikePayload.TYPE, HandStrikePayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(RendFistPayload.TYPE, RendFistPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SpareHandsPayload.TYPE, SpareHandsPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SpareClawPayload.TYPE, SpareClawPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SpiritPayload.TYPE, SpiritPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(ResoundHandPayload.TYPE, ResoundHandPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(StrandsPayload.TYPE, StrandsPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(StrandShowPayload.TYPE, StrandShowPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(PuppetActPayload.TYPE, PuppetActPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(PuppetWorkPayload.TYPE, PuppetWorkPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(TiesPayload.TYPE, TiesPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SwordhandArmsPayload.TYPE, SwordhandArmsPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SwordhandGuestsPayload.TYPE, SwordhandGuestsPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SwordhandCaughtPayload.TYPE, SwordhandCaughtPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SwordhandCutPayload.TYPE, SwordhandCutPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(ResoundShowPayload.TYPE, ResoundShowPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(VowHandPayload.TYPE, VowHandPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(RendSnapPayload.TYPE, RendSnapPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(FinisherPayload.TYPE, FinisherPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(FinisherEndPayload.TYPE, FinisherEndPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToServer(KinesisStancePayload.TYPE, KinesisStancePayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsHands(player)
+                                    && com.efkrdnz.magical.magic.skill.kinesis.KinesisHand.empty(player)) {
+                                com.efkrdnz.magical.magic.skill.kinesis.ReadyHands.choose(player,
+                                        com.efkrdnz.magical.magic.kinesis.HandStance.byOrdinal(payload.stance()));
+                            }
+                        }))
+                .playToServer(KinesisChoosePayload.TYPE, KinesisChoosePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
                             if (context.player() instanceof ServerPlayer player) {
+                                com.efkrdnz.magical.magic.skill.kinesis.KinesisHand.choose(player,
+                                        com.efkrdnz.magical.magic.kinesis.KinesisHold.byOrdinal(payload.hold()));
+                            }
+                        }))
+                .playToServer(SongBeatPayload.TYPE, SongBeatPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 com.efkrdnz.magical.magic.sound.SongService.claim(player,
                                         com.efkrdnz.magical.magic.sound.SongAction.byOrdinal(payload.action()), payload.index());
                             }
@@ -106,7 +217,7 @@ public final class MagicalNetwork {
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToServer(AnchorTargetPayload.TYPE, AnchorTargetPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 com.efkrdnz.magical.magic.causality.CausalityService.anchorOn(player, payload.entityId());
                             }
                         }))
@@ -120,7 +231,7 @@ public final class MagicalNetwork {
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToServer(BloodSacrificeSealPayload.TYPE, BloodSacrificeSealPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 com.efkrdnz.magical.magic.blood.BloodSacrificeService.seal(player,
                                         player.getData(MagicalAttachments.MAGIC_STATE), payload.boons(), payload.prices());
                             }
@@ -141,13 +252,13 @@ public final class MagicalNetwork {
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToServer(MagicBarrageHoldPayload.TYPE, MagicBarrageHoldPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 MagicBarrageService.handleHold(player, payload.slot(), payload.release(), payload.chargeTicks());
                             }
                         }))
                 .playToServer(CastHoldPayload.TYPE, CastHoldPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsHands(player)) {
                                 com.efkrdnz.magical.magic.cast.HoldService.setHeld(player, payload.slot(), payload.held());
                             }
                         }))
@@ -209,7 +320,7 @@ public final class MagicalNetwork {
                         }))
                 .playToServer(RefillBarrierPayload.TYPE, RefillBarrierPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 MagicCastingService.refillBarrier(player);
                             }
                         }))
@@ -229,61 +340,61 @@ public final class MagicalNetwork {
                         }))
                 .playToServer(CounterResponsePayload.TYPE, CounterResponsePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 MagicCounterService.respond(player, payload.threatId());
                             }
                         }))
                 .playToServer(SpaceSubspaceHoldPayload.TYPE, SpaceSubspaceHoldPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 SpaceAuthorityService.handleSubspaceHold(player, payload.slot(), payload.release(), payload.chargeTicks(), payload.followOwner());
                             }
                         }))
                 .playToServer(SovereignAegisCastPayload.TYPE, SovereignAegisCastPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 MagicCastingService.castSovereignAegisMode(player, payload.slot(), payload.mode());
                             }
                         }))
                 .playToServer(BlackFlamesCastPayload.TYPE, BlackFlamesCastPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 MagicCastingService.castBlackFlamesMode(player, payload.slot(), payload.mode());
                             }
                         }))
                 .playToServer(SpaceOffenseCastPayload.TYPE, SpaceOffenseCastPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 MagicCastingService.castSpaceOffenseMode(player, payload.slot(), payload.mode());
                             }
                         }))
                 .playToServer(SoulVowCastPayload.TYPE, SoulVowCastPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 com.efkrdnz.magical.magic.SoulAuthorityService.castSoulVowMode(player, payload.slot(), payload.mode());
                             }
                         }))
                 .playToServer(BlackFlamesSwingPayload.TYPE, BlackFlamesSwingPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 com.efkrdnz.magical.magic.BlackFlamesService.onImbuedSwordSwing(player);
                             }
                         }))
                 .playToServer(ForgeStrikePayload.TYPE, ForgeStrikePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 ForgeComboService.onStrike(player, payload);
                             }
                         }))
                 .playToServer(ApplyFracturePayload.TYPE, ApplyFracturePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                            if (context.player() instanceof net.minecraft.server.level.ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 com.efkrdnz.magical.magic.chaos.ChaosAuthorityService.setFracture(player, payload.ordinals());
                             }
                         }))
                 .playToServer(SetStancePayload.TYPE, SetStancePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 // The receiver is the skill, not SwordService: the unlock gate, the
                                 // re-check of the ordinal against the rung, the billing and the
                                 // write are one decision and they live together.
@@ -292,7 +403,7 @@ public final class MagicalNetwork {
                         }))
                 .playToServer(OneBladeStrikePayload.TYPE, OneBladeStrikePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
                                 // The gate again, on this side of the wire: a wielder who never
                                 // unlocked One Blade has no business swinging it, and both halves
@@ -316,15 +427,30 @@ public final class MagicalNetwork {
                                         com.efkrdnz.magical.magic.incantation.IncantationService.parseIds(payload.ids()));
                             }
                         }))
+                .playToServer(SetStaffSocketsPayload.TYPE, SetStaffSocketsPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                                com.efkrdnz.magical.magic.incantation.StaffService.setSockets(player,
+                                        payload.mainHand() ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND,
+                                        com.efkrdnz.magical.magic.incantation.IncantationService.parseIds(payload.ids()));
+                            }
+                        }))
+                .playToServer(ExtractVersePayload.TYPE, ExtractVersePayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> {
+                            if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                                com.efkrdnz.magical.magic.incantation.VerseLibraryService.extract(
+                                        player, ResourceLocation.tryParse(payload.id()), payload.all());
+                            }
+                        }))
                 .playToServer(ApplySpaceRulePayload.TYPE, ApplySpaceRulePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 SpaceAuthorityService.applyRule(player, payload.category(), payload.operation(), payload.targetGroup());
                             }
                         }))
                 .playToServer(SpaceWalkerActionPayload.TYPE, SpaceWalkerActionPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {
-                            if (context.player() instanceof ServerPlayer player) {
+                            if (context.player() instanceof ServerPlayer player && com.efkrdnz.magical.tower.site.TowerGuard.allowsMagic(player)) {
                                 switch (payload.action()) {
                                     case SpaceWalkerActionPayload.TELEPORT_COORDINATES -> SpaceWalkerService.teleportToCoordinates(player, payload.dimension(), payload.x(), payload.y(), payload.z());
                                     case SpaceWalkerActionPayload.CREATE_PORTAL_COORDINATES -> SpaceWalkerService.createPortalToCoordinates(player, payload.dimension(), payload.x(), payload.y(), payload.z());
@@ -613,6 +739,24 @@ public final class MagicalNetwork {
             }
         }
         PacketDistributor.sendToServer(new SetIncantationPayload(slot, breath, java.util.List.copyOf(ids)));
+    }
+
+    /** The Grimoire's sockets row for the staff in one hand. */
+    public static void sendStaffSockets(boolean mainHand, java.util.List<ResourceLocation> ids) {
+        if (ids.size() > SetStaffSocketsPayload.MAX_SOCKETS) {
+            return;
+        }
+        PacketDistributor.sendToServer(new SetStaffSocketsPayload(mainHand,
+                ids.stream().map(ResourceLocation::toString).toList()));
+    }
+
+    /** The Grimoire's ask for one (or every) free copy of a verse back as items. */
+    public static void sendExtractVerse(ResourceLocation id, boolean all) {
+        String raw = id.toString();
+        if (raw.length() > com.efkrdnz.magical.magic.incantation.SetIncantationPayloadCaps.MAX_ID_LENGTH) {
+            return;
+        }
+        PacketDistributor.sendToServer(new ExtractVersePayload(raw, all));
     }
 
     public static void sendSpaceRule(int category, int operation, int targetGroup) {

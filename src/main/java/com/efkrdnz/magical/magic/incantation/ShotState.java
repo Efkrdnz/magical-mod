@@ -16,6 +16,7 @@ import java.util.List;
 public final class ShotState {
 
     public static final double MAX_SPEED_MULTIPLIER = 20.0D;
+    public static final double MAX_HELD = 8.0D;
 
     private int beatTicks;
     private double speedMultiplier = 1.0D;
@@ -24,6 +25,8 @@ public final class ShotState {
     private double gravity;
     private int bounces;
     private int lifetimeAddTicks;
+    /** How many times as long a body that stands does. */
+    private double held = 1.0D;
     private double spreadDegrees;
     private double patternDegrees;
     private double damageAdd;
@@ -53,6 +56,7 @@ public final class ShotState {
         c.gravity = gravity;
         c.bounces = bounces;
         c.lifetimeAddTicks = lifetimeAddTicks;
+        c.held = held;
         c.spreadDegrees = spreadDegrees;
         c.patternDegrees = patternDegrees;
         c.damageAdd = damageAdd;
@@ -93,6 +97,8 @@ public final class ShotState {
     public void addBounces(int count) { bounces += count; }
     public int lifetimeAddTicks() { return lifetimeAddTicks; }
     public void addLifetime(int ticks) { lifetimeAddTicks += ticks; }
+    public double held() { return held; }
+    public void hold(double times) { held = Math.max(1.0D, Math.min(MAX_HELD, held * times)); }
     public double spreadDegrees() { return spreadDegrees; }
     public void addSpread(double degrees) { spreadDegrees += degrees; }
     public double patternDegrees() { return patternDegrees; }

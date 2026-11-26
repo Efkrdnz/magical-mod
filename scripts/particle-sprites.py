@@ -159,6 +159,67 @@ def wisp(frame):
     return image
 
 
+def feather(frame):
+    """Three frames of a small white feather, tilted three ways: a quill with vanes either side."""
+    image = blank()
+    lean = [-1, 0, 1][frame]
+    for y in range(1, 8):
+        # the quill runs from the bottom left toward the top, bent by the frame's lean
+        qx = 2 + (7 - y) * 0.55 + lean * (7 - y) / 7.0
+        for x in range(8):
+            d = x - qx
+            if abs(d) < 0.5:
+                image.putpixel((x, y), (255, 255, 255, 255))
+            elif abs(d) < 1.6 + 0.25 * min(y, 7 - y) and y > 1:
+                # vanes, softer away from the quill, a notch every third row so it reads as barbs
+                a = 205 if (y + (1 if d > 0 else 0)) % 3 else 140
+                image.putpixel((x, y), (236, 236, 236, a))
+    return image
+
+
+TEAR_SIDE = 16
+
+
+def fold_tear(frame):
+    """Six frames of a jagged slit in space, 16x16: it splits open along a crooked seam, gapes, and
+    seals from both ends. A white core where space has parted, a grey fray either side of it, and a
+    few splinters flaking off the lips while it is widest."""
+    image = Image.new("RGBA", (TEAR_SIDE, TEAR_SIDE), (0, 0, 0, 0))
+    reach = [2.0, 4.5, 6.5, 7.5, 5.5, 2.5][frame]
+    width = [0.5, 0.9, 1.3, 1.5, 1.0, 0.4][frame]
+    centre = 7.5
+
+    def seam(y):
+        # a crooked line, not a sine: the bends sit where a fixed hash puts them
+        return centre + 1.1 * math.sin(y * 0.9) + 0.6 * (((y * 7) % 5) - 2) / 2.0
+
+    for y in range(TEAR_SIDE):
+        dy = abs(y + 0.5 - TEAR_SIDE / 2.0)
+        if dy > reach:
+            continue
+        # the slit narrows to a point at each end
+        taper = 1.0 - (dy / (reach + 0.5)) ** 2
+        half = width * taper
+        sx = seam(y)
+        for x in range(TEAR_SIDE):
+            d = abs(x + 0.5 - sx)
+            if d <= half + 0.35:
+                image.putpixel((x, y), WHITE + (255,))
+            elif d <= half + 1.6:
+                a = int(170 * (1.0 - (d - half - 0.35) / 1.25))
+                if a > 10:
+                    image.putpixel((x, y), (205, 205, 205, a))
+    if 2 <= frame <= 4:
+        # splinters: fixed spots off the lips, never the same three frames running
+        for i in range(5):
+            y = (3 + i * 3 + frame) % TEAR_SIDE
+            side = 1 if (i + frame) % 2 else -1
+            x = int(seam(y) + side * (width + 2.5 + (i % 2)))
+            if 0 <= x < TEAR_SIDE and abs(y + 0.5 - TEAR_SIDE / 2.0) < reach:
+                image.putpixel((x, y), (235, 235, 235, 220))
+    return image
+
+
 def sigil_layers(rows):
     """The core (strokes at 2x, one texel in from the edge) and the glow (the texels touching a
     stroke: opaque edge-on, softer where only a corner touches). Pale grey, the ink is the hue."""
@@ -195,6 +256,8 @@ def main():
         "shard": [shard(i) for i in range(len(SHARDS))],
         "mote": [mote(i) for i in range(4)],
         "wisp": [wisp(i) for i in range(8)],
+        "feather": [feather(i) for i in range(3)],
+        "fold_tear": [fold_tear(i) for i in range(6)],
     }
     for name, frames in sets.items():
         names = []

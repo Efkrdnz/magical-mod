@@ -5,6 +5,7 @@ import com.efkrdnz.magical.magic.CounterableSkillThreat;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSchool;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
+import com.efkrdnz.magical.magic.apex.MassCodec;
 import com.efkrdnz.magical.magic.service.InterceptableSpell;
 import com.efkrdnz.magical.magic.visual.Accent;
 import com.efkrdnz.magical.magic.SpacePocketService;
@@ -139,9 +140,10 @@ public final class PrimordialService {
         return s.canBeReplaced() && s.getFluidState().isEmpty() && !s.hasBlockEntity();
     }
 
-    /** Ground no catastrophe may touch: the shell of a pocket room, a dreamscape. */
-    private static boolean sacred(ServerLevel level, BlockPos pos) {
-        return SpacePocketService.isProtectedPocketShell(level, pos) || DreamService.isDream(level, pos);
+    /** Ground no catastrophe may touch: the shell of a pocket room, a dreamscape, the overworld tower. */
+    public static boolean sacred(ServerLevel level, BlockPos pos) {
+        return SpacePocketService.isProtectedPocketShell(level, pos) || DreamService.isDream(level, pos)
+                || com.efkrdnz.magical.tower.site.TowerGuard.protects(level, pos);
     }
 
     /**
@@ -156,6 +158,28 @@ public final class PrimordialService {
         if (edit == null || !carvable(level, pos)) {
             return null;
         }
+        List<BlockPos> hanging = hanging(level, pos);
+        if (hanging == null) {
+            return null;
+        }
+        for (BlockPos n : hanging) {
+            ConjuredTerrainService.replace(level, edit, n, Blocks.AIR.defaultBlockState());
+        }
+        BlockState was = level.getBlockState(pos);
+        ConjuredTerrainService.replace(level, edit, pos, replacement);
+        if (!replacement.isAir()) {
+            matter(level).add(pos.immutable());
+        }
+        return was;
+    }
+
+    /**
+     * What hangs on a block a cut would take with it - a torch, a rail, a flower, a carpet - or null
+     * when the cut is refused outright: a neighbour that is not loaded, holds a fluid, a block entity
+     * or a portal, sand or gravel over it, or something hanging there that cannot be recorded. Asked
+     * by every cut, borrowed or lasting, so a catastrophe refuses the same cells whichever it is.
+     */
+    public static List<BlockPos> hanging(ServerLevel level, BlockPos pos) {
         List<BlockPos> hanging = new ArrayList<>();
         for (Direction side : Direction.values()) {
             BlockPos n = pos.relative(side);
@@ -179,15 +203,7 @@ public final class PrimordialService {
             }
             hanging.add(n);
         }
-        for (BlockPos n : hanging) {
-            ConjuredTerrainService.replace(level, edit, n, Blocks.AIR.defaultBlockState());
-        }
-        BlockState was = level.getBlockState(pos);
-        ConjuredTerrainService.replace(level, edit, pos, replacement);
-        if (!replacement.isAir()) {
-            matter(level).add(pos.immutable());
-        }
-        return was;
+        return hanging;
     }
 
     /** Put a block where there was room for one, through the edit; it is conjured matter until given back. */

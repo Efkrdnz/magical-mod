@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,powered=false": {
+      "model": "magical:block/arcane_turret"
+    },
+    "facing=north,powered=true": {
+      "model": "magical:block/arcane_turret"
+    },
+    "facing=east,powered=false": {
+      "model": "magical:block/arcane_turret",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "magical:block/arcane_turret",
+      "y": 90
+    },
+    "facing=south,powered=false": {
+      "model": "magical:block/arcane_turret",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "magical:block/arcane_turret",
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "magical:block/arcane_turret",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "magical:block/arcane_turret",
+      "y": 270
+    }
+  }
+}

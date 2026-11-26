@@ -1,0 +1,18 @@
+{
+  "vertex": "magical:core/rendertype_rend",
+  "fragment": "magical:core/rendertype_rend",
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "RendMode", "type": "int", "count": 1, "values": [ 0 ] },
+    { "name": "RendTime", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "RendA", "type": "float", "count": 4, "values": [ 1.0, 1.0, 0.0, 0.0 ] },
+    { "name": "RendB", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+    { "name": "RendC", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+    { "name": "RendEye", "type": "float", "count": 3, "values": [ 0.0, 0.0, -1.0 ] }
+  ]
+}

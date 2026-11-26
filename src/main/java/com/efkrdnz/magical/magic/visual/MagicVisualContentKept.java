@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.visual;
 
 import com.efkrdnz.magical.magic.MagicContent;
+import com.efkrdnz.magical.magic.visual.name.SkillNameStyle;
 
 /**
  * Profiles for the KEPT skills (space_walker, black_flames + subs, gabriel + subs, negative-tier
@@ -36,7 +37,16 @@ public final class MagicVisualContentKept {
                 .throughTerrain(true)
                 .silhouette(Silhouette.custom("gabriel", 3.0F))
                 .release(ReleaseMode.LIFT, ProfileCues.FirstPersonPreset.CASTER_SURGE)
-                .impact(FxKinds.Mark.RAY_BURST, FxKinds.Smoke.FEATHER, FxKinds.Overlay.BLOOM_RAYS));
+                .impact(FxKinds.Mark.RAY_BURST, FxKinds.Smoke.FEATHER, FxKinds.Overlay.BLOOM_RAYS)
+                // the gold its name has always been written in, now declared rather than special-cased
+                .nameStyle(SkillNameStyle.solid(0xFFD700).bold()));
+        // Gabriel's command keeps the wheel's own look; only its name is lettered, pale gold with a
+        // white band crossing it, so Final Judgement reads apart from Gabriel in the wheel and in chat.
+        // Sub-skills sit outside the Tier 5 uniqueness check, so this is a choice rather than a rule.
+        VisualProfiles.register(MagicContent.GABRIEL_JUDGEMENT, VisualProfile.builder(MagicContent.GABRIEL_JUDGEMENT)
+                .material(SchoolMaterial.LIGHT)
+                .anchor(CircleAnchor.NONE)
+                .nameStyle(SkillNameStyle.sweep(0xFFE08A, 0xFFFFFF, 50, 2.5F).bold()));
         VisualProfiles.register(MagicContent.ABYSSAL_DISCHARGE, VisualProfile.builder(MagicContent.ABYSSAL_DISCHARGE)
                 .material(SchoolMaterial.VOID)
                 .circle(CircleScript.of(SchoolMaterial.VOID).emblem(EmblemId.VOID_RING).frame(9).band(GlyphKind.WAVE_BAND, 18).stamps(StampId.TOOTH, 9).core(CoreKind.RIPPLE, ColorRole.INK).spin(SpinSignature.SLOW))

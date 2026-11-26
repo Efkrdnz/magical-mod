@@ -8,6 +8,7 @@ import com.efkrdnz.magical.magic.SpaceRuleOperation;
 import com.efkrdnz.magical.magic.SpaceTargetGroup;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicDamageService;
+import com.efkrdnz.magical.magic.kinesis.rend.Squeeze;
 import com.efkrdnz.magical.magic.service.Bodies;
 import com.efkrdnz.magical.registry.MagicalAttachments;
 import com.efkrdnz.magical.registry.MagicalEntities;
@@ -65,6 +66,17 @@ public final class SpaceSubspaceEntity extends DomainEntity {
     private static final EntityDataAccessor<Integer> BOUNDARY_TARGET = SynchedEntityData.defineId(SpaceSubspaceEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COLLISION_OPERATION = SynchedEntityData.defineId(SpaceSubspaceEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> COLLISION_TARGET = SynchedEntityData.defineId(SpaceSubspaceEntity.class, EntityDataSerializers.INT);
+    /** As large as it was raised; the hands of Space may have drawn it in since. */
+    private static final EntityDataAccessor<Float> RAISED = SynchedEntityData.defineId(SpaceSubspaceEntity.class, EntityDataSerializers.FLOAT);
+    /** The twelve operation accessors in {@link SpaceRuleCategory} order, so a category reads its law by ordinal. */
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Integer>[] OPERATIONS = new EntityDataAccessor[] {GRAVITY_OPERATION, VELOCITY_OPERATION,
+            ACCELERATION_OPERATION, AIR_RESISTANCE_OPERATION, PRESSURE_OPERATION, MASS_OPERATION, TIME_FLOW_OPERATION,
+            VECTOR_FIELD_OPERATION, ENTROPY_OPERATION, FRICTION_OPERATION, BOUNDARY_OPERATION, COLLISION_OPERATION};
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Integer>[] TARGETS = new EntityDataAccessor[] {GRAVITY_TARGET, VELOCITY_TARGET,
+            ACCELERATION_TARGET, AIR_RESISTANCE_TARGET, PRESSURE_TARGET, MASS_TARGET, TIME_FLOW_TARGET,
+            VECTOR_FIELD_TARGET, ENTROPY_TARGET, FRICTION_TARGET, BOUNDARY_TARGET, COLLISION_TARGET};
     private final Set<Integer> reversedAccelerationEntityIds = new HashSet<>();
     /** Players this subspace granted flight to, so it only ever revokes what it gave. */
 
@@ -83,6 +95,10 @@ public final class SpaceSubspaceEntity extends DomainEntity {
     private final Map<Integer, Boolean> lastInside = new HashMap<>();
     private final SubspaceCrossings crossings = new SubspaceCrossings();
     private int[] lastLaws;
+    /** Share of the way to where the wall is now that it is drawn going, a tick. */
+    private static final float WALL_EASE = 0.3F;
+    private float shownRadius = -1.0F;
+    private float lastShownRadius = -1.0F;
 
     /**
      * The twelve law ordinals in category order, which is the whole of what the boundary draws.
@@ -108,6 +124,26 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         };
     }
 
+    /** The law written in one category, or null. Every law is synced, so this reads the same on both sides. */
+    public SpaceRuleOperation law(SpaceRuleCategory category) {
+        return operation(entityData.get(OPERATIONS[category.ordinal()]));
+    }
+
+    /** Who the law in one category is written for. */
+    public SpaceTargetGroup lawTarget(SpaceRuleCategory category) {
+        return target(entityData.get(TARGETS[category.ordinal()]));
+    }
+
+    /** Whether a point is inside the sphere: what a spell or a hit is measured by. */
+    public boolean containsPoint(Vec3 point) {
+        return point.distanceToSqr(position()) <= radius() * radius();
+    }
+
+    /** Whether this body wrote the domain. By entity id, which both sides know. */
+    public boolean ownedBy(Entity entity) {
+        return entity != null && entity.getId() == ownerId();
+    }
+
     /** How far a law's mark has settled onto the wall: 0 the tick it arrives, 1 once it is written. */
     public float lawSettle01(int slot, float age) {
         if (slot < 0 || slot >= lawChangedAt.length) {
@@ -125,9 +161,31 @@ public final class SpaceSubspaceEntity extends DomainEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
+            lastShownRadius = shownRadius < 0.0F ? radius() : shownRadius;
+            shownRadius = lastShownRadius + (radius() - lastShownRadius) * WALL_EASE;
             watchLaws();
             watchCrossings();
         }
+    }
+
+    /** As large as it was raised. */
+    public float raised() {
+        return entityData.get(RAISED);
+    }
+
+    /** How many times as hard its laws pull and hurt for having been drawn in. */
+    public float density() {
+        return Squeeze.density(radius(), raised());
+    }
+
+    /** Its wall somewhere else, and no less of it inside. */
+    public void squeeze(float radius) {
+        setRadius(Mth.clamp(radius, Math.min(Squeeze.SMALLEST, raised()), raised()));
+    }
+
+    /** Where the wall is drawn: on its way to where it is. */
+    public float shownRadius(float partial) {
+        return shownRadius < 0.0F ? radius() : Mth.lerp(partial, lastShownRadius, shownRadius);
     }
 
     /** Notices a law arriving or going dark, so its mark can settle in rather than blink on. */
@@ -175,6 +233,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         entity.setPos(owner.getX(), owner.getY() + owner.getBbHeight() * 0.5D, owner.getZ());
         entity.setOwner(owner);
         entity.setRadius(Mth.clamp(radius, 5.0F, MAX_RADIUS));
+        entity.entityData.set(RAISED, entity.radius());
         entity.setFollowOwner(followOwner);
         return entity;
     }
@@ -206,6 +265,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         builder.define(BOUNDARY_TARGET, SpaceTargetGroup.EVERYTHING_EXCEPT_USER.ordinal());
         builder.define(COLLISION_OPERATION, NO_RULE);
         builder.define(COLLISION_TARGET, SpaceTargetGroup.EVERYTHING_EXCEPT_USER.ordinal());
+        builder.define(RAISED, 5.0F);
     }
 
     public void applyRule(SpaceRuleCategory category, SpaceRuleOperation operation, SpaceTargetGroup targetGroup) {
@@ -335,9 +395,9 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         Vec3 motion = entity.getDeltaMovement();
         double y = switch (operation) {
             case REMOVE_GRAVITY -> Math.max(0.0D, motion.y);
-            case DECREASE_GRAVITY -> motion.y + 0.035D;
-            case INCREASE_GRAVITY -> motion.y - 0.075D;
-            case REVERSE_GRAVITY -> motion.y + 0.13D;
+            case DECREASE_GRAVITY -> motion.y + 0.035D * density();
+            case INCREASE_GRAVITY -> motion.y - 0.075D * density();
+            case REVERSE_GRAVITY -> motion.y + 0.13D * density();
             case CONTROL_GRAVITY -> controlFlight(entity, motion);
             default -> motion.y;
         };
@@ -368,7 +428,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         }
         Vec3 motion = entity.getDeltaMovement();
         Vec3 next = switch (operation) {
-            case ACCELERATE -> accelerate(entity, motion, 0.085D);
+            case ACCELERATE -> accelerate(entity, motion, 0.085D * density());
             case DECELERATE -> motion.scale(0.89D);
             case REMOVE_ACCELERATION -> removeAcceleration(entity, motion);
             case REVERSE_ACCELERATION -> reverseAccelerationOnce(entity, motion);
@@ -432,7 +492,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
             if (operation == SpaceRuleOperation.VACUUM) {
                 living.setAirSupply(Math.max(-20, living.getAirSupply() - 8));
                 if (living.getAirSupply() <= 0 && tickCount % 20 == Math.floorMod(entity.getId(), 20)) {
-                    MagicDamageService.hurt(living, damageSources().drown(), 2.0F, MagicContent.MANIPULATE_SPACE.id(), false);
+                    MagicDamageService.hurt(living, damageSources().drown(), 2.0F * density(), MagicContent.MANIPULATE_SPACE.id(), false);
                 }
             } else if (operation == SpaceRuleOperation.THIN_AIR) {
                 living.setAirSupply(Math.max(-5, living.getAirSupply() - 1));
@@ -452,10 +512,10 @@ public final class SpaceSubspaceEntity extends DomainEntity {
             Vec3 radial = fromCenter.lengthSqr() < 1.0E-5D ? Vec3.ZERO : fromCenter.normalize();
             Vec3 motion = entity.getDeltaMovement();
             Vec3 next = switch (operation) {
-                case CRUSH_PRESSURE -> motion.add(radial.scale(-0.055D)).scale(0.93D);
-                case EXPAND_PRESSURE -> motion.add(radial.scale(0.075D));
-                case IMPLODE_PRESSURE -> motion.add(radial.scale(-0.18D));
-                case BURST_PRESSURE -> motion.add(radial.scale(0.22D));
+                case CRUSH_PRESSURE -> motion.add(radial.scale(-0.055D * density())).scale(0.93D);
+                case EXPAND_PRESSURE -> motion.add(radial.scale(0.075D * density()));
+                case IMPLODE_PRESSURE -> motion.add(radial.scale(-0.18D * density()));
+                case BURST_PRESSURE -> motion.add(radial.scale(0.22D * density()));
                 default -> motion;
             };
             entity.setDeltaMovement(capMotion(next, operation == SpaceRuleOperation.BURST_PRESSURE ? 2.85D : 2.25D));
@@ -463,10 +523,10 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         }
         if (pass.consequences() && entity instanceof LivingEntity living) {
             if (operation == SpaceRuleOperation.CRUSH_PRESSURE && tickCount % 12 == Math.floorMod(entity.getId(), 12)) {
-                MagicDamageService.hurt(living, damageSources().magic(), 1.25F, MagicContent.MANIPULATE_SPACE.id(), false);
+                MagicDamageService.hurt(living, damageSources().magic(), 1.25F * density(), MagicContent.MANIPULATE_SPACE.id(), false);
             } else if ((operation == SpaceRuleOperation.IMPLODE_PRESSURE || operation == SpaceRuleOperation.BURST_PRESSURE)
                     && tickCount % 18 == Math.floorMod(entity.getId(), 18)) {
-                MagicDamageService.hurt(living, damageSources().magic(), 0.75F, MagicContent.MANIPULATE_SPACE.id(), false);
+                MagicDamageService.hurt(living, damageSources().magic(), 0.75F * density(), MagicContent.MANIPULATE_SPACE.id(), false);
             }
         }
     }
@@ -479,8 +539,8 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         if (pass.moves()) {
             Vec3 motion = entity.getDeltaMovement();
             Vec3 next = switch (operation) {
-                case LIGHTEN_MASS -> new Vec3(motion.x * 1.05D, motion.y + 0.026D, motion.z * 1.05D);
-                case WEIGH_DOWN -> new Vec3(motion.x * 0.78D, motion.y - 0.09D, motion.z * 0.78D);
+                case LIGHTEN_MASS -> new Vec3(motion.x * 1.05D, motion.y + 0.026D * density(), motion.z * 1.05D);
+                case WEIGH_DOWN -> new Vec3(motion.x * 0.78D, motion.y - 0.09D * density(), motion.z * 0.78D);
                 case ANCHOR_MASS -> motion.scale(0.32D);
                 case NORMALIZE_MASS -> new Vec3(motion.x * 0.92D, motion.y * 0.92D, motion.z * 0.92D);
                 default -> motion;
@@ -548,7 +608,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
             case CONVERGE -> horizontal.lengthSqr() < 1.0E-5D ? Vec3.ZERO : horizontal.normalize().scale(-0.12D);
             default -> Vec3.ZERO;
         };
-        Vec3 next = motion.add(impulse);
+        Vec3 next = motion.add(impulse.scale(density()));
         if (operation == SpaceRuleOperation.ORBIT || operation == SpaceRuleOperation.CONVERGE) {
             next = new Vec3(next.x, next.y * 0.96D, next.z);
         }
@@ -565,14 +625,14 @@ public final class SpaceSubspaceEntity extends DomainEntity {
             Vec3 motion = entity.getDeltaMovement();
             Vec3 next = switch (operation) {
                 case STABILIZE_ENTROPY -> motion.scale(0.82D);
-                case DESTABILIZE_ENTROPY -> motion.add(entropyImpulse(entity, 0.032D));
-                case CHAOTIC_MOTION -> motion.add(entropyImpulse(entity, 0.085D));
+                case DESTABILIZE_ENTROPY -> motion.add(entropyImpulse(entity, 0.032D * density()));
+                case CHAOTIC_MOTION -> motion.add(entropyImpulse(entity, 0.085D * density()));
                 default -> motion;
             };
             if (operation == SpaceRuleOperation.CHAOTIC_MOTION && tickCount % 11 == Math.floorMod(entity.getId(), 11)) {
                 Vec3 fromCenter = entity.position().subtract(position());
                 if (fromCenter.lengthSqr() > 1.0E-5D) {
-                    next = next.add(fromCenter.normalize().scale(0.12D * (Math.floorMod(tickCount + entity.getId(), 2) == 0 ? 1.0D : -1.0D)));
+                    next = next.add(fromCenter.normalize().scale(0.12D * density() * (Math.floorMod(tickCount + entity.getId(), 2) == 0 ? 1.0D : -1.0D)));
                 }
             }
             entity.setDeltaMovement(capMotion(next, operation == SpaceRuleOperation.CHAOTIC_MOTION ? 2.75D : 2.15D));
@@ -657,6 +717,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(RAISED, tag.contains("Raised") ? tag.getFloat("Raised") : radius());
         entityData.set(GRAVITY_OPERATION, tag.getInt("GravityOperation"));
         entityData.set(GRAVITY_TARGET, tag.getInt("GravityTarget"));
         entityData.set(VELOCITY_OPERATION, tag.getInt("VelocityOperation"));
@@ -688,6 +749,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putFloat("Raised", raised());
         tag.putInt("GravityOperation", entityData.get(GRAVITY_OPERATION));
         tag.putInt("GravityTarget", entityData.get(GRAVITY_TARGET));
         tag.putInt("VelocityOperation", entityData.get(VELOCITY_OPERATION));
@@ -823,7 +885,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         boolean inside = signedDistance <= 0.0D;
         double strength = 0.08D + (1.0D - Math.min(1.0D, Math.abs(signedDistance) / BOUNDARY_THICKNESS)) * 0.22D;
         Vec3 direction = inside ? radial.scale(-1.0D) : radial;
-        entity.setDeltaMovement(capMotion(entity.getDeltaMovement().add(direction.scale(strength)), 2.65D));
+        entity.setDeltaMovement(capMotion(entity.getDeltaMovement().add(direction.scale(strength * density())), 2.65D));
         entity.hasImpulse = true;
     }
 
@@ -831,7 +893,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
     private void attractToBoundary(Entity entity, Vec3 radial, double signedDistance) {
         double strength = Mth.clamp(Math.abs(signedDistance) / Math.max(1.0D, radius()), 0.08D, 0.26D);
         Vec3 direction = signedDistance <= 0.0D ? radial : radial.scale(-1.0D);
-        entity.setDeltaMovement(capMotion(entity.getDeltaMovement().add(direction.scale(strength)), 2.55D));
+        entity.setDeltaMovement(capMotion(entity.getDeltaMovement().add(direction.scale(strength * density())), 2.55D));
         entity.hasImpulse = true;
     }
 
@@ -933,7 +995,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
         }
         // Staggered by entity id so a crowd does not all take damage on the same tick.
         if (pass.consequences() && entity instanceof LivingEntity living && tickCount % 10 == Math.floorMod(entity.getId(), 10)) {
-            living.hurt(damageSources().magic(), Mth.clamp((float) (1.0D + relativeImpact * 2.2D), 1.0F, 4.0F));
+            living.hurt(damageSources().magic(), Mth.clamp((float) (1.0D + relativeImpact * 2.2D), 1.0F, 4.0F) * density());
         }
     }
 

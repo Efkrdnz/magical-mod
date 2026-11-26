@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Storm Skin",
+  "about": "Every blow you take shocks everything round you, three times",
+  "tags": ["armour", "chestplate", "storm", "defence"],
+  "check": "tap:struck run:40 cast:1",
+  "plate": "chest",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 5], "value": 2},
+    {"at": [3, 5], "value": 2},
+    {"at": [4, 5], "value": 2},
+    {"at": [6, 5], "trigger": "struck"},
+    {"at": [8, 5], "spell": {"verses": ["magical:storm_ring"], "from": "feet", "at": "self"}, "value": 2}
+  ]
+}

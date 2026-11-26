@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "E": "magical:etching_dust",
+    "Q": "minecraft:quartz",
+    "C": "minecraft:comparator",
+    "S": "minecraft:smooth_stone"
+  },
+  "pattern": [
+    " E ",
+    "QCQ",
+    "SSS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:arcane_relay"
+  }
+}

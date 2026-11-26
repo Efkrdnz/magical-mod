@@ -60,11 +60,16 @@ public final class CodexLayout {
     public static final int LEFT_X = 18;
     public static final int LEFT_W = 142;
 
-    /** The Below / Above toggle, beside the section label. */
-    public static final int BELOW_X = 108;
+    /** The Below / Above toggle, at the right end of the section label's row. */
+    public static final int BELOW_W = 36;
+    public static final int BELOW_X = LEFT_X + LEFT_W - BELOW_W;
     public static final int BELOW_Y = 48;
-    public static final int BELOW_W = 52;
     public static final int BELOW_H = 14;
+    /** The Authority page's toggle, left of Below; drawn only for an Authority holder. */
+    public static final int AUTHORITY_W = 52;
+    public static final int AUTHORITY_X = BELOW_X - 2 - AUTHORITY_W;
+    /** The Magic page's toggle (everyone's Grimoire and incantations), left of whatever is beside it. */
+    public static final int MAGIC_W = 32;
 
     public static final int PYRAMID_Y = 66;
     public static final int PYRAMID_ROW_H = 20;
@@ -118,6 +123,11 @@ public final class CodexLayout {
     public static final int DETAIL_TEXT_DX = 32;
     public static final int DETAIL_CONTENT_DX = 6;
     public static final int DETAIL_CONTENT_W = 236;
+    public static final int PERK_HEADER_H = 16;
+    public static final int PERK_CARD_H = 18;
+    public static Rect perkCard(int left, int top, int index) {
+        return new Rect("perk" + index, left, top + PERK_HEADER_H + index * (PERK_CARD_H + 2), DETAIL_CONTENT_W - 8, PERK_CARD_H);
+    }
     public static final int DETAIL_SCROLL_X = 420;
 
     // ---- the Loadouts tab -----------------------------------------------------------------------
@@ -128,7 +138,11 @@ public final class CodexLayout {
     public static final int LIST_ROW_H = 17;
     public static final int LIST_ROW_STRIDE = 20;
 
-    public static final int LIST_ACTION_Y = LIST_Y + MagicContent.MAX_LOADOUTS * LIST_ROW_STRIDE + 8;
+    /** Rows the list shows at once; past this it scrolls rather than pushing New/Delete down. */
+    public static final int VISIBLE_LOADOUTS = 6;
+    public static final int LIST_SCROLL_X = LIST_X + LIST_W + 2;
+
+    public static final int LIST_ACTION_Y = LIST_Y + VISIBLE_LOADOUTS * LIST_ROW_STRIDE + 8;
     public static final int LIST_ACTION_W = 80;
     public static final int LIST_ACTION_H = 18;
     public static final int DELETE_X = LIST_X + 86;
@@ -257,12 +271,29 @@ public final class CodexLayout {
 
     // ---- the Skills tab -------------------------------------------------------------------------
 
-    public static Rect pyramidLabel() {
-        return sectionLabel("pyramid label", LEFT_X, 80);
+    /** What is left of the row left of the toggles; the screen draws the label only where it fits. */
+    public static Rect pyramidLabel(boolean authorityShown) {
+        return sectionLabel("pyramid label", LEFT_X, magicToggle(authorityShown).x() - LEFT_X - 2);
     }
 
     public static Rect belowToggle() {
         return new Rect("below toggle", BELOW_X, BELOW_Y, BELOW_W, BELOW_H);
+    }
+
+    public static Rect authorityToggle() {
+        return new Rect("authority toggle", AUTHORITY_X, BELOW_Y, AUTHORITY_W, BELOW_H);
+    }
+
+    /** Packed against Authority when it is shown and against Below when it is not, so no gap opens. */
+    public static Rect magicToggle(boolean authorityShown) {
+        int right = authorityShown ? AUTHORITY_X : BELOW_X;
+        return new Rect("magic toggle", right - 2 - MAGIC_W, BELOW_Y, MAGIC_W, BELOW_H);
+    }
+
+    /** Open Grimoire, at the right of the detail header, over the Grimoire's detail only. */
+    public static Rect openGrimoireButton() {
+        int w = 78;
+        return new Rect("open grimoire", DETAIL_X + DETAIL_W - 8 - w, DETAIL_Y + 8, w, 14);
     }
 
     /** The space {@code rows} tier blocks take, with the gap after the last one left off. */
@@ -376,11 +407,59 @@ public final class CodexLayout {
         return new Rect("detail scrollbar", DETAIL_SCROLL_X, DETAIL_Y + DETAIL_HEADER_H, SCROLLBAR_W, DETAIL_H - DETAIL_HEADER_H - 4);
     }
 
+    // ---- the detail's scrolled content, measured from its left edge and its top -----------------
+    //
+    // Top to bottom: the two stat lines, the tuning rows (and a family's commands), then the
+    // description. The rows used to come after the description, which put them below the fold for
+    // every skill with a long one - the three catastrophes among them - so the rows lead now and a
+    // first row is in the first viewport whatever the skill says about itself.
+
+    public static final int STAT_LINES_DY = 5;
+    public static final int TUNING_DY = 40;
+    public static final int TUNING_ROW_H = 18;
+    public static final int TUNE_MINUS_DX = 110;
+    public static final int TUNE_VALUE_DX = 148;
+    public static final int TUNE_PLUS_DX = 168;
+    public static final int TUNE_BUTTON_W = 16;
+    public static final int TUNE_BUTTON_H = 12;
+    /** What the stat reaches with the points spent, right-aligned in its own column past the plus. */
+    public static final int EFFECT_DX = 188;
+    public static final int EFFECT_RIGHT_DX = DETAIL_CONTENT_W;
+    /** A command's head: its name, then its mana and cooldown. An epithet adds a line. */
+    public static final int SUBSKILL_HEAD_H = 27;
+    public static final int EPITHET_H = 10;
+    /** The family header over its commands. */
+    public static final int FAMILY_HEADER_H = 14;
+    public static final int FAMILY_GAP = 8;
+    /** A row of a family with nothing on it yet. */
+    public static final int BLANK_H = 16;
+    public static final int DESCRIPTION_GAP = 8;
+
+    /** The minus of a tuning row whose text sits at {@code rowY}. */
+    public static Rect tuneMinus(int rowY) {
+        return new Rect("tune minus", TUNE_MINUS_DX, rowY - 2, TUNE_BUTTON_W, TUNE_BUTTON_H);
+    }
+
+    public static Rect tunePlus(int rowY) {
+        return new Rect("tune plus", TUNE_PLUS_DX, rowY - 2, TUNE_BUTTON_W, TUNE_BUTTON_H);
+    }
+
+    public static Rect tuneEffect(int rowY) {
+        return new Rect("tune effect", EFFECT_DX, rowY, EFFECT_RIGHT_DX - EFFECT_DX, 9);
+    }
+
+    /** The bottom of a skill's first tuning row, from the top of the content. */
+    public static int firstTuningRowBottom() {
+        return TUNING_DY + TUNE_BUTTON_H;
+    }
+
     /** Every rectangle the Skills tab draws or hit-tests when the pyramid has {@code rows} tiers. */
     public static List<Rect> skillsTabRects(int rows) {
         List<Rect> rects = new ArrayList<>();
-        rects.add(pyramidLabel());
+        rects.add(pyramidLabel(true));
         rects.add(belowToggle());
+        rects.add(authorityToggle());
+        rects.add(magicToggle(true));
         rects.add(pyramidArea(rows));
         rects.add(skillList(rows));
         rects.add(skillScrollbar(rows));
@@ -406,12 +485,25 @@ public final class CodexLayout {
         return new Rect("bind target", BIND_TARGET_X, SECTION_Y, BIND_TARGET_W, LABEL_H);
     }
 
+    /** A visible row of the list, counted from the top of the window rather than of the loadouts. */
     public static Rect loadoutRow(int index) {
         return new Rect("loadout row " + index, LIST_X, LIST_Y + index * LIST_ROW_STRIDE, LIST_W, LIST_ROW_H);
     }
 
+    /** The visible row under the cursor; add the scroll to get the loadout. */
     public static int loadoutRowAt(double lx, double ly) {
-        return stripIndex(ly - LIST_Y, LIST_ROW_H, LIST_ROW_STRIDE, MagicContent.MAX_LOADOUTS, lx >= LIST_X && lx < LIST_X + LIST_W);
+        return stripIndex(ly - LIST_Y, LIST_ROW_H, LIST_ROW_STRIDE, VISIBLE_LOADOUTS, lx >= LIST_X && lx < LIST_X + LIST_W);
+    }
+
+    /** The whole window, rows and the gaps between them, for the scroll wheel. */
+    public static Rect loadoutList() {
+        return new Rect("loadout list", LIST_X, LIST_Y, LIST_SCROLL_X + SCROLLBAR_W - LIST_X,
+                (VISIBLE_LOADOUTS - 1) * LIST_ROW_STRIDE + LIST_ROW_H);
+    }
+
+    public static Rect loadoutScrollbar() {
+        return new Rect("loadout scrollbar", LIST_SCROLL_X, LIST_Y, SCROLLBAR_W,
+                (VISIBLE_LOADOUTS - 1) * LIST_ROW_STRIDE + LIST_ROW_H);
     }
 
     public static Rect newButton() {
@@ -462,9 +554,10 @@ public final class CodexLayout {
         List<Rect> rects = new ArrayList<>();
         rects.add(loadoutsLabel());
         rects.add(bindTarget());
-        for (int index = 0; index < MagicContent.MAX_LOADOUTS; index++) {
+        for (int index = 0; index < VISIBLE_LOADOUTS; index++) {
             rects.add(loadoutRow(index));
         }
+        rects.add(loadoutScrollbar());
         rects.add(newButton());
         rects.add(deleteButton());
         rects.add(nameLabel());

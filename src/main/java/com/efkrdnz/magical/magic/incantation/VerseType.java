@@ -30,6 +30,20 @@ public enum VerseType {
         return this == MODIFIER || this == PASSIVE || this == CONTROL || this == MULTICAST;
     }
 
+    /** A colour per type, so a deck reads before a name is read: the Grimoire grid and the verse item's tooltip. */
+    public int color() {
+        return switch (this) {
+            case PROJECTILE -> 0x5FD4FF;
+            case STATIC -> 0x7FE0A8;
+            case MODIFIER -> 0xF7D774;
+            case MULTICAST -> 0xB48AFF;
+            case MATERIAL -> 0xC8A878;
+            case CONTROL -> 0xFF9E6B;
+            case UTILITY -> 0x9FE7E7;
+            case PASSIVE -> 0xD0D0D0;
+        };
+    }
+
     /** What makes a payload worth spawning a Latch for, and what an Impose may target. */
     public boolean payloadWorthy() {
         return this == PROJECTILE || this == STATIC || this == MATERIAL || this == UTILITY;

@@ -1,0 +1,15 @@
+{
+  "type": "magical:torn_firmament",
+  "generator": {
+    "type": "magical:torn_firmament",
+    "biome_source": {
+      "type": "magical:torn_firmament",
+      "plateau": "magical:firmament_plateau",
+      "fractures": "magical:firmament_fractures",
+      "drift": "magical:firmament_drift",
+      "shardfield": "magical:firmament_shardfield",
+      "rift": "magical:firmament_rift",
+      "abyss": "magical:firmament_abyss"
+    }
+  }
+}

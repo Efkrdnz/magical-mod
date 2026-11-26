@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Executioner",
+  "about": "When you are nearly done, every strike throws a heavy, keen shard",
+  "tags": ["weapon", "sword"],
+  "check": "tap:strike run:40 cast:0 close:low tap:strike run:40 cast:1",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "o─cc─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 2},
+    {"at": [3, 2], "value": 2},
+    {"at": [5, 2], "trigger": "low"},
+    {"at": [7, 2], "trigger": "strike"},
+    {"at": [9, 2], "spell": {"verses": ["magical:ballast", "magical:keen_edge", "magical:shard"], "from": "plate", "at": "struck"}, "value": 2}
+  ]
+}

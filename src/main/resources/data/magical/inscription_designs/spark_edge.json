@@ -1,0 +1,17 @@
+{
+  "magical_inscription": 1,
+  "name": "Spark Edge",
+  "about": "Needles off every swing",
+  "tags": ["weapon", "sword"],
+  "check": "run:20 cast:0 tap:swing run:20 cast:1",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">─/─SPARK─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "swing"},
+    {"at": [10, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

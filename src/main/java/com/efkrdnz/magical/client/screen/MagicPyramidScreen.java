@@ -12,6 +12,7 @@ import com.efkrdnz.magical.client.ClientMagicState;
 import com.efkrdnz.magical.client.hud.HudDebug;
 import com.efkrdnz.magical.client.screen.CodexLayout.Rect;
 import com.efkrdnz.magical.client.screen.creator.SpellCreatorScreen;
+import com.efkrdnz.magical.client.text.SkillNameText;
 import com.efkrdnz.magical.magic.BloodService;
 import com.efkrdnz.magical.magic.EldritchService;
 import com.efkrdnz.magical.magic.MagicContent;
@@ -25,23 +26,33 @@ import com.efkrdnz.magical.magic.MagicSkillTuning;
 import com.efkrdnz.magical.magic.MagicSkillTuningView;
 import com.efkrdnz.magical.magic.MagicSkillType;
 import com.efkrdnz.magical.magic.MagicTuningStat;
+import com.efkrdnz.magical.magic.TuningReadout;
+import com.efkrdnz.magical.magic.SkillPerks;
+import com.efkrdnz.magical.magic.SkillPerk;
+import com.efkrdnz.magical.magic.primordial.PrimordialRules;
+import com.efkrdnz.magical.network.SetSkillPerkPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.efkrdnz.magical.magic.PlayerMagicState;
 import com.efkrdnz.magical.magic.blood.BloodPrices;
 import com.efkrdnz.magical.magic.blood.BloodSacrificeService;
 import com.efkrdnz.magical.magic.blood.shape.BloodShapeRules;
+import com.efkrdnz.magical.magic.kinesis.HandBond;
 import com.efkrdnz.magical.magic.menu.MagicPyramidMenu;
 import com.efkrdnz.magical.network.MagicalNetwork;
 import com.efkrdnz.magical.network.OpenSpellCreatorPayload;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import com.efkrdnz.magical.client.screen.grimoire.GrimoireScreen;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -73,7 +84,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
     private static final int AUTHORITY_TIER = MagicPyramidMenu.AUTHORITY_TIER;
     private static final int LINE_H = 11;
     private static final int DETAIL_SCROLL_STEP = 12;
-    private static final int TUNING_ROW_H = 18;
+    private static final int TUNING_ROW_H = CodexLayout.TUNING_ROW_H;
     private static final int TOOLTIP_W = 220;
     private static final int PASSIVE_TOOLTIP_W = 230;
 
@@ -116,6 +127,11 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             Component.translatable("screen.magical.passives"),
             Component.translatable("screen.magical.classes"));
 
+    /** School, then grade from the top, then the source's own order - which a stable sort keeps. */
+    private static final Comparator<MagicSkillDefinition> ROW_ORDER = Comparator
+            .comparing(MagicSkillDefinition::school)
+            .thenComparing(Comparator.comparingInt(MagicSkillDefinition::grade).reversed());
+
     /**
      * What tells one family's block of commands apart from another's. The geometry is shared; only
      * the colours and whether the names are bold ever differed between them.
@@ -133,8 +149,21 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
     private static final SubskillPalette SOUL_VOW_PALETTE =
             new SubskillPalette(0xD8F0FF, 0x6614252F, 0xD8F0FF, 0xFF193344, 0xF4FDFF, false);
 
-    /** A parent that is a menu of commands rather than a spell, with the commands that carry its points. */
-    private record SubskillFamily(Component header, SubskillPalette palette, List<MagicSkillDefinition> subSkills) {}
+    private static final SubskillPalette KINESIS_PALETTE =
+            new SubskillPalette(0xD9CCFF, 0x661C1630, 0xE2D9FF, 0xFF2A2246, 0xF0EAFF, false);
+
+    private static final int BLANK_DASHES = 7;
+
+    /**
+     * A parent that is a menu of commands rather than a spell, with the commands that carry its points.
+     *
+     * @param blanks how many rows there are under them of what has not been found
+     */
+    private record SubskillFamily(Component header, SubskillPalette palette, List<MagicSkillDefinition> subSkills, int blanks) {
+        SubskillFamily(Component header, SubskillPalette palette, List<MagicSkillDefinition> subSkills) {
+            this(header, palette, subSkills, 0);
+        }
+    }
 
     /** The selected skill, its tuning, and where its scrolled content sits this frame. */
     private record DetailFrame(MagicSkillDefinition skill, MagicSkillTuning tuning, int contentTop, int contentHeight) {}
@@ -158,11 +187,18 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
     private int detailScroll;
     private int passiveListScroll;
     private int curseListScroll;
+    private int loadoutListScroll;
+    /** The loadout the list last scrolled to, so a new or switched loadout is brought into view once. */
+    private int loadoutScrolledTo = -1;
     /** The loadout rename field. Only drawn and only fed input while the Loadouts tab is open. */
     private EditBox loadoutNameBox;
     /** Which loadout the field currently holds, so switching rows reloads it. */
     private int nameBoxLoadout = -1;
-    private boolean belowPyramidOpen;
+    /** Which side of the line the pyramid shows: above it, below it, or the Authority's Tier 0. */
+    /** MAGIC and AUTHORITY share the menu's tier -6 and split its skills: everyone's base magic, then the Authorities. */
+    private enum CodexView { ABOVE, BELOW, MAGIC, AUTHORITY }
+
+    private CodexView view = CodexView.ABOVE;
 
     public MagicPyramidScreen(MagicPyramidMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -173,7 +209,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
     @Override
     protected void init() {
         super.init();
-        belowPyramidOpen = menu.selectedTier() < 0;
+        view = viewOf(menu.selectedTier(), menu.selectedSkillId());
         // addWidget, not addRenderableWidget: this screen never calls super.render, so the field is
         // drawn by hand on the Loadouts tab and would be invisible everywhere else anyway.
         Rect box = CodexLayout.nameBox();
@@ -243,7 +279,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             case TAB_LOADOUTS -> MagicalGuiStyle.ACCENT_GOLD;
             case TAB_PASSIVES -> MagicalGuiStyle.ACCENT_NATURE;
             case TAB_CLASSES -> MagicalGuiStyle.ACCENT_VIOLET;
-            default -> belowPyramidOpen ? MagicalGuiStyle.ACCENT_VIOLET : MagicalGuiStyle.ACCENT_ARCANE;
+            default -> view == CodexView.BELOW ? MagicalGuiStyle.ACCENT_VIOLET : MagicalGuiStyle.ACCENT_ARCANE;
         };
     }
 
@@ -273,22 +309,37 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         List<Integer> tiers = visiblePyramidTiers();
         int rows = tiers.size();
         Rect toggle = CodexLayout.belowToggle();
-        button(g, x0 + toggle.x(), y0 + toggle.y(), toggle.w(), toggle.h(), belowPyramidOpen ? TOGGLE_BELOW_BASE : TOGGLE_BASE,
-                Component.translatable(belowPyramidOpen ? "screen.magical.above_short" : "screen.magical.below_short"));
+        // Off the pyramid it reads Above, the way back; it is lit only while below the line.
+        boolean below = view != CodexView.ABOVE;
+        button(g, x0 + toggle.x(), y0 + toggle.y(), toggle.w(), toggle.h(), view == CodexView.BELOW ? TOGGLE_BELOW_BASE : TOGGLE_BASE,
+                Component.translatable(below ? "screen.magical.above_short" : "screen.magical.below_short"));
+        boolean authorityShown = authorityShown(state);
+        if (authorityShown) {
+            Rect authority = CodexLayout.authorityToggle();
+            button(g, x0 + authority.x(), y0 + authority.y(), authority.w(), authority.h(),
+                    view == CodexView.AUTHORITY ? AUTHORITY_SELECTED_BASE : AUTHORITY_BASE,
+                    Component.translatable("tier.magical.authority"));
+        }
+        if (magicShown()) {
+            Rect magic = CodexLayout.magicToggle(authorityShown);
+            button(g, x0 + magic.x(), y0 + magic.y(), magic.w(), magic.h(),
+                    view == CodexView.MAGIC ? AUTHORITY_SELECTED_BASE : AUTHORITY_BASE,
+                    Component.translatable("tier.magical.magic"));
+        }
         for (int row = 0; row < rows; row++) {
             int tier = tiers.get(row);
-            Rect block = CodexLayout.tierBlock(row, rows, belowPyramidOpen);
+            Rect block = CodexLayout.tierBlock(row, rows, view != CodexView.ABOVE);
             boolean selected = tier == menu.selectedTier();
             boolean authority = tier == AUTHORITY_TIER;
             int base;
-            if (!belowPyramidOpen) {
+            if (view == CodexView.ABOVE) {
                 base = selected ? TIER_SELECTED_BASE : TIER_BASE;
             } else if (authority) {
                 base = selected ? AUTHORITY_SELECTED_BASE : AUTHORITY_BASE;
             } else {
                 base = selected ? BELOW_SELECTED_BASE : BELOW_BASE;
             }
-            int accent = belowPyramidOpen && !authority ? MagicalGuiStyle.ACCENT_VIOLET : MagicalGuiStyle.ACCENT_ARCANE;
+            int accent = view != CodexView.ABOVE && !authority ? MagicalGuiStyle.ACCENT_VIOLET : MagicalGuiStyle.ACCENT_ARCANE;
             tierBlock(g, x0 + block.x(), y0 + block.y(), block.w(), block.h(), base, selected, accent);
         }
 
@@ -354,6 +405,10 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
                 MagicalGuiStyle.withAlpha(emblems.tint(skill.id()), 0x66));
         Rect emblem = CodexLayout.detailEmblem();
         emblems.add(skill.id(), centreX(x0, emblem), centreY(y0, emblem), CodexLayout.DETAIL_EMBLEM_HALF, 1.0F);
+        if (opensGrimoire(skill)) {
+            Rect open = CodexLayout.openGrimoireButton();
+            button(g, x0 + open.x(), y0 + open.y(), open.w(), open.h(), PRESS_BASE, Component.translatable("screen.magical.open_grimoire"));
+        }
 
         beginDetailScissor(g, x0, y0);
         int left = x0 + CodexLayout.DETAIL_X + CodexLayout.DETAIL_CONTENT_DX;
@@ -382,17 +437,31 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
      */
     private void paintSubskillTuning(GuiGraphics g, PlayerMagicState state, int left, int top, SubskillFamily family) {
         int budget = state.tuningLimit();
-        int y = top + 14;
+        int y = top + CodexLayout.FAMILY_HEADER_H;
         for (MagicSkillDefinition subSkill : family.subSkills()) {
             MagicSkillTuning tuning = state.tuningFor(subSkill.id());
             List<MagicTuningStat> statsOrder = MagicSkillTuningView.statsFor(subSkill);
-            g.fill(left - 3, y - 3, left + CodexLayout.DETAIL_CONTENT_W, y + 20 + statsOrder.size() * TUNING_ROW_H, family.palette().fill());
-            y += 16;
+            int head = subskillHead(subSkill);
+            g.fill(left - 3, y - 3, left + CodexLayout.DETAIL_CONTENT_W, y + head + 4 + statsOrder.size() * TUNING_ROW_H, family.palette().fill());
+            y += head;
             for (MagicTuningStat stat : statsOrder) {
                 paintTuningButtons(g, left, y, tuningValue(tuning, stat), tuning.spent(), budget, family.palette().button());
                 y += TUNING_ROW_H;
             }
-            y += 8;
+            y += perkHeight(subSkill) + 8;
+        }
+        for (int i = 0; i < family.blanks(); i++) {
+            paintBlank(g, left, y, family.palette());
+            y += CodexLayout.BLANK_H + CodexLayout.FAMILY_GAP;
+        }
+    }
+
+    /** A row with no name on it: there is something, and it has not been found. */
+    private void paintBlank(GuiGraphics g, int left, int y, SubskillPalette palette) {
+        g.fill(left - 3, y - 3, left + CodexLayout.DETAIL_CONTENT_W, y - 3 + CodexLayout.BLANK_H, palette.fill());
+        for (int dash = 0; dash < BLANK_DASHES; dash++) {
+            int x = left + dash * 12;
+            g.fill(x, y + CodexLayout.BLANK_H / 2 - 4, x + 7, y + CodexLayout.BLANK_H / 2 - 3, 0x66000000 | palette.label() & 0xFFFFFF);
         }
     }
 
@@ -403,28 +472,32 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
      * silently does nothing - the wart the per-stat cap used to hide behind.
      */
     private void paintTuningButtons(GuiGraphics g, int left, int y, int value, int spent, int budget, int color) {
-        button(g, left + 110, y - 2, 16, 12, value > -budget ? color : OFF_BASE, Component.literal("-"));
-        button(g, left + 168, y - 2, 16, 12, spent < budget ? color : OFF_BASE, Component.literal("+"));
+        Rect minus = CodexLayout.tuneMinus(y);
+        Rect plus = CodexLayout.tunePlus(y);
+        button(g, left + minus.x(), minus.y(), minus.w(), minus.h(), value > -budget ? color : OFF_BASE, Component.literal("-"));
+        button(g, left + plus.x(), plus.y(), plus.w(), plus.h(), spent < budget ? color : OFF_BASE, Component.literal("+"));
     }
 
     private void textSkills(GuiGraphics g, PlayerMagicState state, int x0, int y0) {
         List<Integer> tiers = visiblePyramidTiers();
         int rows = tiers.size();
-        Rect label = CodexLayout.pyramidLabel();
-        MagicalGuiStyle.sectionLabel(g, font, x0 + label.x(), y0 + label.y(),
-                Component.translatable(belowPyramidOpen ? "screen.magical.below_pyramid" : "screen.magical.pyramid"),
-                belowPyramidOpen ? 0xD19BFF : SOFT_TEXT);
+        // Magic and Authority are named by their lit toggle; the pyramid's label goes where it fits.
+        Rect label = CodexLayout.pyramidLabel(authorityShown(state));
+        Component labelText = Component.translatable(view == CodexView.ABOVE ? "screen.magical.pyramid" : "screen.magical.below_pyramid");
+        if ((view == CodexView.ABOVE || view == CodexView.BELOW) && font.width(labelText) <= label.w()) {
+            MagicalGuiStyle.sectionLabel(g, font, x0 + label.x(), y0 + label.y(), labelText,
+                    view == CodexView.ABOVE ? SOFT_TEXT : 0xD19BFF);
+        }
         for (int row = 0; row < rows; row++) {
             int tier = tiers.get(row);
-            Rect block = CodexLayout.tierBlock(row, rows, belowPyramidOpen);
+            Rect block = CodexLayout.tierBlock(row, rows, view != CodexView.ABOVE);
             Component name;
             int color;
-            if (!belowPyramidOpen) {
+            if (view == CodexView.ABOVE) {
                 name = Component.translatable("screen.magical.tier", tier + 1);
                 color = 0xECF5FF;
             } else if (tier == AUTHORITY_TIER) {
-                PlayerMagicState held = ClientMagicState.get();
-                name = Component.translatable(MagicPyramidMenu.authorityRowLabelKey(held == null ? null : held.authorityId()));
+                name = Component.translatable(view == CodexView.MAGIC ? "tier.magical.magic" : "tier.magical.authority");
                 color = 0xE5FBFF;
             } else {
                 name = negativeTierLabel(tier);
@@ -446,12 +519,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             int textX = x0 + rect.x() + CodexLayout.SKILL_TEXT_DX;
             boolean bound = state.isEquippedAnywhere(skill.id());
             int nameW = rect.w() - CodexLayout.SKILL_TEXT_DX - (bound ? 16 : 4);
-            String name = font.plainSubstrByWidth(Component.translatable(skill.nameKey()).getString(), nameW);
-            if (MagicContent.GABRIEL.id().equals(skill.id())) {
-                g.drawString(font, Component.literal(name).withStyle(ChatFormatting.BOLD), textX, y0 + rect.y() + 2, 0xFFD700, false);
-            } else {
-                g.drawString(font, name, textX, y0 + rect.y() + 2, MagicalGuiStyle.TEXT_PRIMARY, false);
-            }
+            SkillNameText.draw(g, font, skill, textX, y0 + rect.y() + 2, nameW, MagicalGuiStyle.TEXT_PRIMARY);
             g.drawString(font, font.plainSubstrByWidth(Component.translatable(skill.school().translationKey()).getString(), nameW),
                     textX, y0 + rect.y() + 11, MagicalGuiStyle.TEXT_MUTED, false);
             if (bound) {
@@ -478,9 +546,11 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             MagicSkillDefinition equipped = id == null ? null : MagicContent.get(id);
             // The key, not the slot number: these are the keys the player presses.
             g.drawString(font, KEY_NAMES[slot], x + 4, y + 4, GOLD_TEXT, false);
-            String skillName = equipped == null ? "-" : Component.translatable(equipped.nameKey()).getString();
-            g.drawString(font, font.plainSubstrByWidth(skillName, card.w() - 8), x + 4, y + 19,
-                    equipped == null ? MagicalGuiStyle.TEXT_MUTED : 0xE7F4FF, false);
+            if (equipped == null) {
+                g.drawString(font, "-", x + 4, y + 19, MagicalGuiStyle.TEXT_MUTED, false);
+            } else {
+                SkillNameText.draw(g, font, equipped, x + 4, y + 19, card.w() - 8, 0xE7F4FF);
+            }
         }
     }
 
@@ -496,22 +566,15 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         }
         MagicSkillDefinition skill = frame.skill();
         int textX = x0 + detail.x() + CodexLayout.DETAIL_TEXT_DX;
-        int textW = detail.w() - CodexLayout.DETAIL_TEXT_DX - 6;
-        String name = font.plainSubstrByWidth(Component.translatable(skill.nameKey()).getString(), textW);
-        if (MagicContent.GABRIEL.id().equals(skill.id())) {
-            g.drawString(font, Component.literal(name).withStyle(ChatFormatting.BOLD), textX, y0 + detail.y() + 7, 0xFFD700, false);
-        } else {
-            g.drawString(font, name, textX, y0 + detail.y() + 7, emblems.tint(skill.id()), false);
-        }
+        int textW = (opensGrimoire(skill) ? CodexLayout.openGrimoireButton().x() - 4 : detail.right() - 6) - (detail.x() + CodexLayout.DETAIL_TEXT_DX);
+        SkillNameText.draw(g, font, skill, textX, y0 + detail.y() + 7, textW, emblems.tint(skill.id()));
         g.drawString(font, font.plainSubstrByWidth(schoolAndKind(skill).getString(), textW), textX, y0 + detail.y() + 18,
                 MagicalGuiStyle.TEXT_MUTED, false);
 
         beginDetailScissor(g, x0, y0);
         int left = x0 + CodexLayout.DETAIL_X + CodexLayout.DETAIL_CONTENT_DX;
-        int top = y0 + frame.contentTop();
-        top += drawWrapped(g, Component.translatable(skill.descriptionKey()), left, top, CodexLayout.DETAIL_CONTENT_W, SOFT_TEXT, LINE_H);
-        drawSkillStatLines(g, skill, skill.resolve(frame.tuning()), left, top + 5);
-        top = y0 + tuningTop(frame);
+        drawSkillStatLines(g, skill, skill.resolve(frame.tuning()), left, y0 + frame.contentTop() + CodexLayout.STAT_LINES_DY);
+        int top = y0 + tuningTop(frame);
         int budget = state.tuningLimit();
         List<MagicTuningStat> statsOrder = MagicSkillTuningView.statsFor(skill);
         if (!statsOrder.isEmpty()) {
@@ -521,13 +584,24 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             MagicTuningStat stat = statsOrder.get(i);
             int rowY = top + i * TUNING_ROW_H;
             g.drawString(font, Component.translatable(MagicSkillTuningView.labelKey(skill, stat)), left, rowY, SOFT_TEXT, false);
-            g.drawCenteredString(font, Integer.toString(tuningValue(frame.tuning(), stat)), left + 148, rowY, GOLD_TEXT);
+            g.drawCenteredString(font, Integer.toString(tuningValue(frame.tuning(), stat)), left + CodexLayout.TUNE_VALUE_DX, rowY, GOLD_TEXT);
+            drawEffect(g, state, skill, frame.tuning(), stat, left, rowY, STAT_TEXT);
         }
         SubskillFamily family = familyOf(skill);
         if (family != null) {
             textSubskillTuning(g, state, left, top + subskillOffset(skill), family);
         }
+        drawPerks(g, state, skill, left, top + tuningBlockHeight(skill));
+        drawWrapped(g, Component.translatable(skill.descriptionKey()), left, top + tuningBlockHeight(skill) + perkHeight(skill) + CodexLayout.DESCRIPTION_GAP,
+                CodexLayout.DETAIL_CONTENT_W, SOFT_TEXT, LINE_H);
         g.disableScissor();
+    }
+
+    /** What the stat reaches with the points spent, right-aligned in the column past the plus. */
+    private void drawEffect(GuiGraphics g, PlayerMagicState state, MagicSkillDefinition skill, MagicSkillTuning tuning, MagicTuningStat stat, int left, int rowY, int color) {
+        Rect cell = CodexLayout.tuneEffect(rowY);
+        String value = font.plainSubstrByWidth(TuningReadout.value(skill, tuning, stat, state.perkFor(skill.id())), cell.w());
+        g.drawString(font, value, left + cell.right() - font.width(value), cell.y(), color, false);
     }
 
     private void textSubskillTuning(GuiGraphics g, PlayerMagicState state, int left, int top, SubskillFamily family) {
@@ -535,19 +609,29 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         SubskillPalette palette = family.palette();
         int y = top;
         g.drawString(font, family.header(), left, y, palette.header(), false);
-        y += 14;
+        y += CodexLayout.FAMILY_HEADER_H;
         for (MagicSkillDefinition subSkill : family.subSkills()) {
             MagicSkillTuning tuning = state.tuningFor(subSkill.id());
             Component name = Component.translatable(subSkill.nameKey());
             g.drawString(font, palette.bold() ? name.copy().withStyle(ChatFormatting.BOLD) : name, left, y, subSkill.color(), false);
             drawPointCounter(g, left + 232, y, tuning.spent(), budget);
-            y += 16;
+            int line = y + 11;
+            if (hasEpithet(subSkill)) {
+                g.drawString(font, font.plainSubstrByWidth(Component.translatable(epithetKey(subSkill)).getString(), CodexLayout.DETAIL_CONTENT_W - 8),
+                        left + 8, line, palette.label(), false);
+                line += CodexLayout.EPITHET_H;
+            }
+            MagicSkillResolvedStats resolved = subSkill.resolve(tuning);
+            g.drawString(font, "Mana " + resolved.manaCost() + " \u00b7 Cooldown " + resolved.cooldownTicks(), left + 8, line, MagicalGuiStyle.TEXT_MUTED, false);
+            y += subskillHead(subSkill);
             for (MagicTuningStat stat : MagicSkillTuningView.statsFor(subSkill)) {
                 g.drawString(font, Component.translatable(MagicSkillTuningView.labelKey(subSkill, stat)), left + 8, y, palette.label(), false);
-                g.drawCenteredString(font, Integer.toString(tuningValue(tuning, stat)), left + 148, y, palette.value());
+                g.drawCenteredString(font, Integer.toString(tuningValue(tuning, stat)), left + CodexLayout.TUNE_VALUE_DX, y, palette.value());
+                drawEffect(g, state, subSkill, tuning, stat, left, y, palette.value());
                 y += TUNING_ROW_H;
             }
-            y += 8;
+            drawPerks(g, state, subSkill, left, y);
+            y += perkHeight(subSkill) + 8;
         }
     }
 
@@ -566,6 +650,11 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     private void drawSkillStatLines(GuiGraphics g, MagicSkillDefinition skill, MagicSkillResolvedStats stats, int left, int top) {
         String costs = costLine(skill, stats);
+        if (skill.school() == MagicSchool.PRIMORDIAL) {
+            g.drawString(font, "Primordial · 6 s omen", left, top, STAT_TEXT, false);
+            g.drawString(font, costs, left, top + 13, STAT_TEXT, false);
+            return;
+        }
         if (MagicContent.VAULT_OF_AVARICE.id().equals(skill.id())) {
             g.drawString(font, Component.translatable("screen.magical.vault_utility_stats"), left, top, STAT_TEXT, false);
             return;
@@ -601,6 +690,10 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     /** "Mana N  Cooldown M" - or, for blood, the price in blood with the points applied; for eldritch, mana and Notice. */
     private static String costLine(MagicSkillDefinition skill, MagicSkillResolvedStats stats) {
+        if (skill.school() == MagicSchool.PRIMORDIAL) {
+            return "Mana " + PrimordialRules.manaCost(100, stats.tuning().efficiency())
+                    + "% pool · Cooldown " + (stats.cooldownTicks() / 20) + "s";
+        }
         String cooldown = "  Cooldown " + stats.cooldownTicks();
         if (skill.school() == MagicSchool.ELDRITCH) {
             return "Mana " + stats.manaCost() + " + Notice " + EldritchService.cost(stats) + cooldown;
@@ -650,9 +743,36 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         g.enableScissor(x0 + detail.x() + 2, y0 + content.y(), x0 + CodexLayout.DETAIL_SCROLL_X - 2, y0 + content.bottom() + 2);
     }
 
-    /** Screen-local top of the first tuning row: the description, then the two stat lines. */
+    /** Screen-local top of the first tuning row: under the two stat lines, above the description. */
     private int tuningTop(DetailFrame frame) {
-        return frame.contentTop() + descriptionHeight(frame.skill()) + 40;
+        return frame.contentTop() + CodexLayout.TUNING_DY;
+    }
+
+    /** The tuning rows and, for a family parent, its commands: everything between the stat lines and the description. */
+    private int tuningBlockHeight(MagicSkillDefinition skill) {
+        SubskillFamily family = familyOf(skill);
+        if (family == null) {
+            return MagicSkillTuningView.statsFor(skill).size() * TUNING_ROW_H;
+        }
+        int height = subskillOffset(skill) + CodexLayout.FAMILY_HEADER_H;
+        for (MagicSkillDefinition subSkill : family.subSkills()) {
+            height += subskillHead(subSkill) + MagicSkillTuningView.statsFor(subSkill).size() * TUNING_ROW_H + perkHeight(subSkill) + CodexLayout.FAMILY_GAP;
+        }
+        return height + family.blanks() * (CodexLayout.BLANK_H + CodexLayout.FAMILY_GAP);
+    }
+
+    /** A command's head: its name, its epithet if it has one, then its mana and cooldown. */
+    private static int subskillHead(MagicSkillDefinition subSkill) {
+        return CodexLayout.SUBSKILL_HEAD_H + (hasEpithet(subSkill) ? CodexLayout.EPITHET_H : 0);
+    }
+
+    private static String epithetKey(MagicSkillDefinition skill) {
+        // from the id, not nameKey(): this is a line under the name, not the name
+        return "skill." + skill.id().getNamespace() + "." + skill.id().getPath() + ".epithet";
+    }
+
+    private static boolean hasEpithet(MagicSkillDefinition skill) {
+        return I18n.exists(epithetKey(skill));
     }
 
     /** From the first tuning row to the family header under the parent's own rows. */
@@ -665,16 +785,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
     }
 
     private int detailContentHeight(MagicSkillDefinition skill) {
-        SubskillFamily family = familyOf(skill);
-        int stats = MagicSkillTuningView.statsFor(skill).size();
-        int height = descriptionHeight(skill) + 48 + (family == null ? stats : Math.max(1, stats)) * TUNING_ROW_H;
-        if (family != null) {
-            height += 22;
-            for (MagicSkillDefinition subSkill : family.subSkills()) {
-                height += 24 + MagicSkillTuningView.statsFor(subSkill).size() * TUNING_ROW_H + 8;
-            }
-        }
-        return height;
+        return CodexLayout.TUNING_DY + tuningBlockHeight(skill) + perkHeight(skill) + CodexLayout.DESCRIPTION_GAP + descriptionHeight(skill) + 4;
     }
 
     private static SubskillFamily familyOf(MagicSkillDefinition skill) {
@@ -694,6 +805,11 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         }
         if (MagicContent.SOUL_VOW.id().equals(id)) {
             return new SubskillFamily(Component.translatable("screen.magical.soul_vow_commands"), SOUL_VOW_PALETTE, MagicContent.soulVowSubSkills());
+        }
+        List<MagicSkillDefinition> gestures = MagicContent.kinesisSubSkills(id, com.efkrdnz.magical.magic.kinesis.KinesisService.bonds(ClientMagicState.get()));
+        if (!gestures.isEmpty()) {
+            return new SubskillFamily(Component.translatable("screen.magical.telekinesis_commands"), KINESIS_PALETTE, gestures,
+                    HandBond.values().length - ClientMagicState.get().foundBonds().size());
         }
         return null;
     }
@@ -722,15 +838,18 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         int edited = editedLoadout(loadouts);
         syncNameBox(loadouts, edited);
 
-        Rect first = CodexLayout.loadoutRow(0);
-        Rect last = CodexLayout.loadoutRow(MagicContent.MAX_LOADOUTS - 1);
-        MagicalGuiStyle.inset(g, x0 + first.x() - 4, y0 + first.y() - 4, x0 + first.right() + 4, y0 + last.bottom() + 4);
-        for (int index = 0; index < loadouts.size(); index++) {
-            Rect row = CodexLayout.loadoutRow(index);
+        scrollLoadoutsTo(loadouts.size(), edited);
+        Rect list = CodexLayout.loadoutList();
+        MagicalGuiStyle.inset(g, x0 + list.x() - 4, y0 + list.y() - 4, x0 + list.right() + 3, y0 + list.bottom() + 4);
+        for (int row = 0; row < CodexLayout.VISIBLE_LOADOUTS && loadoutListScroll + row < loadouts.size(); row++) {
+            int index = loadoutListScroll + row;
+            Rect rect = CodexLayout.loadoutRow(row);
             boolean active = index == state.activeLoadoutIndex();
-            MagicalGuiStyle.listRow(g, x0 + row.x(), y0 + row.y(), row.w(), row.h(), index == edited,
+            MagicalGuiStyle.listRow(g, x0 + rect.x(), y0 + rect.y(), rect.w(), rect.h(), index == edited,
                     active ? MagicalGuiStyle.ACCENT_GOLD : MagicalGuiStyle.ACCENT_ARCANE);
         }
+        Rect bar = CodexLayout.loadoutScrollbar();
+        MagicalGuiStyle.scrollbar(g, x0 + bar.x() + 1, y0 + bar.y(), bar.h(), loadouts.size(), CodexLayout.VISIBLE_LOADOUTS, loadoutListScroll);
         Rect create = CodexLayout.newButton();
         button(g, x0 + create.x(), y0 + create.y(), create.w(), create.h(),
                 loadouts.size() >= MagicContent.MAX_LOADOUTS ? OFF_BASE : NEW_BASE, Component.translatable("screen.magical.loadout_new"));
@@ -767,16 +886,18 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         ResourceLocation pickedId = menu.selectedSkillId();
         MagicSkillDefinition picked = pickedId == null ? null : MagicContent.get(pickedId);
         Rect target = CodexLayout.bindTarget();
-        String bindTarget = picked == null
-                ? Component.translatable("screen.magical.loadout_bind_none").getString()
-                : Component.translatable("screen.magical.loadout_binding", Component.translatable(picked.nameKey()).getString()).getString();
-        g.drawString(font, font.plainSubstrByWidth(bindTarget, target.w()), x0 + target.x(), y0 + target.y(),
-                picked == null ? MagicalGuiStyle.TEXT_MUTED : GOLD_TEXT, false);
+        if (picked == null) {
+            g.drawString(font, font.plainSubstrByWidth(Component.translatable("screen.magical.loadout_bind_none").getString(), target.w()),
+                    x0 + target.x(), y0 + target.y(), MagicalGuiStyle.TEXT_MUTED, false);
+        } else {
+            SkillNameText.drawSentence(g, font, "screen.magical.loadout_binding", picked, x0 + target.x(), y0 + target.y(), target.w(), GOLD_TEXT);
+        }
 
         List<MagicLoadout> loadouts = state.loadouts();
         int edited = editedLoadout(loadouts);
-        for (int index = 0; index < loadouts.size(); index++) {
-            Rect row = CodexLayout.loadoutRow(index);
+        for (int visible = 0; visible < CodexLayout.VISIBLE_LOADOUTS && loadoutListScroll + visible < loadouts.size(); visible++) {
+            int index = loadoutListScroll + visible;
+            Rect row = CodexLayout.loadoutRow(visible);
             g.drawString(font, font.plainSubstrByWidth(loadouts.get(index).name(), row.w() - 38), x0 + row.x() + 6, y0 + row.y() + 4,
                     MagicalGuiStyle.TEXT_PRIMARY, false);
             if (index == state.activeLoadoutIndex()) {
@@ -794,8 +915,11 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             ResourceLocation bound = loadouts.isEmpty() ? null : loadouts.get(edited).slot(slot);
             MagicSkillDefinition skill = bound == null ? null : MagicContent.get(bound);
             g.drawString(font, Component.translatable("screen.magical.loadout_key", KEY_NAMES[slot]), x0 + card.x() + 6, y0 + card.y() + 5, GOLD_TEXT, false);
-            g.drawString(font, font.plainSubstrByWidth(skill == null ? "-" : Component.translatable(skill.nameKey()).getString(), CodexLayout.SLOT_TEXT_W),
-                    x0 + card.x() + 6, y0 + card.y() + 15, skill == null ? MagicalGuiStyle.TEXT_MUTED : 0xE7F4FF, false);
+            if (skill == null) {
+                g.drawString(font, "-", x0 + card.x() + 6, y0 + card.y() + 15, MagicalGuiStyle.TEXT_MUTED, false);
+            } else {
+                SkillNameText.draw(g, font, skill, x0 + card.x() + 6, y0 + card.y() + 15, CodexLayout.SLOT_TEXT_W, 0xE7F4FF);
+            }
         }
     }
 
@@ -805,6 +929,23 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
      */
     private int editedLoadout(List<MagicLoadout> loadouts) {
         return Math.max(0, Math.min(menu.editedLoadout(), loadouts.size() - 1));
+    }
+
+    /**
+     * Clamp the list scroll, and bring the edited loadout into view when it changes - New puts the
+     * cursor on a row past the bottom of the window, and a row you cannot see is a row you cannot
+     * name. Only on a change, so the wheel can still move the window off the cursor.
+     */
+    private void scrollLoadoutsTo(int total, int edited) {
+        if (edited != loadoutScrolledTo) {
+            loadoutScrolledTo = edited;
+            if (edited < loadoutListScroll) {
+                loadoutListScroll = edited;
+            } else if (edited >= loadoutListScroll + CodexLayout.VISIBLE_LOADOUTS) {
+                loadoutListScroll = edited - CodexLayout.VISIBLE_LOADOUTS + 1;
+            }
+        }
+        loadoutListScroll = CodexLayout.clampScroll(loadoutListScroll, total, CodexLayout.VISIBLE_LOADOUTS);
     }
 
     /**
@@ -1218,7 +1359,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         // The class-specific workshops. They used to hang off the per-class tree page that is now gone.
         if (state.hasClass(MagicalClasses.BLACKSMITH)) {
             Rect forge = CodexLayout.forgeButton();
-            button(g, x0 + forge.x(), y0 + forge.y(), forge.w(), forge.h(), NEW_BASE, Component.translatable("screen.magical.open_forge"));
+            button(g, x0 + forge.x(), y0 + forge.y(), forge.w(), forge.h(), NEW_BASE, Component.translatable(com.efkrdnz.magical.inscription.InscriptionService.workshopKey()));
         }
         if (state.hasClass(MagicalClasses.SPELL_CREATOR)) {
             Rect creator = CodexLayout.creatorButton();
@@ -1278,6 +1419,22 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
                     : Component.translatable("screen.magical.codex.xp_tooltip", state.proficiencyLevel(), xp, remaining));
         }
         if (tab == TAB_SKILLS) {
+            DetailFrame frame = detailFrame(state);
+            if (frame != null && hit(CodexLayout.detailContent(), lx, ly)) {
+                int left = CodexLayout.DETAIL_X + CodexLayout.DETAIL_CONTENT_DX;
+                List<Component> perkTip = perkTooltip(frame.skill(), left, tuningTop(frame) + tuningBlockHeight(frame.skill()), lx, ly);
+                if (!perkTip.isEmpty()) return perkTip;
+                SubskillFamily family = familyOf(frame.skill());
+                if (family != null) {
+                    int y = tuningTop(frame) + subskillOffset(frame.skill()) + CodexLayout.FAMILY_HEADER_H;
+                    for (MagicSkillDefinition sub : family.subSkills()) {
+                        y += subskillHead(sub) + MagicSkillTuningView.statsFor(sub).size() * TUNING_ROW_H;
+                        perkTip = perkTooltip(sub, left, y, lx, ly);
+                        if (!perkTip.isEmpty()) return perkTip;
+                        y += perkHeight(sub) + CodexLayout.FAMILY_GAP;
+                    }
+                }
+            }
             int rows = visiblePyramidTiers().size();
             int row = CodexLayout.skillRowAt(rows, lx, ly);
             if (row >= 0) {
@@ -1310,7 +1467,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     private List<Component> skillTooltip(MagicSkillDefinition skill) {
         return List.of(
-                Component.translatable(skill.nameKey()).withColor(emblems.tint(skill.id())),
+                SkillNameText.line(skill, emblems.tint(skill.id())),
                 schoolAndKind(skill).withColor(MagicalGuiStyle.TEXT_MUTED),
                 Component.translatable(skill.descriptionKey()));
     }
@@ -1322,6 +1479,49 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             line.append(" - ").append(Component.translatable("screen.magical.tier", skill.tier() + 1));
         }
         return line.append(" - ").append(Component.translatable("skilltype.magical." + skill.type().name().toLowerCase(Locale.ROOT)));
+    }
+
+    private static int perkHeight(MagicSkillDefinition skill) {
+        int count = SkillPerks.forSkill(skill.id()).size();
+        return count == 0 ? 0 : CodexLayout.PERK_HEADER_H + (count + 1) * (CodexLayout.PERK_CARD_H + 2) + 4;
+    }
+    private void drawPerks(GuiGraphics g, PlayerMagicState state, MagicSkillDefinition skill, int left, int top) {
+        List<SkillPerk> perks = SkillPerks.forSkill(skill.id());
+        if (perks.isEmpty()) return;
+        g.drawString(font, Component.translatable("screen.magical.perks"), left, top + 3, SOFT_TEXT, false);
+        for (int i = 0; i <= perks.size(); i++) {
+            ResourceLocation id = i == 0 ? SkillPerks.NONE : perks.get(i - 1).id();
+            boolean selected = id.equals(state.perkFor(skill.id()));
+            Rect card = CodexLayout.perkCard(left, top, i);
+            g.fill(card.x(), card.y(), card.right(), card.bottom(), selected ? 0xDD493E28 : 0xDD202838);
+            g.fill(card.x(), card.y(), card.x() + 2, card.bottom(), selected ? 0xFFFFD775 : 0xFF59657B);
+            Component label = i == 0 ? Component.translatable("screen.magical.perk_default") : Component.translatable(perks.get(i - 1).nameKey());
+            String mark = selected ? "* " : i == 0 ? "- " : perks.get(i - 1).glyph() + " ";
+            g.drawString(font, font.plainSubstrByWidth(mark + label.getString(), card.w() - 12), card.x() + 7, card.y() + 5, selected ? GOLD_TEXT : SOFT_TEXT, false);
+        }
+    }
+    private boolean perkClick(MagicSkillDefinition skill, int left, int top, double lx, double ly) {
+        List<SkillPerk> perks = SkillPerks.forSkill(skill.id());
+        if (perks.isEmpty()) return false;
+        for (int i = 0; i <= perks.size(); i++) {
+            if (hit(CodexLayout.perkCard(left, top, i), lx, ly)) {
+                PacketDistributor.sendToServer(new SetSkillPerkPayload(skill.id(), i == 0 ? SkillPerks.NONE : perks.get(i - 1).id()));
+                return true;
+            }
+        }
+        return false;
+    }
+    private List<Component> perkTooltip(MagicSkillDefinition skill, int left, int top, double lx, double ly) {
+        List<SkillPerk> perks = SkillPerks.forSkill(skill.id());
+        if (perks.isEmpty()) return List.of();
+        for (int i = 0; i <= perks.size(); i++) {
+            if (hit(CodexLayout.perkCard(left, top, i), lx, ly)) {
+                Component title = i == 0 ? Component.translatable("screen.magical.perk_default") : Component.translatable(perks.get(i - 1).nameKey());
+                Component description = i == 0 ? Component.translatable("screen.magical.perk_default.desc") : Component.translatable(perks.get(i - 1).descriptionKey());
+                return List.of(title.copy().withColor(0xFFD775), description, Component.translatable("screen.magical.perk_swap"));
+            }
+        }
+        return List.of();
     }
 
     // ---- input ----------------------------------------------------------------------------------
@@ -1424,6 +1624,10 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
                 curseListScroll = CodexLayout.clampScroll(curseListScroll - notches, CodexPassiveRows.curseRows(state).size(), CodexLayout.visibleCurseRows());
                 return true;
             }
+        } else if (tab == TAB_LOADOUTS && hit(CodexLayout.loadoutList(), lx, ly)) {
+            loadoutListScroll = CodexLayout.clampScroll(loadoutListScroll - notches,
+                    ClientMagicState.get().loadouts().size(), CodexLayout.VISIBLE_LOADOUTS);
+            return true;
         }
         // Swallowed anywhere over the panel so the wheel does not move the hotbar behind the codex.
         return hit(ScreenChrome.panel(), lx, ly) || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -1432,8 +1636,18 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
     private boolean handleSkillsClick(double lx, double ly) {
         List<Integer> tiers = visiblePyramidTiers();
         int rows = tiers.size();
-        if (hit(CodexLayout.belowToggle(), lx, ly)) {
-            belowPyramidOpen = !belowPyramidOpen;
+        PlayerMagicState state = ClientMagicState.get();
+        boolean authorityShown = authorityShown(state);
+        CodexView to = null;
+        if (magicShown() && hit(CodexLayout.magicToggle(authorityShown), lx, ly)) {
+            to = CodexView.MAGIC;
+        } else if (authorityShown && hit(CodexLayout.authorityToggle(), lx, ly)) {
+            to = CodexView.AUTHORITY;
+        } else if (hit(CodexLayout.belowToggle(), lx, ly)) {
+            to = view == CodexView.ABOVE ? CodexView.BELOW : CodexView.ABOVE;
+        }
+        if (to != null) {
+            view = to;
             detailScroll = 0;
             skillListScroll = 0;
             List<Integer> flipped = visiblePyramidTiers();
@@ -1442,7 +1656,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             }
             return true;
         }
-        int tierRow = CodexLayout.tierRowAt(rows, belowPyramidOpen, lx, ly);
+        int tierRow = CodexLayout.tierRowAt(rows, view != CodexView.ABOVE, lx, ly);
         if (tierRow >= 0) {
             detailScroll = 0;
             skillListScroll = 0;
@@ -1470,7 +1684,7 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
             MagicSkillDefinition bound = opensSkill ? MagicPyramidMenu.skillForSlot(ClientMagicState.get(), slot) : null;
             if (bound != null) {
                 detailScroll = 0;
-                belowPyramidOpen = bound.tier() < 0;
+                view = viewOf(bound.tier(), bound.id());
                 skillListScroll = scrollToSkill(bound);
             }
             return true;
@@ -1489,12 +1703,18 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     private void handleDetailClick(double lx, double ly) {
         DetailFrame frame = detailFrame(ClientMagicState.get());
+        // The Grimoire's own screen, so a page can be written without the Grimoire on a key.
+        if (frame != null && opensGrimoire(frame.skill()) && hit(CodexLayout.openGrimoireButton(), lx, ly)) {
+            GrimoireScreen.open();
+            return;
+        }
         if (frame == null || !hit(CodexLayout.detailContent(), lx, ly)) {
             return;
         }
         MagicSkillDefinition skill = frame.skill();
         int left = CodexLayout.DETAIL_X + CodexLayout.DETAIL_CONTENT_DX;
         int top = tuningTop(frame);
+        if (perkClick(skill, left, top + tuningBlockHeight(skill), lx, ly)) return;
         SubskillFamily family = familyOf(skill);
         if (family != null) {
             handleSubskillTuningClick(lx, ly, left, top + subskillOffset(skill), family);
@@ -1512,9 +1732,9 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     private void handleSubskillTuningClick(double lx, double ly, int left, int top, SubskillFamily family) {
         int perSubskill = MagicTuningStat.values().length * 10;
-        int y = top + 14;
+        int y = top + CodexLayout.FAMILY_HEADER_H;
         for (int subIndex = 0; subIndex < family.subSkills().size(); subIndex++) {
-            y += 16;
+            y += subskillHead(family.subSkills().get(subIndex));
             for (MagicTuningStat stat : MagicSkillTuningView.statsFor(family.subSkills().get(subIndex))) {
                 int delta = tuningPress(lx, ly, left, y);
                 if (delta != 0) {
@@ -1523,16 +1743,20 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
                 }
                 y += TUNING_ROW_H;
             }
-            y += 8;
+            MagicSkillDefinition subSkill = family.subSkills().get(subIndex);
+            if (perkClick(subSkill, left, y, lx, ly)) return;
+            y += perkHeight(subSkill) + 8;
         }
     }
 
     /** -1 on the minus of a tuning row at {@code y}, +1 on its plus, 0 elsewhere; the same numbers {@link #paintTuningButtons} draws. */
     private static int tuningPress(double lx, double ly, int left, int y) {
-        if (hit(new Rect("minus", left + 110, y - 2, 16, 12), lx, ly)) {
+        Rect minus = CodexLayout.tuneMinus(y);
+        Rect plus = CodexLayout.tunePlus(y);
+        if (hit(new Rect("minus", left + minus.x(), minus.y(), minus.w(), minus.h()), lx, ly)) {
             return -1;
         }
-        return hit(new Rect("plus", left + 168, y - 2, 16, 12), lx, ly) ? 1 : 0;
+        return hit(new Rect("plus", left + plus.x(), plus.y(), plus.w(), plus.h()), lx, ly) ? 1 : 0;
     }
 
     private boolean handleLoadoutsClick(double mouseX, double mouseY, double lx, double ly, int button) {
@@ -1552,8 +1776,9 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
         }
         int row = CodexLayout.loadoutRowAt(lx, ly);
         if (row >= 0) {
-            if (row < ClientMagicState.get().loadouts().size()) {
-                press(MagicPyramidMenu.BUTTON_LOADOUT_SELECT_BASE + row);
+            int index = loadoutListScroll + row;
+            if (index < ClientMagicState.get().loadouts().size()) {
+                press(MagicPyramidMenu.BUTTON_LOADOUT_SELECT_BASE + index);
             }
             return true;
         }
@@ -1630,11 +1855,26 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     // ---- the pyramid model ----------------------------------------------------------------------
 
-    private static List<MagicSkillDefinition> ownedSkillsForTier(int tier) {
+    /**
+     * A row's owned skills by school, the biggest first within a school, then in the order they
+     * were registered. Since the tier shift Tier 1 holds most of the roster, and in registration
+     * order it read as one long scroll of unrelated names. Presentation only: a row is picked by
+     * the skill's global index, never by its place in this list.
+     */
+    private List<MagicSkillDefinition> ownedSkillsForTier(int tier) {
+        return ownedSkillsForTier(tier, view);
+    }
+
+    /** Tier -6 is split by page: the base kit on Magic, every other Authority skill on Authority. */
+    private static List<MagicSkillDefinition> ownedSkillsForTier(int tier, CodexView page) {
         PlayerMagicState state = ClientMagicState.get();
-        List<MagicSkillDefinition> source = tier == AUTHORITY_TIER ? MagicContent.authoritySkills() : MagicContent.skillsForTier(tier);
+        boolean magic = page == CodexView.MAGIC;
+        List<MagicSkillDefinition> source = tier == AUTHORITY_TIER
+                ? MagicContent.authoritySkills().stream().filter(skill -> MagicContent.BASE_MAGIC.contains(skill.id()) == magic).toList()
+                : MagicContent.skillsForTier(tier);
         return source.stream()
                 .filter(skill -> state.hasUnlocked(skill.id()))
+                .sorted(ROW_ORDER)
                 .toList();
     }
 
@@ -1654,10 +1894,16 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     private List<Integer> visiblePyramidTiers() {
         List<Integer> tiers = new ArrayList<>();
-        if (belowPyramidOpen) {
+        if (view == CodexView.MAGIC || view == CodexView.AUTHORITY) {
+            if (tierHasOwnedSkill(AUTHORITY_TIER)) {
+                tiers.add(AUTHORITY_TIER);
+            }
+            return tiers;
+        }
+        if (view == CodexView.BELOW) {
             for (int index = 0; index < belowTierCount(); index++) {
                 int tier = -1 - index;
-                if (tierHasOwnedSkill(tier)) {
+                if (tier != AUTHORITY_TIER && tierHasOwnedSkill(tier)) {
                     tiers.add(tier);
                 }
             }
@@ -1681,10 +1927,10 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
 
     private boolean selectedTierMatchesCurrentView() {
         int selectedTier = menu.selectedTier();
-        return belowPyramidOpen ? selectedTier < 0 && tierHasOwnedSkill(selectedTier) : selectedTier >= 0 && tierHasOwnedSkill(selectedTier);
+        return viewOf(selectedTier, menu.selectedSkillId()) == view && tierHasOwnedSkill(selectedTier);
     }
 
-    private static boolean tierHasOwnedSkill(int tier) {
+    private boolean tierHasOwnedSkill(int tier) {
         return !ownedSkillsForTier(tier).isEmpty();
     }
 
@@ -1693,8 +1939,29 @@ public final class MagicPyramidScreen extends AbstractContainerScreen<MagicPyram
     }
 
     private static int belowTierCount() {
-        int count = Math.max(DEFAULT_BELOW_TIER_COUNT, -Math.min(MagicContent.minTier(), -1));
-        return tierHasOwnedSkill(AUTHORITY_TIER) ? Math.max(count, -AUTHORITY_TIER) : count;
+        return Math.max(DEFAULT_BELOW_TIER_COUNT, -Math.min(MagicContent.minTier(), -1));
+    }
+
+    /** The page a skill sits on; tier -6 is Magic for the base kit (or no skill) and Authority otherwise. */
+    private static CodexView viewOf(int tier, ResourceLocation skillId) {
+        if (tier == AUTHORITY_TIER) {
+            return skillId != null && !MagicContent.BASE_MAGIC.contains(skillId) ? CodexView.AUTHORITY : CodexView.MAGIC;
+        }
+        return tier < 0 ? CodexView.BELOW : CodexView.ABOVE;
+    }
+
+    /** Magic is everyone's from the first tick after the race, so it is shown once that kit is in. */
+    private static boolean magicShown() {
+        return !ownedSkillsForTier(AUTHORITY_TIER, CodexView.MAGIC).isEmpty();
+    }
+
+    /** The Authority page is shown, never greyed, only to whoever holds an Authority skill or an Authority. */
+    private static boolean authorityShown(PlayerMagicState state) {
+        return !ownedSkillsForTier(AUTHORITY_TIER, CodexView.AUTHORITY).isEmpty() || (state != null && state.authorityId() != null);
+    }
+
+    private static boolean opensGrimoire(MagicSkillDefinition skill) {
+        return skill.id().equals(MagicContent.GRIMOIRE.id());
     }
 
     // ---- drawing helpers ------------------------------------------------------------------------

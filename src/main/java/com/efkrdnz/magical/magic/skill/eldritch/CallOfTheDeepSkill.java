@@ -45,7 +45,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * ELDRITCH T-5 - hold to call. A great eye opens above you and, at every pulse, a tentacle erupts
+ * ELDRITCH T-4 - hold to call. A great eye opens above you and, at every pulse, a tentacle erupts
  * under something hostile in reach and holds it.
  *
  * <p>Every pulse is paid again - the mana and the Notice - so the longest call is the loudest.

@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Dash",
+  "about": "Press the key and a fast dart carries you where you look, three times",
+  "tags": ["armour", "leggings", "travel"],
+  "check": "close:button run:4 open:button run:40 cast:1",
+  "plate": "legs",
+  "rows": [
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "value": 1},
+    {"at": [6, 2], "trigger": "button"},
+    {"at": [8, 2], "spell": {"verses": ["magical:haste", "magical:blink_dart"], "from": "eyes", "at": "look"}, "value": 1}
+  ]
+}

@@ -2,6 +2,7 @@ package com.efkrdnz.magical.magic.service;
 
 import com.efkrdnz.magical.magic.MagicDamageService;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
+import com.efkrdnz.magical.magic.skill.kinesis.FinishService;
 import com.efkrdnz.magical.magic.visual.SpellFx;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -29,7 +30,8 @@ public final class SkillTargets {
                 || !Bodies.isBody(target)) {
             return false;
         }
-        if (target instanceof ArmorStand) {
+        // What is being finished is dead already, and only has not been told.
+        if (target instanceof ArmorStand || !target.level().isClientSide() && FinishService.has(target)) {
             return false;
         }
         if (target instanceof Player player && (player.isSpectator() || player.isCreative())) {
@@ -39,7 +41,7 @@ public final class SkillTargets {
             if (caster.isAlliedTo(target)) {
                 return false;
             }
-            if (target instanceof TamableAnimal tamed && tamed.isOwnedBy(caster instanceof LivingEntity l ? l : null)) {
+            if (isOwnedBy(caster, target)) {
                 return false;
             }
         }
@@ -59,7 +61,22 @@ public final class SkillTargets {
         if (caster.isAlliedTo(target)) {
             return true;
         }
-        return target instanceof TamableAnimal tamed && caster instanceof LivingEntity l && tamed.isOwnedBy(l);
+        return isOwnedBy(caster, target);
+    }
+
+    /** Vanilla and mod-owned companions, and every body riding in the caster's vehicle stack. */
+    public static boolean isOwnedBy(Entity caster, Entity target) {
+        if (caster == null || target == null || caster == target) {
+            return false;
+        }
+        if (target instanceof OwnableEntity owned && caster.getUUID().equals(owned.getOwnerUUID())) {
+            return true;
+        }
+        if (target instanceof CasterOwned owned && caster.getUUID().equals(owned.casterOwner())) {
+            return true;
+        }
+        return caster.getRootVehicle() == target.getRootVehicle()
+                && (caster.isPassenger() || target.isPassenger());
     }
 
     public static List<LivingEntity> hostilesIn(ServerLevel level, Entity caster, AABB box) {

@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.entity.sound;
 
 import com.efkrdnz.magical.entity.SpellEntityVisibility;
+import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.service.SkillTargets;
 import com.efkrdnz.magical.magic.sound.Family;
 import com.efkrdnz.magical.magic.sound.Instrument;
@@ -16,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -41,6 +43,8 @@ import net.minecraft.world.phys.Vec3;
  * where the server last put it. Never saved: a note is a moment of music, not a thing in the world.
  */
 public final class SoundNoteEntity extends Entity {
+    /** A ghost hand is this far before its wielder: what leaves it is not let fly in their eyes. */
+    private static final double HAND_AHEAD = 2.2D;
 
     private static final EntityDataAccessor<Integer> INSTRUMENT = SynchedEntityData.defineId(SoundNoteEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PITCH = SynchedEntityData.defineId(SoundNoteEntity.class, EntityDataSerializers.INT);
@@ -56,6 +60,7 @@ public final class SoundNoteEntity extends Entity {
     private final Set<Integer> struck = new HashSet<>();
     private UUID ownerId;
     private RiffNote note;
+    private ResourceLocation skill = MagicContent.RIFF.id();
     private int life;
 
     public SoundNoteEntity(EntityType<? extends SoundNoteEntity> type, Level level) {
@@ -65,13 +70,22 @@ public final class SoundNoteEntity extends Entity {
 
     /** Throws one note from the hand along the wielder's aim. */
     public static SoundNoteEntity shoot(ServerPlayer owner, RiffNote note) {
+        return shoot(owner, note, MagicContent.RIFF.id(), 0.0D);
+    }
+
+    /** The same for another skill, from so far to the right of the eyes. */
+    public static SoundNoteEntity shoot(ServerPlayer owner, RiffNote note, ResourceLocation skill, double right) {
         SoundNoteEntity entity = new SoundNoteEntity(MagicalEntities.SOUND_NOTE.get(), owner.level());
         Vec3 look = owner.getLookAngle();
-        Vec3 at = owner.getEyePosition().add(look.scale(0.9D)).add(0.0D, -0.3D, 0.0D);
+        Vec3 eye = owner.getEyePosition();
+        Vec3 wanted = eye.add(look.scale(right == 0.0D ? 0.9D : HAND_AHEAD)).add(0.0D, -0.3D, 0.0D)
+                .add(look.cross(new Vec3(0.0D, 1.0D, 0.0D)).normalize().scale(right));
+        Vec3 at = right == 0.0D ? wanted : clear(owner, eye, wanted);
         entity.setPos(at.x, at.y, at.z);
         entity.setDeltaMovement(look.scale(note.speed()));
         entity.ownerId = owner.getUUID();
         entity.note = note;
+        entity.skill = skill;
         entity.life = note.lifeTicks();
         entity.entityData.set(INSTRUMENT, note.instrument().ordinal());
         entity.entityData.set(PITCH, note.pitch());
@@ -80,11 +94,22 @@ public final class SoundNoteEntity extends Entity {
         return entity;
     }
 
+    /** Not through the wall the wielder stands at. */
+    private static Vec3 clear(ServerPlayer owner, Vec3 eye, Vec3 wanted) {
+        BlockHitResult wall = owner.level().clip(new ClipContext(eye, wanted, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        return wall.getType() == HitResult.Type.MISS ? wanted : eye.lerp(wall.getLocation(), 0.7D);
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(INSTRUMENT, Instrument.BELL.ordinal());
         builder.define(PITCH, 12);
         builder.define(AMPLITUDE, 1);
+    }
+
+    /** Who played this note. Server-side: the client never learns it. */
+    public UUID ownerUuid() {
+        return ownerId;
     }
 
     public Instrument instrument() {
@@ -142,7 +167,7 @@ public final class SoundNoteEntity extends Entity {
                 continue;
             }
             struck.add(target.getId());
-            RiffService.strike(level, owner, target, note, getDeltaMovement());
+            RiffService.strike(level, owner, target, note, getDeltaMovement(), skill);
             if (note.family() == Family.LOW) {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false, true));
             } else {

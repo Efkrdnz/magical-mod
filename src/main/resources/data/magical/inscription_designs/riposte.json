@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Riposte",
+  "about": "Take a blow and a shard answers whoever gave it, four times",
+  "tags": ["weapon", "sword", "defence"],
+  "check": "tap:struck run:40 cast:1 tap:struck run:40 cast:2",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "o─cccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "value": 1},
+    {"at": [5, 2], "value": 1},
+    {"at": [7, 2], "trigger": "struck"},
+    {"at": [9, 2], "spell": {"verses": ["magical:shard"], "from": "plate", "at": "striker"}, "value": 1}
+  ]
+}

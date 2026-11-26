@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.client;
 
+import com.efkrdnz.magical.client.text.SkillNameText;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicCounterService;
 import com.efkrdnz.magical.magic.MagicPassiveContent;
@@ -10,6 +11,7 @@ import com.efkrdnz.magical.network.CounterPromptPayload;
 import com.efkrdnz.magical.network.MagicalNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -88,11 +90,11 @@ public final class ClientCounterPrompt {
         if (incoming == null || (!forced && counter == null && passiveCounter == null)) {
             return;
         }
-        Component counterName = forced
-                ? Component.translatable("hud.magical.counter_brace")
-                : counter == null ? Component.translatable(passiveCounter.nameKey()) : Component.translatable(counter.nameKey());
         int counterColor = forced ? FORCED_COUNTER_COLOR
                 : counter == null ? passiveCounter.color() : counter.color();
+        Component counterName = forced
+                ? Component.translatable("hud.magical.counter_brace")
+                : counter == null ? Component.translatable(passiveCounter.nameKey()) : SkillNameText.line(counter, counterColor);
 
         int centerX = guiGraphics.guiWidth() / 2;
         int y = guiGraphics.guiHeight() / 2 - 60;
@@ -103,10 +105,13 @@ public final class ClientCounterPrompt {
         guiGraphics.fill(left + 4, y + 4, left + width - 4, y + 8, 0xFF000000 | incoming.color());
         guiGraphics.fill(left + 4, y + 44, left + 4 + Math.round((width - 8) * progress), y + 48, 0xFF000000 | counterColor);
         guiGraphics.drawCenteredString(minecraft.font, Component.translatable("hud.magical.counter_title"), centerX, y + 12, 0xFFF8FCFF);
-        String prompt = Component.translatable(
+        // Cut as a component rather than flattened to a string, so a counter whose name is
+        // lettered keeps its letters inside the sentence.
+        Component prompt = Component.translatable(
                 forced ? "hud.magical.counter_prompt_forced" : "hud.magical.counter_prompt",
-                counterName, Component.translatable(incomingNameKey.isEmpty() ? incoming.nameKey() : incomingNameKey)).getString();
-        guiGraphics.drawCenteredString(minecraft.font, minecraft.font.plainSubstrByWidth(prompt, width - 12), centerX, y + 23, counterColor);
+                counterName, Component.translatable(incomingNameKey.isEmpty() ? incoming.nameKey() : incomingNameKey));
+        guiGraphics.drawCenteredString(minecraft.font, Language.getInstance().getVisualOrder(minecraft.font.substrByWidth(prompt, width - 12)),
+                centerX, y + 23, counterColor);
         guiGraphics.drawCenteredString(minecraft.font, Component.translatable("hud.magical.counter_key"), centerX, y + 32, 0xFFE7D7A2);
     }
 

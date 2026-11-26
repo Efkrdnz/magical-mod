@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Pressure Mine",
+  "about": "Set it down; whatever steps on it sets off an explosion, twice",
+  "tags": ["slab", "trap"],
+  "check": "run:20 cast:0 close:stepped run:4 open:stepped run:40 cast:1",
+  "plate": "slab",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 7], "value": 1},
+    {"at": [3, 7], "value": 1},
+    {"at": [5, 7], "trigger": "stepped"},
+    {"at": [7, 7], "spell": {"verses": ["magical:detonation"], "from": "plate", "at": "self"}, "value": 1}
+  ]
+}

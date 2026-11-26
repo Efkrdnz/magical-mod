@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "magical:block/firmament/starmoss_top",
+    "side": "magical:block/firmament/starmoss_side",
+    "bottom": "minecraft:block/calcite"
+  }
+}

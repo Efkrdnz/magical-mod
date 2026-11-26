@@ -73,7 +73,99 @@ public final class MagicalSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SONG_BASS = song("bass");
     public static final DeferredHolder<SoundEvent, SoundEvent> SONG_LEAD = song("lead");
 
+    /** The Inscription Table and what is cut at it, synthesized by {@code scripts/synth-inscription.py}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_CUT = inscription("cut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_SCRAPE = inscription("scrape");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_ENGRAVED = inscription("engraved");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_SLOT = inscription("slot");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_CAST = inscription("cast");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_WORD = inscription("word");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_POUR = inscription("pour");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_FULL = inscription("full");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_SWITCH = inscription("switch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_FIZZLE = inscription("fizzle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> INSCRIPTION_BURST = inscription("burst");
+
+    /** The Telekinesis hand, synthesized by {@code scripts/synth-kinesis.py}. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_GRAB = kinesis("grab");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_THROW = kinesis("throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_CLENCH = kinesis("clench");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_CLAP = kinesis("clap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_IMPACT = kinesis("impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_CRUNCH = kinesis("crunch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_RIP = kinesis("rip");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_SNAP = kinesis("snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_FLICK = kinesis("flick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_SQUISH = kinesis("squish");
+    public static final DeferredHolder<SoundEvent, SoundEvent> KINESIS_CLICK = kinesis("click");
+    /** The hands of Space. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> REND_CRACK = kinesis("rend_crack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REND_SHATTER = kinesis("rend_shatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REND_TEAR = kinesis("rend_tear");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REND_STRAIN = kinesis("rend_strain");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REND_OPEN = kinesis("rend_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REND_PASS = kinesis("rend_pass");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REND_SHUT = kinesis("rend_shut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_REACH = kinesis("reap_reach");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_PULL = kinesis("reap_pull");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_STRAIN = kinesis("reap_strain");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_SNAP = kinesis("reap_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_HOME = kinesis("reap_home");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_LEAVE = kinesis("reap_leave");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_ANIMATE = kinesis("reap_animate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_EXCHANGE = kinesis("reap_exchange");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REAP_SPARE = kinesis("reap_spare");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_SNAP = kinesis("resound_snap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_BURST = kinesis("resound_burst");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_CLAP = kinesis("resound_clap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_THUNDER = kinesis("resound_thunder");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_BOUNCE = kinesis("resound_bounce");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_BREAK = kinesis("resound_break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_PARRY = kinesis("resound_parry");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_FORK = kinesis("resound_fork");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_RING = kinesis("resound_ring");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_BEAT = kinesis("resound_beat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RESOUND_SHATTER = kinesis("resound_shatter");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_DRAW = kinesis("swordhand_draw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_LIGHT = kinesis("swordhand_light");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_HEAVY = kinesis("swordhand_heavy");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_THRUST = kinesis("swordhand_thrust");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_PART = kinesis("swordhand_part");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_STRING = kinesis("swordhand_string");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_LOOSE = kinesis("swordhand_loose");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_CATCH = kinesis("swordhand_catch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_HOST = kinesis("swordhand_host");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_UNISON = kinesis("swordhand_unison");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_GROW = kinesis("swordhand_grow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_FALL = kinesis("swordhand_fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_SUNDER = kinesis("swordhand_sunder");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_SHUT = kinesis("swordhand_shut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_PULL = kinesis("swordhand_pull");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_MAKE = kinesis("swordhand_make");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_PIN = kinesis("swordhand_pin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_UNPIN = kinesis("swordhand_unpin");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_SHEATHE = kinesis("swordhand_sheathe");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_TWIST = kinesis("swordhand_twist");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWORDHAND_HOME = kinesis("swordhand_home");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PAIR_FOUND = kinesis("pair_found");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUPPET_FLICK = kinesis("puppet_flick");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUPPET_HOOK = kinesis("puppet_hook");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUPPET_REEL = kinesis("puppet_reel");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUPPET_STRAIN = kinesis("puppet_strain");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUPPET_WIRE = kinesis("puppet_wire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PUPPET_SNAP = kinesis("puppet_snap");
+
     private MagicalSounds() {}
+
+    private static DeferredHolder<SoundEvent, SoundEvent> inscription(String name) {
+        return SOUNDS.register("inscription." + name, () -> SoundEvent.createVariableRangeEvent(
+                ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "inscription." + name)));
+    }
+
+    private static DeferredHolder<SoundEvent, SoundEvent> kinesis(String name) {
+        return SOUNDS.register("kinesis." + name, () -> SoundEvent.createVariableRangeEvent(
+                ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "kinesis." + name)));
+    }
 
     private static DeferredHolder<SoundEvent, SoundEvent> note(String name) {
         return SOUNDS.register("note." + name, () -> SoundEvent.createVariableRangeEvent(

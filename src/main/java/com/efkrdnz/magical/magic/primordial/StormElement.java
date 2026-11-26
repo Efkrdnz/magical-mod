@@ -76,7 +76,7 @@ public enum StormElement {
             case VOID, SPATIAL -> MAELSTROM;
             case DARK -> BLIGHT;
             case BLOOD -> CRIMSON;
-            case ARCANE -> ARCANE;
+            case ARCANE, KINESIS -> ARCANE;
             case SWORD -> STEEL;
             case ELDRITCH -> DEEP;
             case CHAOS -> DUST;

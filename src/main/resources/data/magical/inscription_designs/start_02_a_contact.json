@@ -1,0 +1,16 @@
+{
+  "magical_inscription": 1,
+  "name": "A Contact",
+  "about": "Hold the inscription key (N) and the word lights: a contact closes the line",
+  "tags": ["start-here", "sword"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">─/─LIT─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "button"}
+  ]
+}

@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.cast;
 
 import com.efkrdnz.magical.magic.service.Bodies;
+import com.efkrdnz.magical.tower.site.TowerGuard;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,6 +51,14 @@ public final class AimResolver {
         Vec3 to = from.add(dir.scale(range));
         BlockHitResult blockHit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         double blockDist = blockHit.getType() == HitResult.Type.BLOCK ? blockHit.getLocation().distanceTo(from) : range;
+        // The overworld tower's aura stops every aim the way a wall does, except that nothing behind
+        // it is reached and nothing lands on it: the aim ends in the air where the shell is.
+        Vec3 shell = TowerGuard.clip(level, from, from.add(dir.scale(blockDist)));
+        double shellDist = shell.distanceTo(from);
+        boolean stopped = shellDist < blockDist - 1.0E-3D;
+        if (stopped) {
+            blockDist = shellDist;
+        }
 
         Entity best = null;
         double bestDist = Double.MAX_VALUE;
@@ -75,7 +84,10 @@ public final class AimResolver {
             Vec3 point = best.getBoundingBox().getCenter();
             Vec3 normal = from.subtract(point);
             normal = normal.lengthSqr() > 1.0E-6D ? normal.normalize() : new Vec3(0.0D, 1.0D, 0.0D);
-            return new Result(point, normal, best, blockHit.getType() == HitResult.Type.BLOCK ? blockHit : null, from, dir, bestDist);
+            return new Result(point, normal, best, !stopped && blockHit.getType() == HitResult.Type.BLOCK ? blockHit : null, from, dir, bestDist);
+        }
+        if (stopped) {
+            return new Result(shell, dir.scale(-1.0D), null, null, from, dir, shellDist);
         }
         if (blockHit.getType() == HitResult.Type.BLOCK) {
             Direction d = blockHit.getDirection();

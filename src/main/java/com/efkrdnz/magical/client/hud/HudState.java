@@ -14,6 +14,7 @@ import com.efkrdnz.magical.client.hud.HudSnapshot.Label;
 import com.efkrdnz.magical.client.hud.HudSnapshot.Readout;
 import com.efkrdnz.magical.client.hud.HudSnapshot.Slot;
 import com.efkrdnz.magical.client.hud.HudSnapshot.Stamp;
+import com.efkrdnz.magical.client.inscription.InscriptionReadout;
 import com.efkrdnz.magical.client.renderer.fx.FxTextures;
 import com.efkrdnz.magical.magic.BloodService;
 import com.efkrdnz.magical.magic.DarkService;
@@ -82,6 +83,7 @@ public final class HudState {
     static final StampId NOTICE_MARK = StampId.SPIRAL;
     static final StampId ARCANE_MARK = StampId.HEX;
     static final StampId CHARGE_MARK = StampId.CHEVRON;
+    static final StampId INSCRIPTION_MARK = StampId.LINK;
     /** A sin's readout stays this long after its gauge empties, so a gauge on the edge does not flicker. */
     private static final int SIN_LINGER_TICKS = 40;
     /** Below this fraction the mana bar and its numeral go to the danger red. */
@@ -121,6 +123,7 @@ public final class HudState {
     private static int statusVersion = -1;
     private static int sinVisibleMask;
     /** How many swords are with the wielder, and how many their stance fields. -1 while sheathed. */
+    private static InscriptionReadout.Held inscribed;
     private static int swordsPresent = -1;
     private static int swordsWhole;
     private static int guiWidth;
@@ -214,6 +217,7 @@ public final class HudState {
             RuleFlash.tick(now);
             noteFinishedCooldowns(now);
             tickSwords();
+            tickInscription(minecraft);
             tickSins(now);
             if (dirty || environmentChanged(minecraft) || stateChanged()) {
                 rebuild(minecraft, now);
@@ -331,6 +335,14 @@ public final class HudState {
      * never. The present count comes from {@link com.efkrdnz.magical.client.SwordKeelClient},
      * which already has the wielder's own formation entity cached for the ride.
      */
+    private static void tickInscription(Minecraft minecraft) {
+        InscriptionReadout.Held next = InscriptionReadout.of(minecraft.player);
+        if (!java.util.Objects.equals(next, inscribed)) {
+            inscribed = next;
+            dirty = true;
+        }
+    }
+
     private static void tickSwords() {
         PlayerMagicState state = ClientMagicState.get();
         com.efkrdnz.magical.magic.sword.SwordArray array = state.swordArray();
@@ -535,6 +547,9 @@ public final class HudState {
             tokens.add(resource(font, Component.translatable("hud.magical.gauge.charge", value(state.manaChargeLevel(), false)),
                     school, CHARGE_MARK));
         }
+        if (inscribed != null) {
+            tokens.add(inscription(font));
+        }
         int passivesFrom = tokens.size();
         boolean greed = state.hasPassive(MagicPassiveContent.SIN_GREED.id());
         if (greed || equipped(state, MagicContent.VAULT_OF_AVARICE.id())) {
@@ -589,6 +604,26 @@ public final class HudState {
             }
         }
         return placed == count - from;
+    }
+
+    /** The inscribed thing in hand: "II 2/3" for each level it has slots of, then the word that is alight. */
+    private static Token inscription(Font font) {
+        int hue = HudPalette.ink(inscribed.light());
+        MutableComponent text = Component.empty();
+        for (InscriptionReadout.Slots slots : inscribed.slots()) {
+            text.append(Component.literal((text.getSiblings().isEmpty() ? "" : "  ") + slots.numeral() + " ").withColor(hue))
+                    .append(outOf(slots.full(), slots.of()));
+        }
+        if (inscribed.slots().isEmpty()) {
+            text.append(Component.translatable("hud.magical.readout.inscription").withColor(hue));
+        }
+        Label brief = label(font, text, hue);
+        if (inscribed.word().isEmpty()) {
+            return new Token(brief, brief, new Stamp(INSCRIPTION_MARK.atlasCell(), hue));
+        }
+        String word = font.plainSubstrByWidth(inscribed.word(), ARCANE_NAME_MAX_W);
+        Label full = label(font, text.copy().append(Component.literal("  " + word).withColor(hue)), hue);
+        return new Token(full, brief, new Stamp(INSCRIPTION_MARK.atlasCell(), hue));
     }
 
     /** A resource: its word in its school's hue, its numbers as the arguments made them. */
@@ -651,7 +686,7 @@ public final class HudState {
 
     /** Every stamp a reading can wear: the resources', then each sin with a gauge, the vault's being Greed's. */
     static int[] readoutCells() {
-        StampId[] marks = {SWORDS_MARK, VESSEL_MARK, CORRUPTION_MARK, NOTICE_MARK, ARCANE_MARK, CHARGE_MARK};
+        StampId[] marks = {SWORDS_MARK, VESSEL_MARK, CORRUPTION_MARK, NOTICE_MARK, ARCANE_MARK, CHARGE_MARK, INSCRIPTION_MARK};
         int[] cells = new int[marks.length + SINS.length - 1];
         int n = 0;
         for (StampId mark : marks) {

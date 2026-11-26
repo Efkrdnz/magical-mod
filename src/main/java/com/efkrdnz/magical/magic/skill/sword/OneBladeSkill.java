@@ -72,9 +72,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * needs no special case for the difference because it reads the frame.
  *
  * <p><b>The gather is the one counterable thing in the kit.</b>
- * {@code MagicCounterService.matchesForbiddenDepth} is
- * {@code incomingTier >= 0 || counter.tier() >= -incomingTier}, so a tier -3 skill is answerable
- * by an existing tier-3 counter while nothing at all answers -5 or the Authorities. The gather is
+ * {@code MagicCounterService.matchesForbiddenDepth} lets a counter answer every layer down to its
+ * reach (code tier + 2, capped at 4), so a tier -3 skill is answerable by an existing code tier-1
+ * counter while nothing at all answers -5 or the Authorities. The gather is
  * therefore an ordinary {@link SpellEffectEntity} with mode bit 1 <b>clear</b> and a twelve-tick
  * window, and killing the wielder during the fuse costs them the entire Array.
  *

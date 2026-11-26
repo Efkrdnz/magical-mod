@@ -24,6 +24,10 @@ import com.efkrdnz.magical.network.SpaceRuleAppliedPayload;
 import net.minecraft.client.Minecraft;
 
 public final class ClientPayloadHandlers {
+    public static void handle(com.efkrdnz.magical.network.CycloneDebrisPayload payload) {
+        com.efkrdnz.magical.client.apex.CycloneClient.receive(payload);
+    }
+
     public static void handle(com.efkrdnz.magical.network.UnwakingSnapshotPayload payload) {
         ClientUnwakingEncounter.handle(payload);
     }
@@ -51,8 +55,104 @@ public final class ClientPayloadHandlers {
         SpellCreatorScreen.open(payload.tab(), payload.first().orElse(null), payload.second().orElse(null));
     }
 
+    public static void handle(com.efkrdnz.magical.network.OpenEffectSpawnerPayload payload) {
+        com.efkrdnz.magical.client.screen.EffectSpawnerScreen.open(payload);
+    }
+
     public static void handle(com.efkrdnz.magical.network.OpenScorePayload payload) {
         com.efkrdnz.magical.client.screen.sound.ScoreScreen.open();
+    }
+
+    public static void handle(com.efkrdnz.magical.network.ReadyHandsPayload payload) {
+        com.efkrdnz.magical.client.kinesis.ClientReadyHands.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.HandAnswerPayload payload) {
+        com.efkrdnz.magical.client.kinesis.ClientReadyHands.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.RendSnapPayload payload) {
+        com.efkrdnz.magical.client.rend.ClientRend.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.RendFistPayload payload) {
+        com.efkrdnz.magical.client.rend.ClientRend.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.SpareHandsPayload payload) {
+        com.efkrdnz.magical.client.soul.ClientSouls.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.SpareClawPayload payload) {
+        com.efkrdnz.magical.client.soul.ClientSouls.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.SpiritPayload payload) {
+        com.efkrdnz.magical.client.soul.ClientSpirits.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.ResoundHandPayload payload) {
+        com.efkrdnz.magical.client.resound.ClientResound.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.StrandsPayload payload) {
+        com.efkrdnz.magical.client.puppet.ClientPuppets.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.StrandShowPayload payload) {
+        com.efkrdnz.magical.client.puppet.ClientPuppets.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.PuppetActPayload payload) {
+        com.efkrdnz.magical.client.puppet.ClientPuppets.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.PuppetWorkPayload payload) {
+        com.efkrdnz.magical.client.puppet.ClientPuppets.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.TiesPayload payload) {
+        com.efkrdnz.magical.client.puppet.ClientPuppets.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.SwordhandArmsPayload payload) {
+        com.efkrdnz.magical.client.swordhand.ClientSwordhand.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.SwordhandGuestsPayload payload) {
+        com.efkrdnz.magical.client.swordhand.ClientSwordhand.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.SwordhandCaughtPayload payload) {
+        com.efkrdnz.magical.client.swordhand.ClientSwordhand.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.SwordhandCutPayload payload) {
+        com.efkrdnz.magical.client.swordhand.ClientSwordhand.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.ResoundShowPayload payload) {
+        com.efkrdnz.magical.client.resound.ClientResound.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.VowHandPayload payload) {
+        com.efkrdnz.magical.client.soul.ClientSouls.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.FinisherPayload payload) {
+        com.efkrdnz.magical.client.kinesis.finish.ClientFinishers.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.FinisherEndPayload payload) {
+        com.efkrdnz.magical.client.kinesis.finish.ClientFinishers.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.HandStrikePayload payload) {
+        com.efkrdnz.magical.client.kinesis.ClientReadyHands.receive(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.KinesisHandPayload payload) {
+        com.efkrdnz.magical.client.kinesis.ClientKinesisHands.receive(payload);
     }
 
     public static void handle(com.efkrdnz.magical.network.SongPlayPayload payload) {
@@ -101,6 +201,22 @@ public final class ClientPayloadHandlers {
 
     public static void handle(com.efkrdnz.magical.network.StatusSyncPayload payload) {
         ClientStatusState.handle(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.InscriptionExamplesPayload payload) {
+        com.efkrdnz.magical.client.inscription.ClientExamples.accept(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.OpenInscriptionTablePayload payload) {
+        com.efkrdnz.magical.client.screen.inscription.InscriptionTableScreen.open(payload.laid(), payload.costs());
+    }
+
+    public static void handle(com.efkrdnz.magical.network.InscriptionLivePayload payload) {
+        com.efkrdnz.magical.client.inscription.ClientInscriptions.accept(payload);
+    }
+
+    public static void handle(com.efkrdnz.magical.network.EngraveResultPayload payload) {
+        com.efkrdnz.magical.client.screen.inscription.InscriptionTableScreen.engraved(payload);
     }
 
     public static void handle(ForgeResultPayload payload) {

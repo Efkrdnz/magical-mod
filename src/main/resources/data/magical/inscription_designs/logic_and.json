@@ -1,0 +1,18 @@
+{
+  "magical_inscription": 1,
+  "name": "Both At Once",
+  "about": "Two contacts in a row are AND: swings fire only while you sneak",
+  "tags": ["logic", "sword"],
+  "check": "tap:swing run:10 cast:0 close:sneak tap:swing run:10 cast>=1",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "sneak"},
+    {"at": [4, 2], "trigger": "swing"},
+    {"at": [6, 2], "spell": {"verses": ["magical:haste", "magical:true_aim", "magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

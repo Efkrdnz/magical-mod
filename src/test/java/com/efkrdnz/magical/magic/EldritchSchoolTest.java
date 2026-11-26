@@ -12,7 +12,7 @@ import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The -5 layer as a whole: six calls, two passives, one price list, one door in. */
+/** The -4 layer as a whole: six calls, two passives, one price list, one door in. */
 class EldritchSchoolTest {
 
     @BeforeAll
@@ -43,7 +43,7 @@ class EldritchSchoolTest {
     @Test
     void everyCallSitsOnItsOwnLayerWithItsOwnAttributeAndPaysMana() {
         for (MagicSkillDefinition skill : eldritchSkills()) {
-            assertEquals(-5, skill.tier(), skill.id() + " belongs on the eldritch layer");
+            assertEquals(-4, skill.tier(), skill.id() + " belongs on the eldritch layer");
             assertEquals(MagicAttribute.ELDRITCH, skill.attribute(), skill.id() + " attribute");
             // The one forbidden school that pays both: mana in the pipeline, Notice in the handler.
             assertTrue(skill.baseManaCost() > 0, skill.id() + " is paid in mana as well as Notice");

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "magical:inscription_table",
     "magical:white_painted_planks",
     "magical:light_gray_painted_planks",
     "magical:gray_painted_planks",

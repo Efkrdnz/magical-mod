@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Pulse Stretcher",
+  "about": "In a relay: a moment's signal in holds its front on for several seconds",
+  "tags": ["core", "logic", "relay"],
+  "check": "tap:powered run:40 cast:0",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">─/─i─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "trigger": "powered"},
+    {"at": [4, 6], "value": 3}
+  ]
+}

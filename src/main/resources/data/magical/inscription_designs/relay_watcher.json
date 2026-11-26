@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Watcher",
+  "about": "In a relay: a signal out of its front while an enemy is in sight of it",
+  "tags": ["core", "logic", "relay"],
+  "check": "run:10 cast:0 close:sighted run:10 cast:0",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">─/─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "trigger": "sighted"}
+  ]
+}

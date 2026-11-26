@@ -156,12 +156,21 @@ public final class MagicCircleRenderer extends EntityRenderer<MagicCircleEffectE
     }
 
     public static void renderManaFlightCircle(PoseStack poseStack, MultiBufferSource buffer, float radius, float fade, float age) {
+        renderManaFlightCircle(poseStack, buffer, radius, fade, age, false);
+    }
+
+    /** {@code reduced} draws the sparse version used while the flier looks down, so the ground stays visible. */
+    public static void renderManaFlightCircle(PoseStack poseStack, MultiBufferSource buffer, float radius, float fade, float age, boolean reduced) {
         VertexConsumer consumer = buffer.getBuffer(RenderType.lightning());
         float pulse = 0.98F + Mth.sin(age * 0.22F) * 0.025F;
         poseStack.pushPose();
         poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(age * 1.3F));
-        drawFlightCircle(consumer, poseStack, radius * pulse, fade, age);
+        if (reduced) {
+            drawReducedFlightCircle(consumer, poseStack, radius * pulse, fade, age);
+        } else {
+            drawFlightCircle(consumer, poseStack, radius * pulse, fade, age);
+        }
         poseStack.popPose();
     }
 
@@ -274,6 +283,15 @@ public final class MagicCircleRenderer extends EntityRenderer<MagicCircleEffectE
         featherLines(consumer, poseStack, 18, radius * 0.42F, radius * 1.03F, radius * 0.006F, green, alpha(118, fade), age);
         waveRing(consumer, poseStack, 128, radius * 0.62F, radius * 0.055F, 3, radius * 0.006F, red(yellow), green(yellow), blue(yellow), alpha(120, fade), age * 0.05F);
         polygon(consumer, poseStack, 3, radius * 0.36F, radius * 0.014F, -90.0F - age * 0.8F, red(yellow), green(yellow), blue(yellow), alpha(180, fade));
+    }
+
+    // The flight circle with its inner detail dropped: base circle at the lowest detail and the wing arcs only.
+    private static void drawReducedFlightCircle(VertexConsumer consumer, PoseStack poseStack, float radius, float fade, float age) {
+        int green = 0x72F26A;
+        int yellow = 0xFFE65A;
+        int blue = 0x7FEFFF;
+        drawCircle(consumer, poseStack, MagicCircleSpec.mistStep(), 0, radius, red(blue), green(blue), blue(blue), fade * 0.64F, age);
+        wingArcs(consumer, poseStack, 3, radius * 0.78F, radius * 0.12F, radius * 0.013F, green, yellow, blue, alpha(170, fade), age);
     }
 
     private static void drawGlacierCircle(VertexConsumer consumer, PoseStack poseStack, MagicCircleSpec spec, int detail, float radius, float fade, float age) {

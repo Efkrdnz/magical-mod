@@ -32,6 +32,7 @@ import com.efkrdnz.magical.magic.incantation.RecitePlan;
 import com.efkrdnz.magical.magic.incantation.Verse;
 import com.efkrdnz.magical.magic.incantation.VerseContent;
 import com.efkrdnz.magical.magic.sword.stance.SwordStance;
+import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import com.efkrdnz.magical.network.MagicalNetwork;
 import com.efkrdnz.magical.network.OpenSpellCreatorPayload;
 import com.efkrdnz.magical.network.SpaceRuleAppliedPayload;
@@ -165,7 +166,7 @@ public final class MagicalCommands {
                                 for (ResourceLocation skillId : data.unlockStarterAwakening(player)) {
                                     MagicSkillDefinition skill = MagicContent.get(skillId);
                                     if (skill != null) {
-                                        player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", Component.translatable(skill.nameKey())), false);
+                                        player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", SkillNames.chat(skill)), false);
                                     }
                                 }
                                 data.sync(player);
@@ -179,6 +180,8 @@ public final class MagicalCommands {
                                             .executes(context -> spawnCloneOpponent(context.getSource(), IntegerArgumentType.getInteger(context, "difficulty"))))))
                     .then(com.efkrdnz.magical.magic.mind.MindCommands.build())
                 .then(com.efkrdnz.magical.magic.sound.SoundCommands.build())
+                    .then(com.efkrdnz.magical.magic.apex.ApexCommands.build())
+                    .then(com.efkrdnz.magical.inscription.InscriptionCommands.build())
                     // The Authority of Causality: the board, a reading of it, and the knobs a capture
                     // needs. A preset is a whole worked board, which is also how the three examples in
                     // WeavePresets get exercised against a real player rather than only in a test.
@@ -377,7 +380,7 @@ public final class MagicalCommands {
                                         PlayerMagicState data = player.getData(MagicalAttachments.MAGIC_STATE);
                                         data.unlock(skillId);
                                         data.sync(player);
-                                        player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", Component.translatable(definition.nameKey())), false);
+                                        player.displayClientMessage(Component.translatable("message.magical.skill_unlocked", SkillNames.chat(definition)), false);
                                         return 1;
                                     }))))
                     .then(Commands.literal("remove")
@@ -392,11 +395,11 @@ public final class MagicalCommands {
                                         }
                                         PlayerMagicState data = player.getData(MagicalAttachments.MAGIC_STATE);
                                         if (!data.removeSkill(skillId)) {
-                                            player.displayClientMessage(Component.translatable("message.magical.skill_not_owned", Component.translatable(definition.nameKey())), false);
+                                            player.displayClientMessage(Component.translatable("message.magical.skill_not_owned", SkillNames.chat(definition)), false);
                                             return 0;
                                         }
                                         data.sync(player);
-                                        player.displayClientMessage(Component.translatable("message.magical.skill_removed", Component.translatable(definition.nameKey())), false);
+                                        player.displayClientMessage(Component.translatable("message.magical.skill_removed", SkillNames.chat(definition)), false);
                                         return 1;
                                     }))))
                     // Forces the states the HUD draws, so every ring, satellite and chip can be seen without
@@ -626,11 +629,6 @@ public final class MagicalCommands {
                                                                     IntegerArgumentType.getInteger(context, "slot"),
                                                                     IntegerArgumentType.getInteger(context, "breath"),
                                                                     StringArgumentType.getString(context, "verses"))))))))
-                            .then(Commands.literal("know")
-                                    .then(Commands.argument("verse", StringArgumentType.word())
-                                            .suggests((context, builder) -> SharedSuggestionProvider.suggest(versePaths(), builder))
-                                            .executes(context -> withPlayer(context.getSource(), player -> incantationKnow(player,
-                                                    StringArgumentType.getString(context, "verse"))))))
                             .then(Commands.literal("show")
                                     .then(Commands.argument("slot", IntegerArgumentType.integer(1, IncantationService.SLOTS))
                                             .executes(context -> withPlayer(context.getSource(), player -> incantationShow(player,
@@ -639,6 +637,27 @@ public final class MagicalCommands {
                                     .then(Commands.argument("slot", IntegerArgumentType.integer(1, IncantationService.SLOTS))
                                             .executes(context -> withPlayer(context.getSource(), player -> incantationPreview(player,
                                                     IntegerArgumentType.getInteger(context, "slot")))))))
+                    // The Library by hand: add copies of a verse (or of all of them) as if their
+                    // items had been absorbed, and list what is owned, free and written.
+                    .then(Commands.literal("library")
+                            .then(Commands.literal("add")
+                                    .then(Commands.argument("verse", StringArgumentType.word())
+                                            .suggests((context, builder) -> SharedSuggestionProvider.suggest(versePaths(), builder))
+                                            .executes(context -> withPlayer(context.getSource(), player -> libraryAdd(player,
+                                                    StringArgumentType.getString(context, "verse"), 1)))
+                                            .then(Commands.argument("count", IntegerArgumentType.integer(1, 4096))
+                                                    .executes(context -> withPlayer(context.getSource(), player -> libraryAdd(player,
+                                                            StringArgumentType.getString(context, "verse"),
+                                                            IntegerArgumentType.getInteger(context, "count")))))))
+                            .then(Commands.literal("show")
+                                    .executes(context -> withPlayer(context.getSource(), player -> libraryShow(player)))))
+                    // The held staff's sockets by hand, as the Grimoire's Staff tab writes them: the
+                    // copies move between the Library and the staff the same way. "none" empties them.
+                    .then(Commands.literal("staff")
+                            .then(Commands.literal("sockets")
+                                    .then(Commands.argument("verses", StringArgumentType.greedyString())
+                                            .executes(context -> withPlayer(context.getSource(), player -> staffSockets(player,
+                                                    StringArgumentType.getString(context, "verses")))))))
                     // Capture tooling, and nothing else: a screenshot of an avalanche needs a
                     // loaded field, and building one honestly means pressing Burden thirty times.
                     // The skill is the only real way to make a Pile; this only seeds one.
@@ -821,6 +840,12 @@ public final class MagicalCommands {
                                                 if (!data.evolveClass(player, classId)) {
                                                     int pool = data.classProgressFor(MagicalClasses.baseOf(classId)).xp();
                                                     Component name = Component.translatable(definition.nameKey());
+                                                    ResourceLocation takenInstead = MagicalClasses.forkTakenInstead(classId, data::hasClass);
+                                                    if (takenInstead != null && !data.hasClass(classId)) {
+                                                        player.displayClientMessage(Component.translatable("message.magical.class_evolve_fork_taken", name,
+                                                                Component.translatable(MagicalClasses.get(takenInstead).nameKey())), false);
+                                                        return 0;
+                                                    }
                                                     player.displayClientMessage(data.hasClass(classId)
                                                             ? Component.literal("Already a ").append(name).append(".")
                                                             : definition.isBase() || definition.parents().stream().noneMatch(data::hasClass)
@@ -980,9 +1005,36 @@ public final class MagicalCommands {
                                     .executes(context -> debugCastSkill(context.getSource(),
                                             IncantationService.skillFor(IntegerArgumentType.getInteger(context, "slot") - 1).id(), false))))
                     .then(Commands.literal("scenario")
+                            // The real Primordial cast, aimed at the caller: /magical-debug scenario primordial doom [perk] [distance]
+                            .then(Commands.literal("primordial")
+                                    .then(Commands.argument("skill", StringArgumentType.word())
+                                            .suggests((context, builder) -> SharedSuggestionProvider.suggest(
+                                                    com.efkrdnz.magical.magic.primordial.PrimordialScenario.skills(), builder))
+                                            .executes(context -> withPlayer(context.getSource(), player ->
+                                                    com.efkrdnz.magical.magic.primordial.PrimordialScenario.run(player,
+                                                            StringArgumentType.getString(context, "skill"), "",
+                                                            com.efkrdnz.magical.magic.primordial.PrimordialScenario.DEFAULT_DISTANCE)))
+                                            .then(Commands.argument("perk", StringArgumentType.word())
+                                                    .suggests((context, builder) -> {
+                                                        java.util.List<String> names = new java.util.ArrayList<>(java.util.List.of("none"));
+                                                        names.addAll(com.efkrdnz.magical.magic.primordial.PrimordialScenario.perks(
+                                                                StringArgumentType.getString(context, "skill")));
+                                                        return SharedSuggestionProvider.suggest(names, builder);
+                                                    })
+                                                    .executes(context -> withPlayer(context.getSource(), player ->
+                                                            com.efkrdnz.magical.magic.primordial.PrimordialScenario.run(player,
+                                                                    StringArgumentType.getString(context, "skill"),
+                                                                    StringArgumentType.getString(context, "perk"),
+                                                                    com.efkrdnz.magical.magic.primordial.PrimordialScenario.DEFAULT_DISTANCE)))
+                                                    .then(Commands.argument("distance", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0D, 128.0D))
+                                                            .executes(context -> withPlayer(context.getSource(), player ->
+                                                                    com.efkrdnz.magical.magic.primordial.PrimordialScenario.run(player,
+                                                                            StringArgumentType.getString(context, "skill"),
+                                                                            StringArgumentType.getString(context, "perk"),
+                                                                            com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(context, "distance"))))))))
                             .then(Commands.literal("judgement")
                                     .executes(context -> withPlayer(context.getSource(), player -> {
-                                        var stats = MagicContent.GABRIEL_JUDGEMENT.resolve(MagicSkillTuning.DEFAULT);
+                                        var stats = MagicContent.JUDGEMENT.resolve(MagicSkillTuning.DEFAULT);
                                         player.serverLevel().addFreshEntity(JudgementBeamEntity.createScenario(player.serverLevel(), player, stats));
                                         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 8.0F, 0.42F);
                                         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, 7.0F, 0.55F);
@@ -1119,22 +1171,52 @@ public final class MagicalCommands {
         return IncantationService.setIncantation(player, slot - 1, breath, ids) ? 1 : 0;
     }
 
-    private static int incantationKnow(ServerPlayer player, String verse) {
+    private static int libraryAdd(ServerPlayer player, String verse, int count) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
         if ("all".equalsIgnoreCase(verse)) {
-            state.grimoire().learnAll(VerseContent.CATALOGUE.all().stream().map(Verse::id).toList());
+            state.grimoire().library().addAll(VerseContent.CATALOGUE.all().stream().map(Verse::id).toList(), count);
         } else {
             java.util.List<ResourceLocation> ids = IncantationService.parseIds(java.util.List.of(verse));
             if (ids == null || !VerseContent.CATALOGUE.contains(ids.get(0))) {
                 player.displayClientMessage(Component.translatable("message.magical.incantation_unknown_verse", verse), false);
                 return 0;
             }
-            state.grimoire().learn(ids.get(0));
+            state.grimoire().library().add(ids.get(0), count);
         }
         state.sync(player);
-        int known = state.grimoire().known().size();
-        player.displayClientMessage(Component.translatable("message.magical.incantation_known", known), false);
-        return known;
+        int found = state.grimoire().library().found().size();
+        player.displayClientMessage(Component.translatable("message.magical.library_added", count, verse, found), false);
+        return found;
+    }
+
+    private static int staffSockets(ServerPlayer player, String verses) {
+        net.minecraft.world.InteractionHand hand = com.efkrdnz.magical.item.StaffItem.staffHand(player);
+        if (hand == null) {
+            player.displayClientMessage(Component.translatable("message.magical.staff_none"), false);
+            return 0;
+        }
+        java.util.List<ResourceLocation> ids = "none".equalsIgnoreCase(verses.trim())
+                ? java.util.List.of()
+                : IncantationService.parseIds(java.util.Arrays.asList(verses.trim().split("\\s+")));
+        if (ids == null) {
+            player.displayClientMessage(Component.translatable("message.magical.incantation_unknown_verse", verses), false);
+            return 0;
+        }
+        return com.efkrdnz.magical.magic.incantation.StaffService.setSockets(player, hand, ids) ? 1 : 0;
+    }
+
+    private static int libraryShow(ServerPlayer player) {
+        var grimoire = player.getData(MagicalAttachments.MAGIC_STATE).grimoire();
+        if (grimoire.library().found().isEmpty()) {
+            player.displayClientMessage(Component.translatable("message.magical.library_empty"), false);
+            return 0;
+        }
+        for (ResourceLocation id : grimoire.library().found()) {
+            player.displayClientMessage(Component.translatable("message.magical.library_line",
+                    Component.translatable("verse." + id.getNamespace() + "." + id.getPath()),
+                    grimoire.library().owned(id), grimoire.free(id), grimoire.written(id)), false);
+        }
+        return grimoire.library().found().size();
     }
 
     private static int incantationShow(ServerPlayer player, int slot) {
@@ -1433,13 +1515,22 @@ public final class MagicalCommands {
                     return 0;
                 }
                 PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-                if (!state.hasUnlocked(skillId)) {
-                    state.unlock(skillId);
-                }
+                if (!state.hasUnlocked(skillId)) state.unlock(skillId);
                 state.setSkillCooldown(skillId, 0);
                 state.setMana(state.maxMana());
                 state.sync(player);
-                com.efkrdnz.magical.magic.MagicCastingService.castById(player, skillId, sneak);
+                Runnable cast = () -> {
+                    if (MagicContent.gabrielSubSkills().stream().anyMatch(sub -> sub.id().equals(skillId))) {
+                        com.efkrdnz.magical.magic.MagicCastingService.debugCastSubSkill(
+                                player, MagicContent.GABRIEL.id(), skillId, sneak);
+                    } else if (MagicContent.sovereignAegisSubSkills().stream().anyMatch(sub -> sub.id().equals(skillId))) {
+                        com.efkrdnz.magical.magic.MagicCastingService.debugCastSubSkill(
+                                player, MagicContent.SOVEREIGN_AEGIS.id(), skillId, sneak);
+                    } else {
+                        com.efkrdnz.magical.magic.MagicCastingService.castById(player, skillId, sneak);
+                    }
+                };
+                com.efkrdnz.magical.magic.MagicPrice.waiving(player, cast);
                 return 1;
             });
         }

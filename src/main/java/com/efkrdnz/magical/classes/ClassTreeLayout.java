@@ -49,6 +49,18 @@ public final class ClassTreeLayout {
     /** Radius by rung: Summoner, Rider, Saint, God. The apex shares RING[3] and nothing else does. */
     private static final float[] SWORD_RING = {210.0F, 380.0F, 470.0F, 545.0F};
 
+    /**
+     * The Esper line, hidden the same way, in the wedge between the sectors at -18 and 54. One path
+     * fits on a ray: 80 apart is a node's width at this bearing, and the outermost rung stays inside
+     * the existing envelope, so {@link #extent()} does not move. When a second path is built this
+     * wedge cannot hold both, and the line needs a view of its own.
+     */
+    private static final float ESPER_BEARING = 15.0F;
+    /** Radius by rung: Esper, then the five rungs of its one built path. */
+    private static final float[] ESPER_RING = {150.0F, 230.0F, 310.0F, 390.0F, 470.0F, 550.0F};
+    private static final ResourceLocation[] ESPER_LINE = {MagicalClasses.ESPER, MagicalClasses.TELEKINETIC,
+            MagicalClasses.FAR_HAND, MagicalClasses.HUNDRED_HANDS, MagicalClasses.WORLD_LIFTER, MagicalClasses.UNMOVED_MOVER};
+
     private static final Map<ResourceLocation, Node> NODES = new LinkedHashMap<>();
 
     /** A laid-out node: graph-space position plus the tier that produced it. */
@@ -79,6 +91,9 @@ public final class ClassTreeLayout {
         place(MagicalClasses.SWORD_RIDER, SWORD_RING[1], SWORD_BEARING, 1);
         place(MagicalClasses.SWORD_SAINT, SWORD_RING[2], SWORD_BEARING, 2);
         place(MagicalClasses.SWORD_GOD, SWORD_RING[3], SWORD_BEARING, 3);
+        for (int rung = 0; rung < ESPER_LINE.length; rung++) {
+            place(ESPER_LINE[rung], ESPER_RING[rung], ESPER_BEARING, rung);
+        }
     }
 
     private static List<MagicalClassDefinition> tierOf(ResourceLocation baseId, int tier) {

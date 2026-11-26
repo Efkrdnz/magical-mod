@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Warning Flare",
+  "about": "When an enemy comes near, two glowing flares go up over your head",
+  "tags": ["armour", "helmet", "utility"],
+  "check": "run:20 cast:0 close:enemy run:60 cast:2",
+  "plate": "helm",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [5, 4], "trigger": "enemy"},
+    {"at": [7, 4], "spell": {"verses": ["magical:lantern", "magical:endurance", "magical:orb"], "from": "eyes", "at": "up"}, "value": 1}
+  ]
+}

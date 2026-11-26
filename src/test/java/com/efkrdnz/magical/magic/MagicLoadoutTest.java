@@ -226,8 +226,9 @@ class MagicLoadoutTest {
 
         ListTag wheel = new ListTag();
         int capacity = MagicContent.MAX_LOADOUTS * MagicContent.LOADOUT_SIZE;
+        // The roster is smaller than a hundred loadouts' worth of keys, so the wheel repeats it.
         for (int i = 0; i < capacity + 3; i++) {
-            wheel.add(StringTag.valueOf(all.get(i).id().toString()));
+            wheel.add(StringTag.valueOf(all.get(i % all.size()).id().toString()));
         }
         legacy.put("wheelSkills", wheel);
 

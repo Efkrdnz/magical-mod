@@ -29,7 +29,7 @@ class CodexButtonRangeTest {
     }
 
     /** One past the highest id any codex control may use. Not a runtime limit - a budget. */
-    private static final int BUTTON_ID_CEILING = 4000;
+    private static final int BUTTON_ID_CEILING = 7000;
 
     private record Band(String name, int start, int size) {
         int endExclusive() {
@@ -49,6 +49,8 @@ class CodexButtonRangeTest {
         bands.add(new Band("skill tuning", MagicPyramidMenu.BUTTON_TUNE_BASE, MagicTuningStat.values().length * 10));
         bands.add(new Band("passive toggle", MagicPyramidMenu.BUTTON_PASSIVE_TOGGLE_BASE, MagicPassiveContent.normalPassives().size()));
         bands.add(new Band("curse dispel", MagicPyramidMenu.BUTTON_CURSE_DISPEL_BASE, MagicPassiveContent.curses().size()));
+        bands.add(new Band("sub-skill tuning", MagicPyramidMenu.BUTTON_AEGIS_TUNE_BASE,
+                MagicContent.mostKinesisSubSkills().size() * MagicTuningStat.values().length * 10));
         // A zero-width band past the top of the id space, so the highest real band is bounded by
         // something too. Without it the last band in the sort order is checked against nothing,
         // which is exactly the band most likely to grow.
@@ -70,11 +72,14 @@ class CodexButtonRangeTest {
         }
     }
 
-    /** The two single-id controls that sit inside the aegis tuning span rely on test ordering. */
+    /** The two class buttons stand outside every band. */
     @Test
     void singleIdControlsStayClearOfTheirNeighbours() {
-        assertTrue(MagicPyramidMenu.BUTTON_OPEN_CLASS_SELECT >= MagicPyramidMenu.BUTTON_AEGIS_TUNE_BASE,
-                "the class-select id is documented as living inside the aegis span");
+        for (Band band : bands()) {
+            for (int id : new int[] {MagicPyramidMenu.BUTTON_OPEN_CLASS_SELECT, MagicPyramidMenu.BUTTON_OPEN_CLASS_TREE}) {
+                assertTrue(id < band.start() || id >= band.endExclusive(), id + " is inside " + band.name());
+            }
+        }
         assertTrue(MagicPyramidMenu.BUTTON_OPEN_CLASS_TREE != MagicPyramidMenu.BUTTON_OPEN_CLASS_SELECT,
                 "the two class buttons must not share an id");
     }

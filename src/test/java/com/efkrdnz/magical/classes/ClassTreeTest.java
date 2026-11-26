@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.classes;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -146,7 +147,7 @@ class ClassTreeTest {
                     definition.id() + " grants nothing at all");
             for (ResourceLocation passiveId : definition.rewardPassives()) {
                 if (!com.efkrdnz.magical.magic.MagicPassiveContent.isClassPassive(passiveId)) {
-                    continue; // the seven sins ride along on the apexes and are checked separately
+                    continue; // not a class passive, so not this test's count
                 }
                 assertTrue(seen.add(passiveId),
                         passiveId + " is granted by more than one node, so neither node is distinctive");
@@ -156,18 +157,18 @@ class ClassTreeTest {
                 "every registered class passive should be granted by exactly one node");
     }
 
-    /** Each of the seven sins has exactly one source in the trees; before this they doubled up. */
+    /**
+     * The seven sins are out of every class's rewards. They rode along on seven apexes, and since a
+     * class re-grants its rewards on every load, an apex sin was one the player could never be rid of.
+     */
     @Test
-    void eachSinPassiveHasExactlyOneSource() {
-        Set<ResourceLocation> seen = new HashSet<>();
+    void noClassGrantsASin() {
         for (MagicalClassDefinition definition : MagicalClasses.all()) {
             for (ResourceLocation passiveId : definition.rewardPassives()) {
-                if (com.efkrdnz.magical.magic.MagicPassiveContent.isSinPassive(passiveId)) {
-                    assertTrue(seen.add(passiveId), passiveId + " is granted by more than one node");
-                }
+                assertFalse(com.efkrdnz.magical.magic.MagicPassiveContent.isSinPassive(passiveId),
+                        definition.id() + " grants the sin " + passiveId);
             }
         }
-        assertEquals(7, seen.size(), "all seven sins must remain obtainable");
     }
 
     private static int count(List<MagicalClassDefinition> tree, int tier) {

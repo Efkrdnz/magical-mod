@@ -1,0 +1,19 @@
+{
+  "magical_inscription": 1,
+  "name": "Either Will Do",
+  "about": "Two lines into one are OR: a swing or a blow taken, and a needle flies",
+  "tags": ["logic", "sword"],
+  "check": "run:10 cast:0 tap:swing run:10 cast>=1 tap:struck run:10 new>=1",
+  "plate": "blade",
+  "rows": [
+    "",
+    ">─/─┐",
+    "    ├─*─o",
+    ">─/─┘"
+  ],
+  "parts": [
+    {"at": [2, 1], "trigger": "swing"},
+    {"at": [6, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}},
+    {"at": [2, 3], "trigger": "struck"}
+  ]
+}

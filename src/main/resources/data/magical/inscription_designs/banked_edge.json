@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Banked Edge",
+  "about": "Three slots of II on a switch, held on",
+  "tags": ["weapon", "sword", "storm"],
+  "check": "run:20 cast:0 close:switch run:60 cast:3",
+  "plate": "blade",
+  "flourish": {"text": "KEEP THE STORM", "edge": "top"},
+  "rows": [
+    "",
+    "",
+    "o─ccc─/─i─STORM*EDGE─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 2},
+    {"at": [3, 2], "value": 2},
+    {"at": [4, 2], "value": 2},
+    {"at": [6, 2], "trigger": "switch"},
+    {"at": [8, 2], "value": 2},
+    {"at": [15, 2], "value": 2, "spell": {"verses": ["magical:endurance", "magical:storm_ring"], "from": "feet", "at": "self"}}
+  ]
+}

@@ -21,6 +21,16 @@ public interface CounterableSkillThreat {
         return incoming == null ? 0 : incoming.tier();
     }
 
+    /**
+     * The tier the apex rule weighs this threat at: {@link #counterTier()} plus the {@link
+     * ApexCaster} boost of whoever threw it, when that tier is not negative. Only the apex question
+     * reads this - the forbidden-depth rule and Gluttony's reward keep the raw tier.
+     */
+    default int counterPower() {
+        int tier = counterTier();
+        return tier < 0 ? tier : tier + Apex.boostOf(counterOwner());
+    }
+
     /** Optional display label for a boss strike that borrows a spell's attribute identity. */
     default String counterNameKey() { return ""; }
 

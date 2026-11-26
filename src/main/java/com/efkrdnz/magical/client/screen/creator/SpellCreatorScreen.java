@@ -47,6 +47,7 @@ import com.efkrdnz.magical.client.screen.CodexLayout.Rect;
 import com.efkrdnz.magical.client.screen.EmblemPainter;
 import com.efkrdnz.magical.client.screen.MagicalGuiStyle;
 import com.efkrdnz.magical.client.screen.ScreenChrome;
+import com.efkrdnz.magical.client.text.SkillNameText;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicFusionService;
 import com.efkrdnz.magical.magic.MagicFusionService.FormulaState;
@@ -342,8 +343,7 @@ public final class SpellCreatorScreen extends Screen implements HudDebug.Capture
             String tag = loadedIn == 0 ? "" : loadedIn == 1 ? "I" : "II";
             int tagW = tag.isEmpty() ? 0 : font.width(tag) + 6;
             int nameW = rect.right() - 4 - tagW - (rect.x() + 24);
-            g.drawString(font, font.plainSubstrByWidth(Component.translatable(skill.nameKey()).getString(), nameW),
-                    textX, y0 + rect.y() + 2, MagicalGuiStyle.TEXT_PRIMARY, false);
+            SkillNameText.draw(g, font, skill, textX, y0 + rect.y() + 2, nameW, MagicalGuiStyle.TEXT_PRIMARY);
             g.drawString(font, font.plainSubstrByWidth(schoolAndTier(skill).getString(), nameW),
                     textX, y0 + rect.y() + 11, MagicalGuiStyle.TEXT_MUTED, false);
             if (!tag.isEmpty()) {
@@ -375,7 +375,7 @@ public final class SpellCreatorScreen extends Screen implements HudDebug.Capture
         Rect clear = slotClear(index);
         g.drawString(font, "x", x0 + clear.x() + 3, y0 + clear.y() + 1, MagicalGuiStyle.TEXT_PRIMARY, false);
         int color = state.hasUnlocked(id) ? MagicalGuiStyle.TEXT_PRIMARY : FormulaListPanel.MISSING_RED & 0xFFFFFF;
-        drawWrapped(g, FormulaListPanel.skillName(id), x0 + card.x() + SLOT_TEXT_DX, y0 + card.y() + 19,
+        drawWrapped(g, FormulaListPanel.ownedName(id, state, color), x0 + card.x() + SLOT_TEXT_DX, y0 + card.y() + 19,
                 card.w() - SLOT_TEXT_DX - 6, color, 2);
     }
 
@@ -386,7 +386,7 @@ public final class SpellCreatorScreen extends Screen implements HudDebug.Capture
         FormulaState formula = formula(state);
         if (first == null || second == null) {
             if (revealed != null && formula == null) {
-                g.drawString(font, FormulaListPanel.skillName(revealed), x, y, FormulaListPanel.CREATED_GREEN, false);
+                FormulaListPanel.drawName(g, font, revealed, x, y, Integer.MAX_VALUE, FormulaListPanel.CREATED_GREEN);
                 g.drawString(font, Component.translatable("screen.magical.creator.status.created"), x, y + 12, FormulaListPanel.CREATED_GREEN, false);
                 return;
             }
@@ -400,7 +400,7 @@ public final class SpellCreatorScreen extends Screen implements HudDebug.Capture
             return;
         }
         int accent = FormulaListPanel.accent(formula.status()) & 0xFFFFFF;
-        g.drawString(font, font.plainSubstrByWidth(FormulaListPanel.outputName(formula).getString(), text.w()), x, y, accent, false);
+        FormulaListPanel.drawName(g, font, formula.recipe().outputSkill(), x, y, text.w(), accent);
         int line = y + 12;
         line += drawWrapped(g, FormulaListPanel.statusLine(formula), x, line, text.w(), accent, 2);
         line += 3;
@@ -453,7 +453,7 @@ public final class SpellCreatorScreen extends Screen implements HudDebug.Capture
 
     private static List<Component> skillTooltip(MagicSkillDefinition skill) {
         return List.of(
-                Component.translatable(skill.nameKey()).withColor(nameTint(skill)),
+                SkillNameText.line(skill, nameTint(skill)),
                 schoolAndTier(skill).copy().withColor(MagicalGuiStyle.TEXT_MUTED),
                 Component.translatable(skill.descriptionKey()));
     }

@@ -98,6 +98,7 @@ public final class ShotPlanCodec {
         tag.putDouble("gravity", s.gravity());
         tag.putInt("bounces", s.bounces());
         tag.putInt("lifetime", s.lifetimeAddTicks());
+        tag.putDouble("held", s.held());
         tag.putDouble("spread", s.spreadDegrees());
         tag.putDouble("pattern", s.patternDegrees());
         tag.putDouble("damage", s.damageAdd());
@@ -131,6 +132,7 @@ public final class ShotPlanCodec {
         s.addGravity(tag.getDouble("gravity"));
         s.addBounces(tag.getInt("bounces"));
         s.addLifetime(tag.getInt("lifetime"));
+        s.hold(tag.contains("held", Tag.TAG_DOUBLE) ? tag.getDouble("held") : 1.0D);
         s.addSpread(tag.getDouble("spread"));
         s.setPattern(tag.getDouble("pattern"));
         s.addDamage(tag.getDouble("damage"));

@@ -5,9 +5,26 @@
 - Do not reuse vanilla projectiles, fireballs, explosions, or particles as the main identity of a skill.
   As the matter a spell is made of they are welcome: see *The matter layer* below.
 - Prefer invisible gameplay entities with custom renderers.
-- Render spell visuals with quads, billboards, rings, ribbons, beams, or layered planes.
 - Use custom shader files where needed: `.vsh`, `.fsh`, and shader `.json`.
 - Skills should feel custom in behavior, not just recolored versions of the same projectile.
+
+### Light or matter — ask before drawing
+
+"Render spell visuals with quads, billboards, rings, ribbons, beams, or layered planes" was the
+original rule here, and applied to every skill alike it is what put a rock slab and a wolf on screen
+as glowing quads. A shader is a machine for making light. It is excellent at light and bad at matter:
+additive quads have no silhouette, do not occlude, and clip to white over daylight terrain.
+
+- **Light** — a beam, field, flash, burst of force, rift, ground mark, wave of heat. The vocabulary in
+  `magic/visual/` is the whole answer: a `Silhouette` family and form, an `FxKind`, a palette variant
+  off `SchoolMaterial`. Write no new art. This is the correct path for most skills.
+- **Matter** — the name is a noun you could pick up, or a creature: stone, ice, metal, bone, wood,
+  glass, a tool, a machine, architecture. The skill is not done until it has a `.geo.json` following
+  the eldritch pipeline. Do not fake it with `Silhouette.custom(...)` and a hand-written painter.
+- **Hybrid** — keep the shader, author only the solid part (a head, a core, a hilt, an anchor stone).
+
+The verdict belongs in the skill's javadoc alongside the design intent. The full survey of all 118
+skills, the asset backlog and the Blockbench pipeline contract live in [docs/assets/](docs/assets/).
 
 ### The matter layer — shader for light, particles for stuff
 
@@ -52,7 +69,7 @@ of which lives in `AccentPlan` and is pinned by `AccentPlanTest`:
 - a hit on a body throws its matter off the side of the body the viewer sees, at its middle height,
   outward (`BODY_FACE_GAP`): thrown from its middle, the spray was inside a golem and every school's
   hit read as the same lone flash on its chest;
-- a heavy hit (tier 3+, or scale 1.5+) gets vanilla's explosion sprite and a ring of puffs instead
+- a heavy hit (grade 3+, or scale 1.5+) gets vanilla's explosion sprite and a ring of puffs instead
   of a bigger flash — but once per spot a second (`AccentPlan.blastEchoes`: a skill that bites one
   body every ten ticks, or a chain of detonations in one place, blasts once), never within three
   blocks of a first-person camera, and never for a splash, a shatter of ice or a fold of space,
@@ -106,7 +123,7 @@ When building a skill's own visuals on top of the cues:
   rgb, scale)` works in `sendParticles`. A sprite's `gravity` is vanilla's field, spent as
   `0.04 * gravity` a tick, so a falling crumb is about 1 and a rising wisp is a small negative.
 - Size a zone's pulse to the ground it hits with `SpellFx.zoneTickWithin(level, definition, pos,
-  blocks)`. A plain `zoneTick` ripple is the tier's radius, which on a skill that hurts within three
+  blocks)`. A plain `zoneTick` ripple is the grade's radius, which on a skill that hurts within three
   blocks drew a ring twice the size of what it hits.
 - Keep particle counts tasteful: a beat is 4–30 particles, a per-tick emitter at most 3 a tick.
   Mind how long a particle lives when the beat repeats: an `END_ROD` lasts three seconds, cherry
@@ -179,6 +196,30 @@ new symbol goes at the end of its family in `Sigil` and as a 7x7 grid in `SIGILS
 `scripts/particle-sprites.py`; rerun the script, and `SigilSpritesTest` holds the texture list to the
 enum and every drawing at least two strokes from every other. Two strokes is the floor, not the aim:
 the first flame was sixteen texels from the drop, passed, and read as a second drop in the capture.
+
+## Tier, grade and the Tier 4/5 catastrophes
+
+A skill has a **tier** (where it sits: the codex row, the "Tier N" label, which is code tier + 1, and the rules that ask how high it is) and a **grade** (how big it looks: every FX escalation above — circle radius, windup, heavy-hit threshold, zone ripple — is indexed by grade). They are equal unless the skill is registered with `MagicContent.registerGraded`; the tier shift moved the whole roster to Tiers 1–3 and kept each skill's old tier as its grade, so no circle shrank. Size your FX to the grade you register, and decide the tier deliberately (`TierShiftTest` fails on a positive skill nobody decided).
+
+Tiers 4 and 5 are reserved for landscape-scale **catastrophes**, not for stronger versions of today's spells. The four Tier 5 catastrophes (Judgement, Event Horizon, Celestial Meridian - skill id `equinox`, which replaced the first Equinox - and Cyclone, a Water fusion that moved out of the Primordial school) are implemented (2026-10-03), and two more stand beside them (2026-10-04): **Ten Thousand Years** (Void) and **The Last Hour** (Arcane), the first catastrophes that are not fusions - only `/magical unlock` and `unlockall` grant them (`MagicContent.COMMAND_ONLY_SKILLS`: no reward, no tower, no Envy, no class) - and the first to age and scorch the land rather than dig it (`ApexDecay`, `ApexSurface.decayColumn` / `burnColumn`); the Primordial layer (-5, the apex layer) is empty, and the Authorities are shown as Tier 0 (internal -6); the Tier 4 roster is **on hold** until the user says go. Design and plan: `docs/superpowers/specs/2026-10-02-apex-catastrophes-design.md` and `docs/superpowers/plans/2026-10-02-apex-catastrophes.md`. Decisions already made there: terrain is permanent by default, allies (the caster and anything they own or tamed) are immune for every skill, T5 skills are Magic Originator fusions, no new shaders. The new work follows the vanilla visual direction (generated particle sprites and models; a shader only for real light).
+
+A **Tier 5** skill must declare a name style (`VisualProfile.Builder.nameStyle(SkillNameStyle...)`), distinct from every other Tier 5's in both style and signature colour, or `VisualProfiles.validate` fails the load. The name is the one place a high-tier skill is meant to read as something other than a list entry; every screen draws it through `client/text/SkillNameText` and chat through `SkillNames.chat`, never a hand-written `translatable(nameKey())`.
+
+**Catastrophe checklist** (see `CLAUDE.md` "Tier 5 catastrophes" and `.multimine/context/systems/apex-catastrophes.md`):
+- **Timeline**: name the phases with `CatastropheTimeline`; put every number in a pure class with a unit test (`FinalJudgement`, `EventHorizon`, `Meridian` are the models; `EquinoxFronts` is deleted).
+- **Zone**: one shape read by the hit test, the terrain and the renderer (`ZoneMath`, `CircleStack`), with a test that the drawn volume is the volume that hits.
+- **Admission**: refuse before billing in `SkillCastHandler.refuses` (`ApexService.admit` - one live cast per caster, `apexCastsPerDimension`, not in the Dream or Pocket dimensions; a skill-specific refusal such as no open sky goes in the same method); mana above the pool says `beyond_pool`. A refused cast must cost nothing. A **held** cast (Cyclone) also decides what letting go early does (dispel, with a cooldown) and how long a missing hold is forgiven.
+- **Terrain**: every block through `ApexTerrain` (`carve` / `transmute` / `place`), never `level.setBlock` directly; honour `apexTerrain` and a hard edit cap. Know the budgets: 96 edits a tick per cast (`PER_CAST_PER_TICK`) and the server-wide bucket `apexBlocksPerTick` (192); a wear-away that has to touch thousands of blocks (Cyclone) keeps its cells in an `ErosionPlan` and advances it on a per-tick budget.
+- **Victims**: every body through `ApexVictims.scan`; allies are spared by `SkillTargets.isOwnedBy`.
+- **Counter**: offer it through `ApexCounter` in a commit window; a counter acquits that defender, it never cancels the cast.
+- **Client**: sustained matter (walls, ash, snow) is built per client from synced state (`client/fx/apex/ApexFx`), not sent as packets; no new shader, geometry on vanilla `RenderType.lightning()` or particles and real blocks. A server-only `skillId()` is not available client-side: use `skillIndex()`.
+- **Far-away sky art** (seals, rims, bands, sun and moon glyphs) draws on the fogless `client/renderer/apex/ApexSkyRenderType`, not `lightning()`: distance fog washes anything far off to white. Keep `lightning()` only for a core or equator that should glow.
+- **Terrain modes**: LASTING / BORROWED / COSMETIC are resolved once per cast; `apexCosmeticDimensions` forces COSMETIC. Placed matter drops nothing (`ApexMatter`, `ApexMatterGuard`).
+- **Tuning**: size and speed go through `ApexScale`, and the codex shows the real numbers through `TuningReadout` (call the same functions the entity calls). Heavy table builds go through `ApexService.prepare` (off-thread).
+- **Perf gametest**: add the skill to `ApexPerfGameTests` (a batch of its own, LASTING on a stage the size the skill really edits - COSMETIC never spends, so it cannot be measured) and hold the peak edits a tick under the budget and the slowest tick under a few milliseconds. Cyclone's reference run: 13,730 blocks torn, 194 placed, a peak of 68 of 96 edits a tick, slowest tick 6.6 ms (cold first run 50.8 ms - warm it). Ten Thousand Years and The Last Hour share `apex_perf_4`.
+- **Aim at the ground** with `ApexAim.groundPoint(player, range, minDistance)` (it says `no_ground` / `too_close` itself) and orient a dial with `ApexAim.facing`.
+- **A transient max-health cut** goes through `ApexAging` (one modifier, keyed by the cast's UUID, released when the cast ends, on server stop and on a change of dimension) - never a permanent attribute edit.
+- **Gotcha - never read a registry holder `.get()` in a static field** (`Magical*.X.get()` in an `@EventBusSubscriber` class crashed the client at mod load): resolve it lazily. `StaticRegistryReadTest` scans for it.
 
 ## Skill Design
 

@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Heave",
+  "about": "Take a blow while sneaking and everything round you is lifted off the ground",
+  "tags": ["shield", "defence"],
+  "check": "tap:struck run:40 cast:0 close:sneak tap:struck run:40 cast:1",
+  "plate": "boss",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "value": 1},
+    {"at": [3, 6], "value": 1},
+    {"at": [5, 6], "trigger": "sneak"},
+    {"at": [7, 6], "trigger": "struck"},
+    {"at": [9, 6], "spell": {"verses": ["magical:uplift_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

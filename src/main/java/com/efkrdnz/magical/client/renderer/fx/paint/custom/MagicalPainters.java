@@ -15,6 +15,8 @@ public final class MagicalPainters {
         ClassPainters.register();
         FusionPainters.register();
         SwordPainters.register();
-        PrimordialPainters.register();
+        MassPainters.register();
+        // a catastrophe whose whole picture is particles and real blocks (Equinox) draws nothing here
+        CustomPainters.register("apex_none", (ctx, profile, silhouette) -> {});
     }
 }

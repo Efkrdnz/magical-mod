@@ -27,12 +27,12 @@ public final class AuthorityContent {
             0xD8F0FF,
             List.of(MagicContent.SOUL_VOW.id()));
 
+    // The Grimoire and its incantations left this Authority for everyone (MagicContent.BASE_MAGIC);
+    // what it grants beyond them is the next design's (verse sovereignty).
     public static final AuthorityDefinition AUTHORITY_OF_MANA = register(
             MANA,
             0xF0F4FF,
-            List.of(MagicContent.INCANTATION_1.id(), MagicContent.INCANTATION_2.id(),
-                    MagicContent.INCANTATION_3.id(), MagicContent.INCANTATION_4.id(),
-                    MagicContent.GRIMOIRE.id()));
+            List.of());
 
     public static final AuthorityDefinition AUTHORITY_OF_CHAOS = register(
             CHAOS,

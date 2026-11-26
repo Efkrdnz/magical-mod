@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -31,6 +32,7 @@ public final class Recital {
     private final ReciteSession session;
     private final ReciteWorld world;
     private final double costScale;
+    private final Consumer<ShotState> imbue;
     private final int manaAtStart;
     private final List<ReciteEvent> events = new ArrayList<>();
     private final Deque<Frame> parents = new ArrayDeque<>();
@@ -48,11 +50,25 @@ public final class Recital {
     private boolean frayed;
 
     Recital(ReciteSession session, ReciteWorld world, int mana, double costScale) {
+        this(session, world, mana, costScale, null);
+    }
+
+    Recital(ReciteSession session, ReciteWorld world, int mana, double costScale, Consumer<ShotState> imbue) {
         this.session = session;
         this.world = world;
         this.mana = mana;
         this.manaAtStart = mana;
         this.costScale = costScale;
+        this.imbue = imbue;
+    }
+
+    /** The state a body leaves its frame with: the frame's, then the held staff's imbuement over it. */
+    private ShotState stamped() {
+        ShotState state = frame.state.copy();
+        if (imbue != null) {
+            imbue.accept(state);
+        }
+        return state;
     }
 
     // ---- what a verse may touch ------------------------------------------------------------
@@ -127,7 +143,7 @@ public final class Recital {
         if (!countBody()) {
             return;
         }
-        frame.bodies.add(new ProjectilePlan(prototype, runningId(), frame.state.copy(), PayloadKind.NONE, 0, null));
+        frame.bodies.add(new ProjectilePlan(prototype, runningId(), stamped(), PayloadKind.NONE, 0, null));
     }
 
     public void addProjectileLatch(VersePrototype prototype, int draw) {
@@ -319,7 +335,7 @@ public final class Recital {
         if (!countBody()) {
             return;
         }
-        ShotState stamped = frame.state.copy();
+        ShotState stamped = stamped();
         ResourceLocation verse = runningId();
         if (parents.size() >= ReciteCaps.MAX_DEPTH) {
             fray();

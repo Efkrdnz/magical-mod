@@ -27,7 +27,10 @@ public enum SchoolMaterial {
     // SWORD, layer -3. Frame sides 14 because 3..13 are all spoken for and 14, 15 and 16 are
     // not. Cold pewter with one near-white highlight: the ramp is deliberately the least
     // saturated in the file, so the school reads as metal beside twelve coloured ones.
-    SWORD(MagicSchool.SWORD, new int[] {0xB9C4CE, 0xE9F1F6, 0x6F7D8A, 0x2A323A}, 14, GlyphKind.TICK_BAND, StampId.EDGE, CoreKind.CROSS, SpinSignature.ONE_WAY_FAST, false);
+    SWORD(MagicSchool.SWORD, new int[] {0xB9C4CE, 0xE9F1F6, 0x6F7D8A, 0x2A323A}, 14, GlyphKind.TICK_BAND, StampId.EDGE, CoreKind.CROSS, SpinSignature.ONE_WAY_FAST, false),
+    // KINESIS, the Esper line. Frame sides 15, the next free count after the sword's 14. Its skills
+    // draw no circle (CircleAnchor.NONE): a mind moving a thing is shown on the thing.
+    KINESIS(MagicSchool.KINESIS, new int[] {0xD9CCFF, 0xF2EDFF, 0x9C8FD6, 0x3E3666}, 15, GlyphKind.DASHED_RING, StampId.NEEDLE, CoreKind.RIPPLE, SpinSignature.SLOW, false);
 
     private final MagicSchool school;
     private final int[] variants;

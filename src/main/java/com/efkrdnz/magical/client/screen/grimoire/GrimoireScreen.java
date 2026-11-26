@@ -52,7 +52,13 @@ import com.efkrdnz.magical.magic.incantation.Incantation;
 import com.efkrdnz.magical.magic.incantation.IncantationService;
 import com.efkrdnz.magical.magic.incantation.IncantationValidator;
 import com.efkrdnz.magical.magic.incantation.Landing;
+import com.efkrdnz.magical.item.StaffItem;
+import com.efkrdnz.magical.magic.incantation.Imbuement;
 import com.efkrdnz.magical.magic.incantation.LandingText;
+import com.efkrdnz.magical.magic.incantation.ModifierVerses;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import com.efkrdnz.magical.magic.incantation.Library;
 import com.efkrdnz.magical.magic.incantation.PreviewReciteWorld;
 import com.efkrdnz.magical.magic.incantation.ProjectilePlan;
 import com.efkrdnz.magical.magic.incantation.ReciteCaps;
@@ -151,6 +157,17 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     private static final double DRAG_THRESHOLD = 3.0D;
     private static final int PENDING_TIMEOUT_TICKS = 60;
     private static final float LONG_AGO = -1.0e6F;
+    /** A verse with no free copy, on the grid or past the count on the row. */
+    private static final float SPENT_ALPHA = 0.3F;
+    /** The free count in a grid symbol's corner, at half the font. */
+    private static final float COUNT_SCALE = 0.5F;
+    /**
+     * The fifth tab, shown only while a staff is held: its sockets as a short row, one underline a
+     * socket. A staff holds no verses; what is written here is what it imbues every press with.
+     */
+    private static final int STAFF_TAB = TAB_COUNT;
+    /** The four incantations and the staff's sockets. */
+    private static final int PAGES = TAB_COUNT + 1;
 
     /** The types the catalogue has verses of, in their order: a category with nothing in it is not shown. */
     private static final VerseType[] TYPES = VerseContent.CATALOGUE.types().toArray(new VerseType[0]);
@@ -177,14 +194,19 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     private int gridScroll;
     /** How far each grid symbol has grown toward its hovered size, 0..1. */
     private float[] grow = new float[0];
-    private final List<List<ResourceLocation>> pages = new ArrayList<>(TAB_COUNT);
-    private final int[] breaths = new int[TAB_COUNT];
-    private final boolean[] dirty = new boolean[TAB_COUNT];
+    private final List<List<ResourceLocation>> pages = new ArrayList<>(PAGES);
+    private final int[] breaths = new int[PAGES];
+    private final boolean[] dirty = new boolean[PAGES];
     /** Ticks since Save sent a tab, -1 when nothing is in flight. */
-    private final int[] pending = new int[TAB_COUNT];
+    private final int[] pending = new int[PAGES];
     private int seenVersion = Integer.MIN_VALUE;
+    private String seenStaff = "";
     private RecitePlan plan;
+    /** What the held staff's sockets add to the press {@link #plan} reads. */
+    private int socketCost;
     private IncantationValidator.Finding problem;
+    /** Written symbols past the copies owned, drawn dimmed. */
+    private final boolean[] shortAt = new boolean[SLOT_COUNT];
 
     // clocks
     private boolean opened;
@@ -214,7 +236,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
 
     public GrimoireScreen() {
         super(Component.translatable("screen.magical.grimoire"));
-        for (int s = 0; s < TAB_COUNT; s++) {
+        for (int s = 0; s < PAGES; s++) {
             pages.add(new ArrayList<>());
             breaths[s] = ReciteCaps.MIN_BREATH;
             pending[s] = -1;
@@ -246,8 +268,9 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
             lastFrame = now;
         }
         seenVersion = ClientMagicState.version();
+        seenStaff = staffKey();
         refreshShelf();
-        for (int s = 0; s < TAB_COUNT; s++) {
+        for (int s = 0; s < PAGES; s++) {
             if (!dirty[s] && pending[s] < 0) {
                 load(s);
             }
@@ -264,14 +287,25 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     @Override
     public void tick() {
         boolean changed = ClientMagicState.version() != seenVersion;
-        boolean rereadNeeded = changed;
+        // The staff is an item, not the state: a different one in hand, or its sockets answered, is
+        // a change of its own.
+        String staff = staffKey();
+        boolean staffChanged = !staff.equals(seenStaff);
+        seenStaff = staff;
+        boolean rereadNeeded = changed || staffChanged;
         if (changed) {
             seenVersion = ClientMagicState.version();
             refreshShelf();
         }
-        for (int s = 0; s < TAB_COUNT; s++) {
+        if (slot == STAFF_TAB && staffHand() == null) {
+            slot = 0;
+            slotsDealtAt = now();
+            rereadNeeded = true;
+        }
+        for (int s = 0; s < PAGES; s++) {
+            boolean moved = s == STAFF_TAB ? changed || staffChanged : changed;
             if (pending[s] >= 0) {
-                if (changed && matchesState(s)) {
+                if (moved && matchesState(s)) {
                     pending[s] = -1;
                     dirty[s] = false;
                 } else if (++pending[s] > PENDING_TIMEOUT_TICKS) {
@@ -280,7 +314,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
                     load(s);
                     rereadNeeded |= s == slot;
                 }
-            } else if (changed && !dirty[s]) {
+            } else if (moved && !dirty[s]) {
                 load(s);
             }
         }
@@ -294,7 +328,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     /** The library from the state, sorted by type then name, and the grid as the category row filters it. */
     private void refreshShelf() {
         List<Verse> all = new ArrayList<>();
-        for (ResourceLocation id : state().grimoire().known()) {
+        for (ResourceLocation id : state().grimoire().library().found()) {
             Verse verse = verse(id);
             if (verse != null) {
                 all.add(verse);
@@ -326,9 +360,16 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     }
 
     private void load(int s) {
-        Incantation incantation = state().grimoire().incantation(s);
         List<ResourceLocation> page = pages.get(s);
         page.clear();
+        if (s == STAFF_TAB) {
+            // The staff's sockets, every underline lit: a socket is not read in turn, it is always on.
+            page.addAll(savedSockets());
+            breaths[s] = staffSockets();
+            dirty[s] = false;
+            return;
+        }
+        Incantation incantation = state().grimoire().incantation(s);
         for (Incantation.Entry entry : incantation.entries()) {
             page.add(entry.id());
         }
@@ -336,8 +377,61 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         dirty[s] = false;
     }
 
+    // ---- the held staff ----------------------------------------------------------------------------
+
+    private static InteractionHand staffHand() {
+        Minecraft minecraft = Minecraft.getInstance();
+        return minecraft.player == null ? null : StaffItem.staffHand(minecraft.player);
+    }
+
+    private static ItemStack staffStack() {
+        InteractionHand hand = staffHand();
+        return hand == null ? ItemStack.EMPTY : Minecraft.getInstance().player.getItemInHand(hand);
+    }
+
+    /** What the held staff is now, as a string that changes when the staff or its sockets do. */
+    private static String staffKey() {
+        InteractionHand hand = staffHand();
+        return hand == null ? "" : hand + "|" + staffStack().getItem() + "|" + StaffItem.socketsOf(staffStack());
+    }
+
+    private static List<ResourceLocation> savedSockets() {
+        return staffStack().getItem() instanceof StaffItem ? StaffItem.socketsOf(staffStack()) : List.of();
+    }
+
+    private static int staffSockets() {
+        return staffStack().getItem() instanceof StaffItem staff ? staff.tier().sockets() : 0;
+    }
+
+    /** How many underlines the open row has: twenty for an incantation, the staff's sockets for the staff. */
+    private int rowCapacity() {
+        return slot == STAFF_TAB ? staffSockets() : SLOT_COUNT;
+    }
+
+    private int tabCount() {
+        return staffHand() != null ? PAGES : TAB_COUNT;
+    }
+
+    private static int count(List<ResourceLocation> ids, ResourceLocation id) {
+        int count = 0;
+        for (ResourceLocation each : ids) {
+            if (each.equals(id)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** Copies of a verse the staff page would take beyond what the staff already holds (negative: gives back). */
+    private int staffDelta(ResourceLocation id) {
+        return staffHand() == null ? 0 : count(pages.get(STAFF_TAB), id) - count(savedSockets(), id);
+    }
+
     /** Whether the state now holds exactly what the screen sent for a tab: the write landed. */
     private boolean matchesState(int s) {
+        if (s == STAFF_TAB) {
+            return pages.get(s).equals(savedSockets());
+        }
         Incantation incantation = state().grimoire().incantation(s);
         List<Incantation.Entry> entries = incantation.entries();
         List<ResourceLocation> page = pages.get(s);
@@ -364,11 +458,22 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     private void reread() {
         PlayerMagicState state = state();
         List<ResourceLocation> page = pages.get(slot);
-        List<IncantationValidator.Finding> findings =
-                IncantationValidator.problems(page, breaths[slot], state.grimoire().known(), VerseContent.CATALOGUE);
+        Library owned = state.grimoire().library();
+        boolean staffPage = slot == STAFF_TAB;
+        // The staff page may also use the copies its sockets already hold: they left the Library for it.
+        List<IncantationValidator.Finding> findings = IncantationValidator.problems(page, staffPage ? ReciteCaps.MIN_BREATH : breaths[slot],
+                id -> owned.owned(id) - writtenOnScreen(id, slot) + (staffPage ? count(savedSockets(), id) : 0),
+                VerseContent.CATALOGUE);
         problem = findings.isEmpty() ? null : findings.get(0);
+        Arrays.fill(shortAt, false);
+        for (IncantationValidator.Finding finding : findings) {
+            if (finding.problem() == IncantationValidator.Problem.NOT_ENOUGH_COPIES
+                    && finding.index() >= 0 && finding.index() < SLOT_COUNT) {
+                shortAt[finding.index()] = true;
+            }
+        }
         plan = null;
-        if (problem != null || page.isEmpty()) {
+        if (problem != null || page.isEmpty() || staffPage) {
             return;
         }
         Incantation copy = new Incantation();
@@ -376,9 +481,18 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
             return;
         }
         MagicSkillDefinition skill = IncantationService.skillFor(slot);
-        double costScale = skill.resolve(state.tuningFor(skill.id())).costScale();
-        plan = Reciter.recite(ReciteSession.of(copy, VerseContent.CATALOGUE), breaths[slot], state.mana(), costScale,
-                new PreviewReciteWorld(state.grimoire(), slot, VerseContent.CATALOGUE));
+        // Read as a press would land it, with the staff in hand doing to it what it does on the server.
+        Minecraft minecraft = Minecraft.getInstance();
+        Imbuement imbuement = minecraft.player == null ? Imbuement.NONE : StaffItem.imbuementOf(minecraft.player);
+        double costScale = skill.resolve(state.tuningFor(skill.id())).costScale() * imbuement.manaScale();
+        socketCost = (int) Math.ceil(imbuement.socketMana(VerseContent.CATALOGUE) * costScale);
+        if (socketCost > state.mana()) {
+            imbuement = imbuement.withoutSockets();
+            socketCost = 0;
+        }
+        plan = Reciter.recite(ReciteSession.of(copy, VerseContent.CATALOGUE), breaths[slot] + imbuement.extraBreath(),
+                state.mana() - socketCost, costScale, new PreviewReciteWorld(state.grimoire(), slot, VerseContent.CATALOGUE),
+                imbuement::stamp);
     }
 
     private void touched() {
@@ -386,8 +500,50 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         reread();
     }
 
+    /**
+     * Copies of a verse on the screen's own pages, every tab but {@code exceptSlot} (-1 for none):
+     * an unsaved edit spends a copy here as a saved one does on the server.
+     */
+    private int writtenOnScreen(ResourceLocation id, int exceptSlot) {
+        int count = 0;
+        for (int s = 0; s < TAB_COUNT; s++) {
+            if (s == exceptSlot) {
+                continue;
+            }
+            for (ResourceLocation written : pages.get(s)) {
+                if (written.equals(id)) {
+                    count++;
+                }
+            }
+        }
+        if (exceptSlot != STAFF_TAB) {
+            count += staffDelta(id);
+        }
+        return count;
+    }
+
+    /** Whether a grid verse can be put on the open row: a free copy, and on the staff's page a plain modifier. */
+    private boolean writable(ResourceLocation id) {
+        return freeOnScreen(id) > 0 && (slot != STAFF_TAB || ModifierVerses.socketable(id));
+    }
+
+    /** Copies of a verse owned and written on no page: what can still be written or taken out. */
+    private int freeOnScreen(ResourceLocation id) {
+        return state().grimoire().library().owned(id) - writtenOnScreen(id, -1);
+    }
+
     private void saveCurrent() {
         if (!dirty[slot] || problem != null || pending[slot] >= 0) {
+            return;
+        }
+        if (slot == STAFF_TAB) {
+            InteractionHand hand = staffHand();
+            if (hand == null) {
+                return;
+            }
+            MagicalNetwork.sendStaffSockets(hand == InteractionHand.MAIN_HAND, List.copyOf(pages.get(slot)));
+            pending[slot] = 0;
+            savedAt = now();
             return;
         }
         List<String> ids = new ArrayList<>();
@@ -400,6 +556,9 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     }
 
     private void setBreath(int breath) {
+        if (slot == STAFF_TAB) {
+            return;
+        }
         int clamped = clampBreath(breath);
         if (clamped != breaths[slot]) {
             breaths[slot] = clamped;
@@ -422,12 +581,15 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
 
     /** The incantations' names in capitals, or their numerals alone where four names will not fit the block. */
     private String[] tabLabels(Frame f) {
-        String[] labels = new String[TAB_COUNT];
+        String[] labels = new String[tabCount()];
         for (int s = 0; s < TAB_COUNT; s++) {
             labels[s] = Component.translatable(IncantationService.skillFor(s).nameKey()).getString().toUpperCase(Locale.ROOT);
         }
+        if (labels.length > TAB_COUNT) {
+            labels[STAFF_TAB] = Component.translatable("screen.magical.grimoire.sockets").getString().toUpperCase(Locale.ROOT);
+        }
         if (!tabsFitWithWords(f.width(), widths(labels))) {
-            for (int s = 0; s < TAB_COUNT; s++) {
+            for (int s = 0; s < labels.length; s++) {
                 int space = labels[s].lastIndexOf(' ');
                 labels[s] = space < 0 ? labels[s] : labels[s].substring(space + 1);
             }
@@ -546,7 +708,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         String[] labels = tabLabels(f);
         List<Rect> rects = tabRects(f, labels);
         int hoveredTab = dragging ? -1 : indexAt(rects, lx, ly);
-        for (int s = 0; s < TAB_COUNT; s++) {
+        for (int s = 0; s < rects.size(); s++) {
             Rect r = rects.get(s);
             int rgb = s == slot ? ACCENT : s == hoveredTab ? TEXT_NEAR : TEXT_FAINT;
             String label = font.plainSubstrByWidth(labels[s], r.w());
@@ -559,8 +721,8 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
             }
         }
         float travel = motion(easeOut((now - focusAt) / FOCUS_SLIDE_TICKS));
-        Rect from = tabRule(rects.get(focusFrom));
-        Rect to = tabRule(rects.get(slot));
+        Rect from = tabRule(rects.get(Math.min(focusFrom, rects.size() - 1)));
+        Rect to = tabRule(rects.get(Math.min(slot, rects.size() - 1)));
         int x = Math.round(Mth.lerp(travel, from.x(), to.x()));
         int w = Math.round(Mth.lerp(travel, from.w(), to.w()));
         g.fill(f.x0() + x, f.y0() + to.y(), f.x0() + x + w, f.y0() + to.y() + RULE_H, ink(ACCENT, fade));
@@ -568,7 +730,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         PlayerMagicState state = state();
         String pool = Component.translatable("screen.magical.grimoire.mana_pool", state.mana(), state.maxMana()).getString();
         int poolW = font.width(pool);
-        if (rects.get(TAB_COUNT - 1).right() + 12 <= f.width() - poolW) {
+        if (rects.get(rects.size() - 1).right() + 12 <= f.width() - poolW) {
             g.drawString(font, pool, f.x0() + f.width() - poolW, f.y0() + TAB_Y, ink(TEXT_FAINT, fade), true);
         }
     }
@@ -621,8 +783,19 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         float scale = 1.0F + (HOVER_SCALE - 1.0F) * grow[i];
         float cx = f.x0() + icon.x() + ICON / 2.0F;
         float cy = f.y0() + icon.y() + ICON / 2.0F + (1.0F - deal) * DEAL_RISE;
+        int free = freeOnScreen(verse.id());
+        float alpha = fade * deal * (writable(verse.id()) ? 1.0F : SPENT_ALPHA);
         drawSymbol(g, VerseSymbols.of(verse), cx - ICON * scale / 2.0F, cy - ICON * scale / 2.0F, scale,
-                typeColor(verse.type()), fade * deal);
+                typeColor(verse.type()), alpha);
+        if (free > 1) {
+            // The free count, small in the corner, as a stack count sits on a vanilla slot.
+            String count = String.valueOf(free);
+            g.pose().pushPose();
+            g.pose().translate(cx + ICON * scale / 2.0F + 1.0F, cy + ICON * scale / 2.0F + 1.0F, 1.0F);
+            g.pose().scale(COUNT_SCALE, COUNT_SCALE, 1.0F);
+            g.drawString(font, count, -font.width(count), -font.lineHeight + 1, ink(TEXT_BRIGHT, alpha), true);
+            g.pose().popPose();
+        }
     }
 
     /** Names what the cursor is over - a grid verse, a written slot, the verse in hand - or says how to begin. */
@@ -643,7 +816,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
             }
         }
         if (verse != null) {
-            if (dragging && dragSource == DragSource.GRID && page.size() >= SLOT_COUNT) {
+            if (dragging && dragSource == DragSource.GRID && page.size() >= rowCapacity()) {
                 g.drawCenteredString(font, Component.translatable("screen.magical.grimoire.row_full").getString(), cx, y, ink(REFUSED_RED, fade));
             } else {
                 String name = name(verse.id()).getString();
@@ -685,15 +858,16 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         boolean over = dragging && overRow(f.width(), f.visibleRows(), lx, ly);
         int lifted = dragging && dragSource == DragSource.ROW ? dragFrom : -1;
         int virtualSize = page.size() - (lifted >= 0 ? 1 : 0);
-        boolean room = dragSource == DragSource.ROW || page.size() < SLOT_COUNT;
+        boolean room = dragSource == DragSource.ROW || page.size() < rowCapacity();
         int cursor = over ? slotInsertionAt(f.width(), lx, virtualSize) : -1;
         int part = room ? cursor : -1;
         float pulse = 0.5F + 0.5F * Mth.sin(now * (float) (2.0D * Math.PI) / PULSE_PERIOD);
         boolean reduced = MagicalClientConfig.current().reducedMotion();
 
-        for (int j = 0; j < SLOT_COUNT; j++) {
+        int capacity = rowCapacity();
+        for (int j = 0; j < capacity; j++) {
             Rect bar = slotBar(slot(f.width(), f.visibleRows(), j));
-            int rgb = j < breaths[slot] ? ACCENT : BLANK_INK;
+            int rgb = j < breaths[slot] ? (slot == STAFF_TAB ? typeColor(VerseType.MODIFIER) : ACCENT) : BLANK_INK;
             float sweep = now - savedAt - j * SWEEP_STAGGER;
             if (!reduced && sweep >= 0.0F && sweep < SWEEP_TICKS) {
                 rgb = mix(rgb, TEXT_BRIGHT, 1.0F - sweep / SWEEP_TICKS);
@@ -724,7 +898,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
             float cx = f.x0() + sym.x() + ICON / 2.0F + slotShift[j];
             float cy = f.y0() + sym.y() + ICON / 2.0F + (1.0F - deal) * DEAL_RISE;
             drawSymbol(g, VerseSymbols.of(verse), cx - ICON * scale / 2.0F, cy - ICON * scale / 2.0F, scale,
-                    typeColor(verse.type()), fade * deal);
+                    typeColor(verse.type()), fade * deal * (shortAt[j] ? SPENT_ALPHA : 1.0F));
         }
     }
 
@@ -734,16 +908,19 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         List<ResourceLocation> page = pages.get(slot);
         int x0 = f.x0();
         int y0 = f.y0();
-        g.drawString(font, breathLabel(), x0 + c.breathLabel().x(), y0 + c.breathLabel().y(), ink(TEXT_FAINT, fade), true);
-        boolean canMinus = breaths[slot] > ReciteCaps.MIN_BREATH;
-        boolean canPlus = breaths[slot] < ReciteCaps.MAX_BREATH;
-        g.drawString(font, "-", x0 + c.minus().x(), y0 + c.minus().y(),
-                ink(canMinus ? (hit(c.minus(), lx, ly) ? TEXT_BRIGHT : TEXT_MUTED) : TEXT_FAINT, fade), true);
-        g.drawString(font, String.valueOf(breaths[slot]), x0 + c.value().x(), y0 + c.value().y(), ink(TEXT_BRIGHT, fade), true);
-        g.drawString(font, "+", x0 + c.plus().x(), y0 + c.plus().y(),
-                ink(canPlus ? (hit(c.plus(), lx, ly) ? TEXT_BRIGHT : TEXT_MUTED) : TEXT_FAINT, fade), true);
-        if (c.hint().w() > 0) {
-            g.drawString(font, breathHint(), x0 + c.hint().x(), y0 + c.hint().y(), ink(TEXT_FAINT, fade), true);
+        // A staff's sockets have no breath: every one is on, every press.
+        if (slot != STAFF_TAB) {
+            g.drawString(font, breathLabel(), x0 + c.breathLabel().x(), y0 + c.breathLabel().y(), ink(TEXT_FAINT, fade), true);
+            boolean canMinus = breaths[slot] > ReciteCaps.MIN_BREATH;
+            boolean canPlus = breaths[slot] < ReciteCaps.MAX_BREATH;
+            g.drawString(font, "-", x0 + c.minus().x(), y0 + c.minus().y(),
+                    ink(canMinus ? (hit(c.minus(), lx, ly) ? TEXT_BRIGHT : TEXT_MUTED) : TEXT_FAINT, fade), true);
+            g.drawString(font, String.valueOf(breaths[slot]), x0 + c.value().x(), y0 + c.value().y(), ink(TEXT_BRIGHT, fade), true);
+            g.drawString(font, "+", x0 + c.plus().x(), y0 + c.plus().y(),
+                    ink(canPlus ? (hit(c.plus(), lx, ly) ? TEXT_BRIGHT : TEXT_MUTED) : TEXT_FAINT, fade), true);
+            if (c.hint().w() > 0) {
+                g.drawString(font, breathHint(), x0 + c.hint().x(), y0 + c.hint().y(), ink(TEXT_FAINT, fade), true);
+            }
         }
 
         boolean canSave = dirty[slot] && problem == null && pending[slot] < 0;
@@ -782,6 +959,18 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     private List<Line> readingLines() {
         List<Line> lines = new ArrayList<>();
         List<ResourceLocation> page = pages.get(slot);
+        if (slot == STAFF_TAB) {
+            // What the staff in hand does to every press, the sockets as written here included.
+            ItemStack staff = staffStack();
+            lines.add(new Line(staff.getHoverName().getString(), ACCENT));
+            lines.add(new Line(Component.translatable("screen.magical.grimoire.staff_reading", page.size(), staffSockets()).getString(), TEXT_MUTED));
+            if (problem != null) {
+                lines.add(new Line(Component.translatable("screen.magical.grimoire.refused",
+                        problem.problem().name().toLowerCase(Locale.ROOT).replace('_', ' '),
+                        problem.id() == null ? "" : name(problem.id()).getString()).getString(), REFUSED_RED));
+            }
+            return lines;
+        }
         if (page.isEmpty()) {
             lines.add(new Line(Component.translatable("screen.magical.grimoire.empty_reading").getString(), TEXT_MUTED));
             return lines;
@@ -819,7 +1008,8 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
                     : Component.translatable("screen.magical.grimoire.bodies", bodies.size()).getString();
             what = count + " (" + names + ")";
         }
-        int mana = plan.manaSpent();
+        // The staff's sockets are billed with the verses on a press that makes a body, so they are read with them.
+        int mana = plan.manaSpent() + (plan.root().bodies().isEmpty() ? 0 : socketCost);
         String bill = mana < 0
                 ? Component.translatable("screen.magical.grimoire.refund", -mana).getString()
                 : Component.translatable("screen.magical.grimoire.mana", mana).getString();
@@ -862,7 +1052,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
     }
 
     /** A symbol at (x, y), grown by {@code scale}: the glyph in its colour, the marks along the top, the badge in white on a dark backing. */
-    private static void drawSymbol(GuiGraphics g, VerseSymbols.Symbol symbol, float x, float y, float scale, int rgb, float alpha) {
+    public static void drawSymbol(GuiGraphics g, VerseSymbols.Symbol symbol, float x, float y, float scale, int rgb, float alpha) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
@@ -914,6 +1104,12 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
             int index = slotAt(f.width(), f.visibleRows(), lx, ly);
             if (index >= 0 && index < page.size()) {
                 strike(f, page, index);
+                return true;
+            }
+            // A right-click on the grid takes a free copy out as an item; with shift, every free copy.
+            int icon = gridIndexAt(f.width(), f.columns(), f.visibleRows(), gridScroll, shelf.size(), lx, ly);
+            if (icon >= 0 && freeOnScreen(shelf.get(icon).id()) > 0) {
+                MagicalNetwork.sendExtractVerse(shelf.get(icon).id(), hasShiftDown());
             }
             return true;
         }
@@ -947,7 +1143,11 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         }
         int icon = gridIndexAt(f.width(), f.columns(), f.visibleRows(), gridScroll, shelf.size(), lx, ly);
         if (icon >= 0) {
-            arm(DragSource.GRID, shelf.get(icon).id(), icon, lx, ly);
+            // A verse with no copy left to spend cannot be picked up; it stays on the grid, dimmed. On the
+            // staff's page only a plain modifier can, since a socket stamps a state and nothing else.
+            if (writable(shelf.get(icon).id())) {
+                arm(DragSource.GRID, shelf.get(icon).id(), icon, lx, ly);
+            }
             return true;
         }
         int index = slotAt(f.width(), f.visibleRows(), lx, ly);
@@ -1047,7 +1247,7 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
 
     /** A grid verse lands where the cursor is on the row, or at the end for a click; a full row takes nothing. */
     private void dropFromGrid(Frame f, List<ResourceLocation> page, double lx, double ly) {
-        if (page.size() >= SLOT_COUNT) {
+        if (page.size() >= rowCapacity()) {
             return;
         }
         if (!dragging) {
@@ -1229,18 +1429,8 @@ public final class GrimoireScreen extends Screen implements HudDebug.Captured, H
         return Component.translatable("screen.magical.grimoire.type." + type.name().toLowerCase(Locale.ROOT));
     }
 
-    /** A colour per verse type, so the grid reads as a deck before a name is read. */
     private static int typeColor(VerseType type) {
-        return switch (type) {
-            case PROJECTILE -> 0x5FD4FF;
-            case STATIC -> 0x7FE0A8;
-            case MODIFIER -> 0xF7D774;
-            case MULTICAST -> 0xB48AFF;
-            case MATERIAL -> 0xC8A878;
-            case CONTROL -> 0xFF9E6B;
-            case UTILITY -> 0x9FE7E7;
-            case PASSIVE -> 0xD0D0D0;
-        };
+        return type.color();
     }
 
     private static PlayerMagicState state() {

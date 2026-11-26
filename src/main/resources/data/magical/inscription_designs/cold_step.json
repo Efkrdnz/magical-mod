@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Cold Step",
+  "about": "Rime at your feet, if you sneak with an enemy near",
+  "tags": ["armour", "boots", "frost"],
+  "check": "close:sneak run:60 cast:0 close:enemy run:120 cast:2",
+  "plate": "boots",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cc/─/ICE*─o"
+  ],
+  "parts": [
+    {"at": [2, 5], "value": 1},
+    {"at": [3, 5], "value": 1},
+    {"at": [4, 5], "trigger": "sneak"},
+    {"at": [6, 5], "trigger": "enemy"},
+    {"at": [10, 5], "value": 1, "spell": {"verses": ["magical:rime_ring"], "from": "feet", "at": "self"}}
+  ]
+}

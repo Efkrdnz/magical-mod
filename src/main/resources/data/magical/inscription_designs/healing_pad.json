@@ -1,0 +1,25 @@
+{
+  "magical_inscription": 1,
+  "name": "Healing Pad",
+  "about": "Stand on it and a ring of healing opens round it, three times",
+  "tags": ["slab", "healing"],
+  "check": "run:20 cast:0 close:stepped run:4 open:stepped run:40 cast:1",
+  "plate": "slab",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 7], "value": 1},
+    {"at": [3, 7], "value": 1},
+    {"at": [4, 7], "value": 1},
+    {"at": [6, 7], "trigger": "stepped"},
+    {"at": [8, 7], "spell": {"verses": ["magical:balm_ring"], "from": "plate", "at": "self"}, "value": 1}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Crown of Frost",
+  "about": "Sneak and three rings of rime freeze whatever is round you",
+  "tags": ["armour", "helmet", "frost"],
+  "check": "run:20 cast:0 close:sneak run:80 cast:3",
+  "plate": "helm",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [4, 4], "value": 1},
+    {"at": [6, 4], "trigger": "sneak"},
+    {"at": [8, 4], "spell": {"verses": ["magical:rime_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

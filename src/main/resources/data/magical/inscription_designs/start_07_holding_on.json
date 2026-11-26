@@ -1,0 +1,18 @@
+{
+  "magical_inscription": 1,
+  "name": "Holding On",
+  "about": "An inductor keeps charge going after the contact opens: one swing, two seconds of needles",
+  "tags": ["start-here", "sword"],
+  "check": "run:10 cast:0 tap:swing run:30 cast>=2",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">─/─i─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "swing"},
+    {"at": [4, 2], "value": 2},
+    {"at": [6, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

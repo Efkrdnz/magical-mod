@@ -35,19 +35,43 @@ public final class MagicalRenderTypes {
             ShaderDefines.EMPTY);
     private static final ShaderProgram ASTRAL_STEP_PROGRAM = new ShaderProgram(
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_astral_step"),
-            DefaultVertexFormat.POSITION_TEX_COLOR,
+            MagicalVertexFormats.POSITION_TEX_COLOR,
             ShaderDefines.EMPTY);
     private static final ShaderProgram ASTRAL_GATE_PROGRAM = new ShaderProgram(
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_astral_gate"),
-            DefaultVertexFormat.POSITION_TEX_COLOR,
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
+    private static final ShaderProgram NEBULA_VEIL_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_nebula_veil"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
+    private static final ShaderProgram MANA_FLOW_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_mana_flow"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
+    private static final ShaderProgram UNSTABLE_CORE_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_unstable_core"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
+    private static final ShaderProgram RIFT_SHARD_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_rift_shard"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
+    private static final ShaderProgram RIFT_CORONA_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_rift_corona"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
+    private static final ShaderProgram CONFLUENCE_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_confluence"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
             ShaderDefines.EMPTY);
     private static final ShaderProgram SACRIFICIAL_CORE_PROGRAM = new ShaderProgram(
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_sacrificial_core"),
-            DefaultVertexFormat.POSITION_TEX_COLOR,
+            MagicalVertexFormats.POSITION_TEX_COLOR,
             ShaderDefines.EMPTY);
     private static final ShaderProgram TOWER_AURA_PROGRAM = new ShaderProgram(
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_tower_aura"),
-            DefaultVertexFormat.POSITION_TEX_COLOR,
+            MagicalVertexFormats.POSITION_TEX_COLOR,
             ShaderDefines.EMPTY);
     private static final ShaderProgram CHRONO_PROGRAM = new ShaderProgram(
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_chrono"),
@@ -90,6 +114,12 @@ public final class MagicalRenderTypes {
     private static RenderType astralStep;
     private static RenderType astralGate;
     private static RenderType sacrificialCore;
+    private static RenderType nebulaVeil;
+    private static RenderType unstableCore;
+    private static RenderType manaFlow;
+    private static RenderType riftShard;
+    private static RenderType riftCorona;
+    private static RenderType confluence;
     private static RenderType towerAura;
     private static RenderType chrono;
     private static RenderType chronoVortex;
@@ -115,6 +145,12 @@ public final class MagicalRenderTypes {
         event.registerShader(WHITE_HOLE_WAVE_PROGRAM);
         event.registerShader(ASTRAL_STEP_PROGRAM);
         event.registerShader(ASTRAL_GATE_PROGRAM);
+        event.registerShader(NEBULA_VEIL_PROGRAM);
+        event.registerShader(UNSTABLE_CORE_PROGRAM);
+        event.registerShader(MANA_FLOW_PROGRAM);
+        event.registerShader(RIFT_SHARD_PROGRAM);
+        event.registerShader(RIFT_CORONA_PROGRAM);
+        event.registerShader(CONFLUENCE_PROGRAM);
         event.registerShader(SACRIFICIAL_CORE_PROGRAM);
         event.registerShader(TOWER_AURA_PROGRAM);
         event.registerShader(CHRONO_PROGRAM);
@@ -125,6 +161,11 @@ public final class MagicalRenderTypes {
         event.registerShader(FUSION_BEAM_PROGRAM);
         event.registerShader(FORGE_IMPACT_PROGRAM);
         event.registerShader(MAGICAL_TOOLTIP_PROGRAM);
+        com.efkrdnz.magical.client.rend.RendRenderer.registerShaders(event);
+        com.efkrdnz.magical.client.soul.SpiritSight.registerShaders(event);
+        com.efkrdnz.magical.client.resound.ResoundScene.registerShaders(event);
+        com.efkrdnz.magical.client.swordhand.SlitRenderer.registerShaders(event);
+        com.efkrdnz.magical.client.puppet.StrandRenderer.registerShaders(event);
     }
 
     public static RenderType singularityLens() {
@@ -206,7 +247,7 @@ public final class MagicalRenderTypes {
                     .createCompositeState(false);
             astralStep = RenderType.create(
                     "magical_astral_step",
-                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    MagicalVertexFormats.POSITION_TEX_COLOR,
                     VertexFormat.Mode.QUADS,
                     4096,
                     false,
@@ -214,6 +255,125 @@ public final class MagicalRenderTypes {
                     state);
         }
         return astralStep;
+    }
+
+    /**
+     * The Nebula Veil's faces: opaque and depth-writing, because a veil is a solid block, back
+     * faces culled (every face winds outward, VeilFaces.drawOrder), and lit by nothing but itself. Its shader state hands the shader the player and a clock every
+     * time it binds (NebulaVeilShaderState), which a replay after an Iris pack binds afresh too;
+     * its format is the mod's own, which Iris leaves alone.
+     */
+    public static RenderType nebulaVeil() {
+        if (nebulaVeil == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(new NebulaVeilShaderState(NEBULA_VEIL_PROGRAM))
+                    .setCullState(RenderStateShard.CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .createCompositeState(false);
+            nebulaVeil = RenderType.create(
+                    "magical_nebula_veil",
+                    MagicalVertexFormats.POSITION_TEX_COLOR,
+                    VertexFormat.Mode.QUADS,
+                    1536,
+                    false,
+                    false,
+                    state);
+        }
+        return nebulaVeil;
+    }
+
+    /**
+     * The Unstable Core: additive light, depth-tested so the world still hides it but never
+     * depth-writing, so its layers show through one another, which is half of why it reads as
+     * impossible. On the mod's own format, for Iris (DeferredWorldShaders).
+     */
+    /**
+     * Mana in a machine (a cell's column, a turret's orb and thread): additive, depth-tested and never
+     * depth-writing, on the mod's own format for Iris (DeferredWorldShaders).
+     */
+    public static RenderType manaFlow() {
+        if (manaFlow == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(MANA_FLOW_PROGRAM))
+                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false);
+            manaFlow = RenderType.create("magical_mana_flow", MagicalVertexFormats.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1024, false, false,
+                    state);
+        }
+        return manaFlow;
+    }
+
+    public static RenderType unstableCore() {
+        if (unstableCore == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(UNSTABLE_CORE_PROGRAM))
+                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false);
+            unstableCore = RenderType.create(
+                    "magical_unstable_core",
+                    MagicalVertexFormats.POSITION_TEX_COLOR,
+                    VertexFormat.Mode.QUADS,
+                    2048,
+                    false,
+                    false,
+                    state);
+        }
+        return unstableCore;
+    }
+
+    /**
+     * The Rift Shard's crystals: opaque, depth-writing facets wound outward with back faces culled,
+     * the prism inside read off the screen (rendertype_rift_shard.fsh). On the mod's own format.
+     */
+    public static RenderType riftShard() {
+        if (riftShard == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(RIFT_SHARD_PROGRAM))
+                    .setCullState(RenderStateShard.CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .createCompositeState(false);
+            riftShard = RenderType.create("magical_rift_shard", MagicalVertexFormats.POSITION_TEX_COLOR,
+                    VertexFormat.Mode.QUADS, 1024, false, false, state);
+        }
+        return riftShard;
+    }
+
+    /** The Rift Shard's corona: additive fins off its silhouette, depth-tested, never depth-writing. */
+    public static RenderType riftCorona() {
+        if (riftCorona == null) {
+            riftCorona = additiveEffect("magical_rift_corona", RIFT_CORONA_PROGRAM, 1024);
+        }
+        return riftCorona;
+    }
+
+    /** The Confluence's orbs, heart, trails, shells and jets: additive, depth-tested, never depth-writing. */
+    public static RenderType confluence() {
+        if (confluence == null) {
+            confluence = additiveEffect("magical_confluence", CONFLUENCE_PROGRAM, 4096);
+        }
+        return confluence;
+    }
+
+    private static RenderType additiveEffect(String name, ShaderProgram program, int bufferSize) {
+        RenderType.CompositeState state = RenderType.CompositeState.builder()
+                .setShaderState(new RenderStateShard.ShaderStateShard(program))
+                .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
+                .setCullState(RenderStateShard.NO_CULL)
+                .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                .setOverlayState(RenderStateShard.NO_OVERLAY)
+                .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                .createCompositeState(false);
+        return RenderType.create(name, MagicalVertexFormats.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, bufferSize, false, false, state);
     }
 
     public static RenderType astralGate() {
@@ -228,7 +388,7 @@ public final class MagicalRenderTypes {
                     .createCompositeState(false);
             astralGate = RenderType.create(
                     "magical_astral_gate",
-                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    MagicalVertexFormats.POSITION_TEX_COLOR,
                     VertexFormat.Mode.QUADS,
                     2048,
                     false,
@@ -250,7 +410,7 @@ public final class MagicalRenderTypes {
                     .createCompositeState(false);
             sacrificialCore = RenderType.create(
                     "magical_sacrificial_core",
-                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    MagicalVertexFormats.POSITION_TEX_COLOR,
                     VertexFormat.Mode.QUADS,
                     2048,
                     false,
@@ -272,7 +432,7 @@ public final class MagicalRenderTypes {
                     .createCompositeState(false);
             towerAura = RenderType.create(
                     "magical_tower_aura",
-                    DefaultVertexFormat.POSITION_TEX_COLOR,
+                    MagicalVertexFormats.POSITION_TEX_COLOR,
                     VertexFormat.Mode.QUADS,
                     8192,
                     false,

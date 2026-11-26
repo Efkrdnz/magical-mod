@@ -1,0 +1,19 @@
+{
+  "magical_inscription": 1,
+  "name": "Seeing Eye",
+  "about": "Hold the key and glowing needles find the nearest enemy and light it up",
+  "tags": ["armour", "helmet"],
+  "check": "run:10 cast:0 close:button run:20 cast>=2",
+  "plate": "helm",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    ">─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "trigger": "button"},
+    {"at": [4, 4], "spell": {"verses": ["magical:lantern", "magical:needle"], "from": "eyes", "at": "nearest"}}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "magical_inscription": 1,
+  "name": "Unless",
+  "about": "A contact cut closed opens when its reason is true: swings fire, unless you sneak",
+  "tags": ["logic", "sword"],
+  "check": "tap:swing run:10 cast>=1 close:sneak tap:swing run:10 new:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    ">─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "trigger": "swing"},
+    {"at": [4, 2], "trigger": "sneak", "closed": true},
+    {"at": [6, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

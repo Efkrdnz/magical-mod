@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.incantation;
 
 import com.efkrdnz.magical.entity.verse.VerseBodySpawner;
+import com.efkrdnz.magical.item.StaffItem;
 import com.efkrdnz.magical.magic.MagicSinService;
 import com.efkrdnz.magical.magic.MagicSkillResolvedStats;
 import com.efkrdnz.magical.magic.PlayerMagicState;
@@ -72,19 +73,32 @@ public final class IncantationService {
         }
         MagicSkillResolvedStats stats = MagicSinService.adjustStatsBeforeCast(player, state, ctx.stats());
         ReciteSession session = session(player, state, slot);
+        // A held staff imbues the press: cheaper verses, a shorter cooldown, more breath, and its
+        // potency, spread and socketed modifiers on every body. The sockets are paid first, out of
+        // the same pool; a press too poor to feed them goes with the staff's own buffs alone.
+        Imbuement imbuement = StaffItem.imbuementOf(player);
+        double costScale = stats.costScale() * imbuement.manaScale();
+        int socketCost = (int) Math.ceil(imbuement.socketMana(VerseContent.CATALOGUE) * costScale);
+        if (socketCost > state.mana()) {
+            imbuement = imbuement.withoutSockets();
+            socketCost = 0;
+        }
         // The Reciter walks the deck in a loop bounded by ReciteCaps.MAX_STEPS and nests only as
         // deep as ReciteCaps.MAX_DEPTH, so the stack it needs is fixed whatever the incantation;
         // the step cap is what stops a Refrain of Ten reading a Recall All forever, not the stack.
-        RecitePlan plan = Reciter.recite(session, incantation.breath(), state.mana(), stats.costScale(),
-                new LevelReciteWorld(player, state, slot));
+        RecitePlan plan = Reciter.recite(session, incantation.breath() + imbuement.extraBreath(),
+                state.mana() - socketCost, costScale, new LevelReciteWorld(player, state, slot), imbuement::stamp);
+        int cooldown = imbuement.cooldown(plan.cooldownTicks());
+        // The sockets are only billed for a press that made a body for them to ride.
+        int bill = plan.manaSpent() + (plan.root().bodies().isEmpty() ? 0 : socketCost);
         // One call bills and refunds alike: a negative manaSpent (Wellspring) hands mana back and
         // is clamped to the pool by spendManaForSkill's own negative branch. The Reciter never
         // plans past state.mana(), so the bill cannot bounce; if a sin rule still refuses, the
         // shot is not spawned but the deck has moved - that is the price of trying to cast broke.
-        boolean paid = MagicSinService.spendManaForSkill(player, state, plan.manaSpent());
+        boolean paid = MagicSinService.spendManaForSkill(player, state, bill);
         if (!paid) {
             player.displayClientMessage(Component.translatable("message.magical.not_enough_mana"), true);
-            state.setSkillCooldown(skillId, plan.cooldownTicks());
+            state.setSkillCooldown(skillId, cooldown);
             state.sync(player);
             return;
         }
@@ -92,7 +106,7 @@ public final class IncantationService {
         Vec3 look = ctx.aimDirection();
         Vec3 origin = player.getEyePosition().add(look.scale(0.4D)).add(0.0D, -0.1D, 0.0D);
         int spawned = VerseBodySpawner.spawn(level, player, plan.root(), origin, look, skillId).size();
-        state.setSkillCooldown(skillId, plan.cooldownTicks());
+        state.setSkillCooldown(skillId, cooldown);
         if (spawned > 0) {
             MagicSinService.afterSuccessfulCast(player, state, ctx.definition());
         }
@@ -120,7 +134,9 @@ public final class IncantationService {
             return false;
         }
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        List<IncantationValidator.Finding> findings = IncantationValidator.problems(ids, breath, state.grimoire().known(), VerseContent.CATALOGUE);
+        Grimoire grimoire = state.grimoire();
+        List<IncantationValidator.Finding> findings = IncantationValidator.problems(ids, breath,
+                id -> grimoire.available(id, slot), VerseContent.CATALOGUE);
         if (!findings.isEmpty()) {
             IncantationValidator.Finding first = findings.get(0);
             String where = first.id() == null ? String.valueOf(first.index()) : first.id().toString();

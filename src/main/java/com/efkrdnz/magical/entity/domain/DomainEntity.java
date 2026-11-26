@@ -209,6 +209,15 @@ public abstract class DomainEntity extends Entity {
         return ownerUuid == null || !(level() instanceof ServerLevel serverLevel) ? null : serverLevel.getEntity(ownerUuid);
     }
 
+    /**
+     * Ends the domain from outside, at once - the overworld tower's aura does - letting go of the
+     * owner's handle first exactly as a lapse does, so nothing is left pointing at it.
+     */
+    public void dissolve() {
+        clearOwnerState(ownerEntity());
+        discard();
+    }
+
     private void clearOwnerState(Entity owner) {
         if (owner instanceof ServerPlayer player) {
             releaseOwnerHandle(player);
@@ -299,7 +308,7 @@ public abstract class DomainEntity extends Entity {
         entityData.set(FOLLOW_OWNER, followOwner);
     }
 
-    protected int ownerId() {
+    public int ownerId() {
         return entityData.get(OWNER_ID);
     }
 

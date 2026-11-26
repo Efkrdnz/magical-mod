@@ -1,12 +1,23 @@
 package com.efkrdnz.magical.magic;
 
+import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import net.minecraft.resources.ResourceLocation;
 
+/**
+ * One skill's registry entry.
+ *
+ * <p>{@code tier} is where the skill sits - the codex row, the label, every pool and every rule
+ * that asks how high a skill is. {@code grade} is how big it looks: the cast circle, the windup,
+ * the shake and every other escalation in {@code TierProfile} is indexed by it. The two are the
+ * same number unless a skill was registered through {@code MagicContent.registerGraded}, which is
+ * how the tier shift moved the roster down a row without shrinking a single circle.
+ */
 public record MagicSkillDefinition(
         ResourceLocation id,
         MagicSchool school,
         MagicSkillType type,
         int tier,
+        int grade,
         int requiredLevel,
         float baseDamage,
         float baseSpeed,
@@ -33,8 +44,27 @@ public record MagicSkillDefinition(
             int baseDurationTicks,
             float baseKnockback,
             int barrierRestore,
+            int color,
+            MagicAttribute attribute) {
+        this(id, school, type, tier, tier, requiredLevel, baseDamage, baseSpeed, baseSize, baseManaCost, baseCooldownTicks, baseDurationTicks, baseKnockback, barrierRestore, color, attribute);
+    }
+
+    public MagicSkillDefinition(
+            ResourceLocation id,
+            MagicSchool school,
+            MagicSkillType type,
+            int tier,
+            int requiredLevel,
+            float baseDamage,
+            float baseSpeed,
+            float baseSize,
+            int baseManaCost,
+            int baseCooldownTicks,
+            int baseDurationTicks,
+            float baseKnockback,
+            int barrierRestore,
             int color) {
-        this(id, school, type, tier, requiredLevel, baseDamage, baseSpeed, baseSize, baseManaCost, baseCooldownTicks, baseDurationTicks, baseKnockback, barrierRestore, color, MagicAttribute.fromSchool(school));
+        this(id, school, type, tier, tier, requiredLevel, baseDamage, baseSpeed, baseSize, baseManaCost, baseCooldownTicks, baseDurationTicks, baseKnockback, barrierRestore, color, MagicAttribute.fromSchool(school));
     }
 
     public MagicSkillDefinition {
@@ -66,6 +96,12 @@ public record MagicSkillDefinition(
      * a discount far past three quarters.
      */
     private static final float SCALE_FLOOR = 0.25F;
+
+    /**
+     * The cost floor of a lettered (Tier 5) skill: efficiency still pays, but a catastrophe never fits
+     * inside the default pool - 220, 240 and 260 fall at most to 132, 144 and 156.
+     */
+    public static final float APEX_COST_FLOOR = 0.6F;
 
     /** What each damage point above zero multiplies the points before it by. */
     public static final float DAMAGE_COMPOUND = 1.30F;
@@ -101,7 +137,7 @@ public record MagicSkillDefinition(
         float size = Math.max(0.35F, baseSize * sizeScale);
         float manaScale = Math.max(0.0F, 1.0F + tuning.damage() * 0.14F + tuning.speed() * 0.11F + tuning.size() * 0.12F + tuning.duration() * 0.1F) * efficiencyScale;
         float cooldownScale = 1.0F + tuning.damage() * 0.12F + tuning.size() * 0.1F + tuning.duration() * 0.08F - tuning.speed() * 0.06F;
-        float costScale = Math.max(SCALE_FLOOR, manaScale);
+        float costScale = Math.max(tier >= SkillNames.LETTERED_TIER ? APEX_COST_FLOOR : SCALE_FLOOR, manaScale);
         // A base of zero stays zero. Blood and Dark register at zero because their handlers bill
         // them in their own currency, and the floor of four was charging them mana on top.
         int manaCost = baseManaCost <= 0 ? 0 : Math.max(4, Math.round(baseManaCost * costScale));

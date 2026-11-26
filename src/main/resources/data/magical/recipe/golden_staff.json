@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "M": "minecraft:gold_ingot",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "  A",
+    " M ",
+    "S  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:golden_staff"
+  }
+}

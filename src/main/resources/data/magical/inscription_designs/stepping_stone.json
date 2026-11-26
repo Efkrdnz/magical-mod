@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Stepping Stone",
+  "about": "Carries you where you look, a press a step",
+  "tags": ["charm", "travel"],
+  "check": "run:20 close:button run:4 open:button run:40 cast:1 close:button run:4 open:button run:40 cast:2",
+  "plate": "charm",
+  "rows": [
+    "",
+    "",
+    " >─/─┐",
+    "     │",
+    "o─cc─|*─o"
+  ],
+  "parts": [
+    {"at": [3, 2], "trigger": "button"},
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [6, 4], "value": 1, "spell": {"verses": ["magical:blink_dart"], "from": "eyes", "at": "look"}}
+  ]
+}

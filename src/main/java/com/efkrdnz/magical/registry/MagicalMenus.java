@@ -28,7 +28,9 @@ public final class MagicalMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<GreedVaultMenu>> GREED_VAULT =
             MENUS.register("greed_vault", () -> new MenuType<>(GreedVaultMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredHolder<MenuType<?>, MenuType<SpaceWalkerMenu>> SPACE_WALKER =
-            MENUS.register("space_walker", () -> new MenuType<>(SpaceWalkerMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
+            MENUS.register("space_walker", () -> new MenuType<>(
+                    (net.neoforged.neoforge.network.IContainerFactory<SpaceWalkerMenu>) SpaceWalkerMenu::new,
+                    net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
 
     public static final DeferredHolder<MenuType<?>, MenuType<ClassSelectMenu>> CLASS_SELECT =
             MENUS.register("class_select", () -> new MenuType<>(ClassSelectMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));

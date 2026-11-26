@@ -29,11 +29,11 @@ class PurificationTest {
     }
 
     @Test
-    void purificationIsALightSkillOnTheFourthDisplayedTier() {
+    void purificationIsALightSkillOnTheSecondDisplayedTier() {
         MagicSkillDefinition skill = MagicContent.PURIFICATION;
         assertEquals(MagicSchool.LIGHT, skill.school());
         assertEquals(MagicAttribute.DIVINE, skill.attribute());
-        assertEquals(3, skill.tier(), "code tier 3 is what the codex draws as Tier 4");
+        assertEquals(1, skill.tier(), "code tier 1 is what the codex draws as Tier 2, since the tier shift");
         assertNotNull(SkillCastRegistry.get(skill.id()), "no handler means a button that does nothing");
     }
 
@@ -79,7 +79,8 @@ class PurificationTest {
     @Test
     void itIsDeepEnoughToAnswerDarkMagicItself() {
         // The forbidden-depth rule: a counter answers its own depth and everything shallower. At
-        // code tier 3 this reaches Chaos at -3, which is what put it on this tier in the first place.
+        // code tier 1 this reaches the Sword layer at -3, exactly as it did at code tier 3 before
+        // the tier shift.
         assertTrue(MagicCounterService.matchesForbiddenDepth(MagicContent.PURIFICATION, -2),
                 "the skill that cleans up after Dark should be able to answer it too");
         assertTrue(MagicCounterService.matchesForbiddenDepth(MagicContent.PURIFICATION, -3),

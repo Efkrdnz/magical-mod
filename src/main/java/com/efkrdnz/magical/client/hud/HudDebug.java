@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.client.hud;
 
 import com.efkrdnz.magical.MagicalMod;
+import com.efkrdnz.magical.client.MagicalClientEvents;
 import com.efkrdnz.magical.client.MagicalKeyMappings;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.logging.LogUtils;
@@ -39,7 +40,14 @@ import org.slf4j.Logger;
  *   <li>{@code -Dmagical.autoClick=116:247,45;132:339,45} ({@code -PautoClick=...}): moves the
  *       pointer onto each point and presses the
  *       open screen at those GUI coordinates at those ticks, so a tab or a button can be walked
- *       through in one launch; a screen that implements {@link Captured} is never auto-closed.</li>
+ *       through in one launch; a screen that implements {@link Captured} is never auto-closed.
+ *       An entry may name an action instead of a point - {@code scroll-up}, {@code scroll-down},
+ *       {@code click-left}, {@code click-right}, {@code click-middle} and the {@code release-} of
+ *       each, {@code hold}, {@code release} - which is fed to
+ *       the hold overlays rather than to a screen. That is the only way to photograph a hold
+ *       overlay in more than one state: {@code -PautoHold} presses its key and lets go at the
+ *       first screenshot, so on its own it can only ever show the overlay as it opens, never a
+ *       different column focused or a different entry scrolled to.</li>
  *   <li>{@code -Dmagical.autoCamera=third_back} ({@code -PautoCamera=...}): switches to that
  *       perspective ({@code first}, {@code third_back} or {@code third_front}) as soon as the
  *       player is in a world, so an effect worn on the body - a shell, a vein, a rite - can be
@@ -66,6 +74,16 @@ public final class HudDebug {
     private static final String AUTO_HOLD = System.getProperty("magical.autoHold", "");
     private static final String AUTO_CAMERA = System.getProperty("magical.autoCamera", "");
     private static final boolean AUTO_EXIT = Boolean.getBoolean("magical.autoExit");
+
+    /**
+     * True when {@code -PautoClick} works the held key itself.
+     *
+     * <p>The automatic press below stands down in that case. Both driving the same mapping would
+     * mean the overlay opened sixty ticks before the first screenshot and shut at it, which is
+     * exactly the single-state capture the named actions exist to get past.
+     */
+    private static final boolean MANUAL_HOLD = Arrays.stream(CLICKS)
+            .anyMatch(click -> click.text().trim().equals("hold") || click.text().trim().equals("release"));
 
     private static final boolean[] SENT = new boolean[COMMANDS.length];
     private static final boolean[] CLICKED = new boolean[CLICKS.length];
@@ -172,7 +190,7 @@ public final class HudDebug {
                 minecraft.setScreen(null);
             }
         }
-        if (!AUTO_HOLD.isEmpty() && SCREENSHOT_TICKS.length > 0) {
+        if (!AUTO_HOLD.isEmpty() && !MANUAL_HOLD && SCREENSHOT_TICKS.length > 0) {
             KeyMapping held = heldMapping();
             boolean hold = screenshotsTaken == 0 && ticksInWorld >= SCREENSHOT_TICKS[0] - HOLD_BEFORE_SCREENSHOT;
             if (held != null && hold) {
@@ -199,8 +217,14 @@ public final class HudDebug {
         }
     }
 
-    /** {@code "x,y"} in GUI coordinates: a left press and release on whatever screen is open. */
+    /**
+     * {@code "x,y"} in GUI coordinates: a left press and release on whatever screen is open, or one
+     * of the named actions, which go to the hold overlays instead.
+     */
     private static void click(Minecraft minecraft, String at) {
+        if (action(minecraft, at.trim())) {
+            return;
+        }
         String[] parts = at.split(",");
         if (parts.length != 2 || minecraft.screen == null) {
             LOGGER.warn("HUD auto-click: nothing to press at {} (screen {})", at, minecraft.screen);
@@ -238,12 +262,64 @@ public final class HudDebug {
         minecraft.screen.mouseMoved(guiX, guiY);
     }
 
+    /**
+     * The named actions, fed to the same dispatch the real mouse events use.
+     *
+     * <p>A hold overlay reads a wheel and two buttons and nothing else, so these four words plus
+     * the two that work its key are the whole vocabulary needed to walk one through its states.
+     *
+     * @return true if the entry was an action rather than a point
+     */
+    private static boolean action(Minecraft minecraft, String name) {
+        switch (name) {
+            case "scroll-up" -> MagicalClientEvents.Hud.dispatchScroll(1.0D);
+            case "scroll-down" -> MagicalClientEvents.Hud.dispatchScroll(-1.0D);
+            case "click-left" -> MagicalClientEvents.Hud.dispatchMouseButton(GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_PRESS);
+            case "click-right" -> MagicalClientEvents.Hud.dispatchMouseButton(GLFW.GLFW_MOUSE_BUTTON_RIGHT, GLFW.GLFW_PRESS);
+            case "click-middle" -> MagicalClientEvents.Hud.dispatchMouseButton(GLFW.GLFW_MOUSE_BUTTON_MIDDLE, GLFW.GLFW_PRESS);
+            case "release-left" -> MagicalClientEvents.Hud.dispatchMouseButton(GLFW.GLFW_MOUSE_BUTTON_LEFT, GLFW.GLFW_RELEASE);
+            case "release-right" -> MagicalClientEvents.Hud.dispatchMouseButton(GLFW.GLFW_MOUSE_BUTTON_RIGHT, GLFW.GLFW_RELEASE);
+            case "release-middle" -> MagicalClientEvents.Hud.dispatchMouseButton(GLFW.GLFW_MOUSE_BUTTON_MIDDLE, GLFW.GLFW_RELEASE);
+            case "hold", "release" -> {
+                // An empty -PautoHold would match every mapping, because every name ends with the
+                // empty string: ask for it by name or do nothing.
+                KeyMapping mapping = AUTO_HOLD.isEmpty() ? null : heldMapping();
+                if (mapping == null) {
+                    LOGGER.warn("HUD auto-click: {} needs -PautoHold to name a key mapping", name);
+                    return true;
+                }
+                boolean down = name.equals("hold");
+                if (down && !holding) {
+                    // The click a real press gives, so the slot casts; the polling only sees isDown.
+                    KeyMapping.click(mapping.getKey());
+                }
+                holding = down;
+                mapping.setDown(down);
+            }
+            default -> {
+                return false;
+            }
+        }
+        LOGGER.info("HUD auto-click: {}", name);
+        return true;
+    }
+
     private static KeyMapping heldMapping() {
         for (KeyMapping mapping : MagicalKeyMappings.CAST_SLOTS) {
             if (mapping.getName().endsWith(AUTO_HOLD)) {
                 return mapping;
             }
         }
-        return MagicalKeyMappings.OPEN_WHEEL.getName().endsWith(AUTO_HOLD) ? MagicalKeyMappings.OPEN_WHEEL : null;
+        if (MagicalKeyMappings.OPEN_WHEEL.getName().endsWith(AUTO_HOLD)) {
+            return MagicalKeyMappings.OPEN_WHEEL;
+        }
+        // Vanilla's own by their short name (back, jump, sprint), so a capture can walk against a
+        // pull; matched whole, because "key.forward".endsWith("ward") is not a request for it.
+        for (KeyMapping mapping : Minecraft.getInstance().options.keyMappings) {
+            if (mapping.getName().equals("key." + AUTO_HOLD)) {
+                return mapping;
+            }
+        }
+        return null;
     }
 }

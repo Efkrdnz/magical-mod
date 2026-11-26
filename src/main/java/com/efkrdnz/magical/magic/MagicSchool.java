@@ -21,7 +21,13 @@ public enum MagicSchool {
      * schools are saturated, so a grey-steel row in the codex reads as steel before a
      * word of it has been parsed.
      */
-    SWORD(0xB9C4CE);
+    SWORD(0xB9C4CE),
+    /**
+     * The Esper line's school, every -kinesis path in one: a pale violet-white, because the paths
+     * carry their element on the attribute and the school only has to say "a mind did this".
+     * Positive, not forbidden - its skills sit in the ordinary rows by power.
+     */
+    KINESIS(0xD9CCFF);
 
     private final int color;
 

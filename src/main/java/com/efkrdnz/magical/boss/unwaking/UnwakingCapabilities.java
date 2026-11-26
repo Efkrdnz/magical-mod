@@ -14,7 +14,7 @@ public final class UnwakingCapabilities {
     public static boolean controlled(Entity entity) { return entity instanceof UnwakingGodEntity; }
     public static boolean rejectsStatus(Entity entity, MagicStatus status) {
         return controlled(entity) && switch (status) {
-            case EXILED, PUPPETED, POLYMORPHED, ASLEEP, FACING_PINNED, ROOTED, COMPRESSED, TAUNTED -> true;
+            case EXILED, PUPPETED, POLYMORPHED, ASLEEP, SOULLESS, FACING_PINNED, ROOTED, COMPRESSED, TAUNTED -> true;
             default -> false;
         };
     }

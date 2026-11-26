@@ -7,7 +7,7 @@ import com.efkrdnz.magical.magic.skill.eldritch.TendrilLashSkill;
 import com.efkrdnz.magical.magic.skill.eldritch.SkinOfTheDeepSkill;
 import com.efkrdnz.magical.magic.skill.eldritch.CallOfTheDeepSkill;
 
-/** ELDRITCH, the -5 layer: six calls to the deep, paid in mana and in being noticed. */
+/** ELDRITCH, the -4 layer: six calls to the deep, paid in mana and in being noticed. */
 public final class MagicCastContentEldritch {
     private MagicCastContentEldritch() {}
 

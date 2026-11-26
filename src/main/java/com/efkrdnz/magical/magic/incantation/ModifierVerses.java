@@ -2,6 +2,8 @@ package com.efkrdnz.magical.magic.incantation;
 
 import com.efkrdnz.magical.magic.MagicSchool;
 import com.efkrdnz.magical.magic.incantation.Verse.Declared;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.resources.ResourceLocation;
 
@@ -13,10 +15,25 @@ public final class ModifierVerses {
     public static final ResourceLocation UNDYING = VerseIds.of("undying");
     public static final ResourceLocation SECOND_WIND = VerseIds.of("second_wind");
 
+    /** The state effect of every plain modifier, by id: what a staff's socket stamps onto each body. */
+    private static final Map<ResourceLocation, Consumer<ShotState>> STAMPS = new HashMap<>();
+
     private ModifierVerses() {
     }
 
+    /** The effect a socketed copy of this verse stamps, or null when it is not a plain modifier. */
+    public static Consumer<ShotState> stampOf(ResourceLocation id) {
+        // Touching the catalogue registers every verse, and with them the stamps.
+        return VerseContent.CATALOGUE.contains(id) ? STAMPS.get(id) : null;
+    }
+
+    /** A plain modifier: one that only writes the shot's state and draws one, so a socket can carry it. */
+    public static boolean socketable(ResourceLocation id) {
+        return stampOf(id) != null;
+    }
+
     static Verse modifier(String path, int mana, int uses, int beat, int rest, Consumer<ShotState> effect) {
+        STAMPS.put(VerseIds.of(path), effect);
         return Verse.of(path, VerseType.MODIFIER, mana, uses, null, 1, Declared.of(1, beat, rest), (r, rec, it) -> {
             ShotState s = r.state();
             s.addBeat(beat);

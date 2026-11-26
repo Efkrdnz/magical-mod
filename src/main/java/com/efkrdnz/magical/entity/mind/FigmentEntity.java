@@ -4,6 +4,7 @@ import com.efkrdnz.magical.magic.mind.Consensus;
 import com.efkrdnz.magical.magic.mind.LiveScene;
 import com.efkrdnz.magical.magic.mind.MindService;
 import com.efkrdnz.magical.magic.mind.Script;
+import com.efkrdnz.magical.magic.service.CasterOwned;
 import com.efkrdnz.magical.registry.MagicalEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -43,7 +44,7 @@ import java.util.function.BiPredicate;
  * only for a mind that believes it - until enough minds agree on it, when it is real for everyone
  * ({@link #isManifested}).
  */
-public class FigmentEntity extends PathfinderMob {
+public class FigmentEntity extends PathfinderMob implements CasterOwned {
     private static final EntityDataAccessor<String> CREATURE = SynchedEntityData.defineId(FigmentEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> SCENE = SynchedEntityData.defineId(FigmentEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ELEMENT = SynchedEntityData.defineId(FigmentEntity.class, EntityDataSerializers.INT);
@@ -139,6 +140,11 @@ public class FigmentEntity extends PathfinderMob {
 
     public UUID owner() {
         return owner;
+    }
+
+    @Override
+    public UUID casterOwner() {
+        return isManifested() ? owner : null;
     }
 
     public boolean isManifested() {

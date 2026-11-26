@@ -272,8 +272,8 @@ public final class ClassTreeScreen extends AbstractContainerScreen<ClassTreeMenu
         MagicalGuiStyle.button(guiGraphics, font, left + imageWidth - 68, y, 58, 16, 0xFF27354A,
                 Component.translatable("screen.magical.back"));
         if (state.hasClass(MagicalClasses.BLACKSMITH)) {
-            MagicalGuiStyle.button(guiGraphics, font, left + imageWidth - 194, y, 60, 16, 0xFF345C42,
-                    Component.translatable("screen.magical.open_forge"));
+            MagicalGuiStyle.button(guiGraphics, font, left + imageWidth - 226, y, 92, 16, 0xFF345C42,
+                    Component.translatable(com.efkrdnz.magical.inscription.InscriptionService.workshopKey()));
         }
         if (state.hasClass(MagicalClasses.SPELL_CREATOR)) {
             MagicalGuiStyle.button(guiGraphics, font, left + imageWidth - 130, y, 58, 16, 0xFF3F315C,
@@ -418,7 +418,7 @@ public final class ClassTreeScreen extends AbstractContainerScreen<ClassTreeMenu
             press(ClassTreeMenu.BUTTON_OPEN_CODEX);
             return true;
         }
-        if (state.hasClass(MagicalClasses.BLACKSMITH) && inside(mouseX, mouseY, leftPos + imageWidth - 194, y, 60, 16)) {
+        if (state.hasClass(MagicalClasses.BLACKSMITH) && inside(mouseX, mouseY, leftPos + imageWidth - 226, y, 92, 16)) {
             press(ClassTreeMenu.BUTTON_OPEN_FORGE);
             return true;
         }

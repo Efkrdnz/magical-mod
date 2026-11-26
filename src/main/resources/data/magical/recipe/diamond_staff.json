@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "M": "minecraft:diamond",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "  A",
+    " M ",
+    "S  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:diamond_staff"
+  }
+}

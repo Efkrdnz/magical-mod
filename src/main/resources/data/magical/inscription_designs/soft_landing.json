@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Soft Landing",
+  "about": "Falling, and a ring at your feet holds you up off the ground",
+  "tags": ["armour", "boots", "travel"],
+  "check": "run:20 cast:0 close:falling run:40 cast>=1",
+  "plate": "boots",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 5], "value": 1},
+    {"at": [3, 5], "value": 1},
+    {"at": [5, 5], "trigger": "falling"},
+    {"at": [7, 5], "spell": {"verses": ["magical:uplift_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

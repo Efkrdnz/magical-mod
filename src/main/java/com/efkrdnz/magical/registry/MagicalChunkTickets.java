@@ -17,10 +17,16 @@ public final class MagicalChunkTickets {
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "dream_sleepers"),
             (level, tickets) -> List.copyOf(tickets.getEntityTickets().keySet()).forEach(tickets::removeAllTickets));
 
+    /** Keeps both ends of a Rend gate loaded while it stands; one never outlives the server either. */
+    public static final TicketController REND_GATES = new TicketController(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "rend_gates"),
+            (level, tickets) -> List.copyOf(tickets.getEntityTickets().keySet()).forEach(tickets::removeAllTickets));
+
     private MagicalChunkTickets() {}
 
     public static void registerTicketControllers(RegisterTicketControllersEvent event) {
         event.register(SOVEREIGN_SEALS);
         event.register(DREAM_SLEEPERS);
+        event.register(REND_GATES);
     }
 }

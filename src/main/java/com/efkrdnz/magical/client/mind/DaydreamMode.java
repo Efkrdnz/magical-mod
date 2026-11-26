@@ -87,6 +87,11 @@ public final class DaydreamMode {
         if (minecraft.player == null) {
             return;
         }
+        // On the overworld tower nothing is imagined: the server says so in the sync.
+        if (ClientMagicState.get().hushed()) {
+            minecraft.player.displayClientMessage(Component.translatable("message.magical.tower.no_magic"), true);
+            return;
+        }
         var mind = ClientMagicState.get().mind();
         slot = mind.activeSlot();
         inDream = ClientDream.ownDream();
@@ -429,6 +434,7 @@ public final class DaydreamMode {
             return;
         }
         boolean gone = !drawsDaydream()
+                || ClientMagicState.get().hushed()
                 || ClientDream.ownDream() != inDream
                 || !minecraft.player.isAlive()
                 || minecraft.player != drawnBy

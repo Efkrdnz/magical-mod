@@ -1,0 +1,30 @@
+{
+  "magical_inscription": 1,
+  "name": "Metronome",
+  "about": "Rime on a beat while something stands on it",
+  "tags": ["slab", "frost"],
+  "check": "run:100 cast:0 close:stepped run:200 cast>=3",
+  "plate": "slab",
+  "rows": [
+    "",
+    "",
+    "   ┌─r─┬──┐",
+    "   │   │  │",
+    ">/─+───|< │",
+    "          │",
+    "          │",
+    "o─cccccc──|─*─o"
+  ],
+  "parts": [
+    {"at": [1, 4], "trigger": "stepped"},
+    {"at": [3, 4], "value": 1},
+    {"at": [5, 2], "value": 6},
+    {"at": [2, 7], "value": 1},
+    {"at": [3, 7], "value": 1},
+    {"at": [4, 7], "value": 1},
+    {"at": [5, 7], "value": 1},
+    {"at": [6, 7], "value": 1},
+    {"at": [7, 7], "value": 1},
+    {"at": [12, 7], "value": 1, "spell": {"verses": ["magical:rime_ring"], "from": "plate", "at": "up"}}
+  ]
+}

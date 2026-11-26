@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Shockwave",
+  "about": "Swing while in the air and a storm ring breaks out at your feet",
+  "tags": ["weapon", "axe", "storm"],
+  "check": "tap:swing run:30 cast:0 close:airborne tap:swing run:30 cast:1",
+  "plate": "head",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [5, 4], "trigger": "airborne"},
+    {"at": [7, 4], "trigger": "swing"},
+    {"at": [9, 4], "spell": {"verses": ["magical:storm_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

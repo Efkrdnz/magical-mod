@@ -31,6 +31,11 @@ ASSETS = os.path.join(RES, "assets", "magical")
 DATA = os.path.join(RES, "data")
 LANG = os.path.join(ASSETS, "lang", "en_us.json")
 
+# Blocks outside this script that share the mining tags it rewrites from scratch, so a rerun keeps them.
+EXTRA_PICKAXE = ["magical:nebula_veil", "magical:first_clay", "magical:inscribed_slab", "magical:mana_conduit", "magical:mana_cell",
+                 "magical:mana_kiln", "magical:ley_font", "magical:arcane_turret", "magical:arcane_relay"]
+EXTRA_AXE = ["magical:inscription_table"]
+
 # MagicalDecor.COLOURS, in order, with the base each ramp is built from.
 COLOURS = [
     ("white", (233, 236, 236)),
@@ -559,11 +564,22 @@ def contact_sheet(sprites, columns, path):
     sheet.save(path)
 
 
+def firmament_tools():
+    """The Torn Firmament's tools, read from scripts/firmament_blocks.py, so the shared tag files hold both families."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "firmament_blocks", os.path.join(os.path.dirname(os.path.abspath(__file__)), "firmament_blocks.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.TOOLS
+
+
 def main():
     sheet_path = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
     textures = os.path.join(ASSETS, "textures", "block", "decor")
     os.makedirs(textures, exist_ok=True)
-    tags = {"mineable/pickaxe": [], "mineable/axe": [], "needs_stone_tool": [], "wool": [], "impermeable": []}
+    tags = {"mineable/pickaxe": list(EXTRA_PICKAXE), "mineable/axe": list(EXTRA_AXE), "mineable/shovel": [], "mineable/hoe": [],
+            "needs_stone_tool": [], "wool": [], "impermeable": []}
     names = {}
     sprites = []
     for suffix, kind_name, tool in KINDS:
@@ -596,6 +612,10 @@ def main():
         write_block(block_id, "masonry", False)
         tags["mineable/pickaxe"].append("magical:" + block_id)
         names["block.magical." + block_id] = title(block_id)
+
+    for block_id, tool in firmament_tools().items():
+        if tool:
+            tags["mineable/" + tool].append("magical:" + block_id)
 
     for tag, values in tags.items():
         write_json(os.path.join(DATA, "minecraft", "tags", "block", tag + ".json"), {"replace": False, "values": values})

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "T": "minecraft:string",
+    "C": "minecraft:copper_ingot",
+    "A": "minecraft:amethyst_shard"
+  },
+  "pattern": [
+    " T ",
+    "CAC",
+    " C "
+  ],
+  "result": {
+    "count": 1,
+    "id": "magical:inscribed_charm"
+  }
+}

@@ -44,7 +44,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * ELDRITCH T-5 - small tentacles grow from your back and take the hits meant for you.
+ * ELDRITCH T-4 - small tentacles grow from your back and take the hits meant for you.
  *
  * <p>One ward per hit: it absorbs the whole hit, dissolves, and bites the thing that struck if it
  * is within reach. While any ward stands the wearer cannot be moved. The construct rides its

@@ -72,6 +72,10 @@ public final class VersePassives implements ClassPassiveHandler {
 
     @Override
     public void tick(ServerPlayer player, PlayerMagicState state) {
+        if (state.hushed()) {
+            snuff(player.getUUID());
+            return;
+        }
         Set<ResourceLocation> written = PassiveVerses.written(state.grimoire(), VerseContent.CATALOGUE);
         boolean lit = written.contains(PassiveVerses.TAPER) || written.contains(PassiveVerses.STORM_TAPER);
         if (lit) {

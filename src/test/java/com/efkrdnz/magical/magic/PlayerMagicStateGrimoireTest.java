@@ -25,7 +25,7 @@ class PlayerMagicStateGrimoireTest {
 
     private static PlayerMagicState written() {
         PlayerMagicState state = new PlayerMagicState();
-        state.grimoire().learnAll(VERSES);
+        state.grimoire().library().addAll(VERSES, 1);
         assertTrue(state.grimoire().incantation(1).write(VERSES, 3, VerseContent.CATALOGUE), "the slot takes a known incantation");
         return state;
     }
@@ -48,10 +48,10 @@ class PlayerMagicStateGrimoireTest {
     }
 
     @Test
-    void clearingTheAuthorityEmptiesTheGrimoire() {
+    void clearingTheAuthorityKeepsTheGrimoire() {
         PlayerMagicState state = written();
         state.clearAuthority();
-        assertTrue(state.grimoire().incantation(1).isEmpty(), "the incantation went with the Authority");
-        assertTrue(state.grimoire().known().isEmpty(), "and so did what it knew");
+        assertEquals(2, state.grimoire().incantation(1).size(), "the incantation is the player's, not the Authority's");
+        assertTrue(state.grimoire().knows(VerseIds.of("needle")), "and so is the Library");
     }
 }

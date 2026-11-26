@@ -40,8 +40,10 @@ class AuthorityGrantTest {
         PlayerMagicState state = new PlayerMagicState();
         state.unlockAll(MagicContent.ALL_SKILLS);
         for (MagicSkillDefinition skill : MagicContent.allSkills()) {
+            // The Esper line comes with its class and is never in unlockall: a wielder holds one rung
+            // of a ladder, and the command would hand them all five.
             if (MagicContent.isAuthoritySkill(skill.id()) || MagicContent.SUB_SKILLS.contains(skill.id())
-                    || MagicContent.CREATED_SKILLS.contains(skill.id())) {
+                    || MagicContent.CREATED_SKILLS.contains(skill.id()) || MagicContent.isKinesis(skill.id())) {
                 continue;
             }
             assertTrue(state.unlockedSkills().contains(skill.id()),
@@ -95,6 +97,9 @@ class AuthorityGrantTest {
         // handed out by unlockall and answered by Sovereign Aegis, both silently.
         Set<ResourceLocation> granted = new LinkedHashSet<>();
         AuthorityContent.all().forEach(authority -> granted.addAll(authority.skillIds()));
+        // The Grimoire and its incantations are everyone's now, granted to every player rather than by an
+        // Authority, and kept in the set so no reward pool or unlockall rolls them.
+        granted.addAll(MagicContent.BASE_MAGIC);
         assertEquals(granted, Set.copyOf(MagicContent.AUTHORITY_SKILLS),
                 "the authorities grant one list and AUTHORITY_SKILLS names another");
     }

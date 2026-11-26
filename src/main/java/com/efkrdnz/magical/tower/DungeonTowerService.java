@@ -10,6 +10,8 @@ import com.efkrdnz.magical.magic.MagicPassiveContent;
 import com.efkrdnz.magical.magic.MagicPassiveDefinition;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
 import com.efkrdnz.magical.magic.PlayerMagicState;
+import com.efkrdnz.magical.magic.TierTables;
+import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import com.efkrdnz.magical.registry.MagicalAttachments;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -281,19 +283,24 @@ public final class DungeonTowerService {
                 }
             }
         }
-        int maxTier = Math.min(4, Math.max(0, (floor + 1) / 2));
+        int maxTier = TierTables.towerMaxTier(floor);
         for (MagicSkillDefinition skill : MagicContent.allSkills()) {
-            if (skill.tier() < 0
-                    || skill.tier() > maxTier
-                    || MagicContent.STARTER_SKILL.equals(skill.id())
-                    || MagicContent.isAuthoritySkill(skill.id())
-                    || MagicContent.isCreatedSkill(skill.id())
-                    || classRewardSkills.contains(skill.id())
-                    || state.hasUnlocked(skill.id())) {
-                continue;
+            if (offersGeneralSkill(skill, maxTier, classRewardSkills, state)) {
+                candidates.add(new DungeonTowerReward(DungeonTowerReward.Kind.GENERAL_SKILL, skill.id(), 0, skill.nameKey()));
             }
-            candidates.add(new DungeonTowerReward(DungeonTowerReward.Kind.GENERAL_SKILL, skill.id(), 0, skill.nameKey()));
         }
+    }
+
+    /** Whether a floor whose rewards reach {@code maxTier} may offer a skill as a general reward. */
+    public static boolean offersGeneralSkill(MagicSkillDefinition skill, int maxTier, Set<ResourceLocation> classRewardSkills, PlayerMagicState state) {
+        return skill.tier() >= 0
+                && skill.tier() <= maxTier
+                && !MagicContent.STARTER_SKILL.equals(skill.id())
+                && !MagicContent.isAuthoritySkill(skill.id())
+                && !MagicContent.isCreatedSkill(skill.id())
+                && !MagicContent.isCommandOnly(skill.id())
+                && !classRewardSkills.contains(skill.id())
+                && !state.hasUnlocked(skill.id());
     }
 
     private static void addPassiveRewards(List<DungeonTowerReward> candidates, PlayerMagicState state, int floor) {
@@ -331,6 +338,7 @@ public final class DungeonTowerService {
 
     private static Component rewardName(DungeonTowerReward reward) {
         return switch (reward.kind()) {
+            case CLASS_SKILL, GENERAL_SKILL -> SkillNames.chat(reward.id());
             case MAX_MANA -> Component.translatable(reward.labelKey(), reward.amount());
             case MAX_BARRIER -> Component.translatable(reward.labelKey(), reward.amount());
             case PROFICIENCY -> Component.translatable(reward.labelKey(), reward.amount());

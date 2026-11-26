@@ -4,10 +4,12 @@ import com.efkrdnz.magical.boss.unwaking.UnwakingCapabilities;
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.SpacePocketPortalEntity;
 import com.efkrdnz.magical.entity.SpacePocketRoomEffectEntity;
+import com.efkrdnz.magical.magic.service.Bodies;
 import com.efkrdnz.magical.registry.MagicalAttachments;
 import java.util.EnumSet;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -15,13 +17,20 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class SpacePocketService {
@@ -31,6 +40,10 @@ public final class SpacePocketService {
     private static final int ROOM_Y = 72;
     private static final int ENTRY_PORTAL_LIFE = 20 * 55;
     private static final double ROOM_SPACING = 96.0D;
+    private static final int PLACE_TRIES = 24;
+
+    /** The test server has no pocket dimension: the level that stands in for it there. */
+    public static ServerLevel testLevel;
 
     private SpacePocketService() {}
 
@@ -61,10 +74,7 @@ public final class SpacePocketService {
         Vec3 returnPosition = player.position();
         float returnYaw = player.getYRot();
         float returnPitch = player.getXRot();
-        Vec3 roomCenter = roomCenter(player.getUUID());
-        buildRoom(pocket, roomCenter);
-        spawnRoomEffect(pocket, roomCenter);
-        spawnExitDoor(pocket, roomCenter, returnLevel.dimension(), returnPosition, returnYaw, returnPitch);
+        Vec3 roomCenter = prepare(player, returnLevel, returnPosition, returnYaw, returnPitch);
         if (player.isShiftKeyDown()) {
             spawnEntryPortal(returnLevel, player, roomCenter);
         }
@@ -76,6 +86,104 @@ public final class SpacePocketService {
         pocket.playSound(null, roomCenter.x, roomCenter.y, roomCenter.z, SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.55F, 0.56F);
         return true;
     }
+
+    /** The player's room, built, its exit leading back there; its middle, on the floor. */
+    public static Vec3 prepare(ServerPlayer player, ServerLevel returnLevel, Vec3 returnPosition, float returnYaw, float returnPitch) {
+        ServerLevel pocket = pocket(player.server);
+        Vec3 roomCenter = roomCenter(player.getUUID());
+        if (pocket != null) {
+            buildRoom(pocket, roomCenter);
+            spawnRoomEffect(pocket, roomCenter);
+            spawnExitDoor(pocket, roomCenter, returnLevel.dimension(), returnPosition, returnYaw, returnPitch);
+        }
+        return roomCenter;
+    }
+
+    // ---- what is put in it by hand ----
+
+    /** The dimension of the rooms; null where there is none. */
+    public static ServerLevel pocket(MinecraftServer server) {
+        return testLevel != null && testLevel.getServer() == server ? testLevel : server.getLevel(POCKET_DIMENSION);
+    }
+
+    private static AABB roomBox(UUID owner) {
+        Vec3 center = roomCenter(owner);
+        return new AABB(center.x - ROOM_HALF_SIZE, ROOM_Y - 1.0D, center.z - ROOM_HALF_SIZE,
+                center.x + ROOM_HALF_SIZE, ROOM_Y + ROOM_HEIGHT, center.z + ROOM_HALF_SIZE);
+    }
+
+    /** In this wielder's own room. */
+    public static boolean inOwnRoom(ServerPlayer owner) {
+        return owner.level() == pocket(owner.server) && roomBox(owner.getUUID()).contains(owner.position());
+    }
+
+    /** Asks for the room of this wielder; true once it is there with everything that is in it. Ask again until it is. */
+    public static boolean isRoomThere(ServerPlayer owner) {
+        ServerLevel pocket = pocket(owner.server);
+        if (pocket == null) {
+            return false;
+        }
+        AABB box = roomBox(owner.getUUID());
+        boolean isThere = true;
+        for (int x = SectionPos.blockToSectionCoord(box.minX); x <= SectionPos.blockToSectionCoord(box.maxX); x++) {
+            for (int z = SectionPos.blockToSectionCoord(box.minZ); z <= SectionPos.blockToSectionCoord(box.maxZ); z++) {
+                ChunkPos chunk = new ChunkPos(x, z);
+                pocket.getChunkSource().addRegionTicket(TicketType.PORTAL, chunk, 2, chunk.getWorldPosition());
+                isThere &= pocket.hasChunk(x, z) && pocket.areEntitiesLoaded(chunk.toLong());
+            }
+        }
+        return isThere;
+    }
+
+    /** How many creatures there are in the room, which has to be there. */
+    public static int creatures(ServerPlayer owner) {
+        return Bodies.of(pocket(owner.server), Mob.class, roomBox(owner.getUUID()), Entity::isAlive).size();
+    }
+
+    /** Ready to take something in: built, and with a way out, which leads where it already did if there was one. */
+    public static void open(ServerPlayer owner) {
+        if (exitDoor(pocket(owner.server), roomCenter(owner.getUUID())) == null) {
+            prepare(owner, owner.serverLevel(), owner.position(), owner.getYRot(), owner.getXRot());
+        }
+    }
+
+    /** Where in the room there is space for something this large, on its feet. */
+    public static Vec3 place(ServerPlayer owner, EntityDimensions size) {
+        ServerLevel pocket = pocket(owner.server);
+        Vec3 center = roomCenter(owner.getUUID());
+        double reach = ROOM_HALF_SIZE - 3.0D - size.width() * 0.5D;
+        for (int i = 0; i < PLACE_TRIES; i++) {
+            Vec3 at = center.add((pocket.random.nextDouble() * 2.0D - 1.0D) * reach, 0.05D, (pocket.random.nextDouble() * 2.0D - 1.0D) * reach);
+            if (pocket.noCollision(size.makeBoundingBox(at))) {
+                return at;
+            }
+        }
+        return center.add(0.0D, 0.05D, 0.0D);
+    }
+
+    /** A player taken into this room against their will: its way out leads them back to where they were. */
+    public static void takeIn(ServerPlayer owner, ServerPlayer taken) {
+        ServerLevel pocket = pocket(owner.server);
+        open(owner);
+        SpacePocketPortalEntity door = exitDoor(pocket, roomCenter(owner.getUUID()));
+        if (door != null) {
+            door.leadBack(taken);
+        }
+        Vec3 at = place(owner, taken.getDimensions(Pose.STANDING));
+        taken.stopRiding();
+        teleportPlayer(taken, pocket, at, taken.getYRot(), taken.getXRot());
+    }
+
+    private static SpacePocketPortalEntity exitDoor(ServerLevel pocket, Vec3 roomCenter) {
+        return pocket.getEntitiesOfClass(SpacePocketPortalEntity.class, doors(roomCenter),
+                entity -> entity.isAlive() && entity.mode() == SpacePocketPortalEntity.MODE_EXIT_DOOR).stream().findFirst().orElse(null);
+    }
+
+    private static AABB doors(Vec3 roomCenter) {
+        return new AABB(roomCenter, roomCenter).inflate(ROOM_HALF_SIZE + 4.0D, ROOM_HEIGHT + 4.0D, ROOM_HALF_SIZE + 4.0D);
+    }
+
+    // ---- through its doors ----
 
     public static void teleportThroughPortal(ServerPlayer player, ResourceLocation targetDimension, Vec3 targetPosition, float targetYaw, float targetPitch) {
         if (targetDimension == null || targetPosition == null) {
@@ -151,6 +259,7 @@ public final class SpacePocketService {
     }
 
     private static void spawnExitDoor(ServerLevel pocket, Vec3 roomCenter, ResourceKey<Level> returnDimension, Vec3 returnPosition, float returnYaw, float returnPitch) {
+        SpacePocketPortalEntity old = exitDoor(pocket, roomCenter);
         clearOldExitDoors(pocket, roomCenter);
         Vec3 doorPosition = roomCenter.add(0.0D, 1.0D, -ROOM_HALF_SIZE + 2.0D);
         SpacePocketPortalEntity door = SpacePocketPortalEntity.create(
@@ -163,11 +272,14 @@ public final class SpacePocketService {
                 returnPosition,
                 returnYaw,
                 returnPitch);
+        if (old != null) {
+            door.leadsBackAs(old);
+        }
         pocket.addFreshEntity(door);
     }
 
     private static void clearOldExitDoors(ServerLevel pocket, Vec3 roomCenter) {
-        pocket.getEntitiesOfClass(SpacePocketPortalEntity.class, new net.minecraft.world.phys.AABB(roomCenter, roomCenter).inflate(ROOM_HALF_SIZE + 4.0D, ROOM_HEIGHT + 4.0D, ROOM_HALF_SIZE + 4.0D),
+        pocket.getEntitiesOfClass(SpacePocketPortalEntity.class, doors(roomCenter),
                 entity -> entity.mode() == SpacePocketPortalEntity.MODE_EXIT_DOOR).forEach(SpacePocketPortalEntity::discard);
     }
 

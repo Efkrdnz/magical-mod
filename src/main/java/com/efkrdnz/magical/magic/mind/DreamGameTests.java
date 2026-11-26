@@ -43,6 +43,9 @@ public final class DreamGameTests {
         DreamService.testLevel = helper.getLevel();
         ServerPlayer player = GameTestPlayers.survival(helper, new BlockPos(2, 2, 2), name);
         player.getData(MagicalAttachments.MAGIC_STATE).setBarrier(0);
+        // A husk some earlier test left standing would find a sleeper whose rows happen to lie beside it.
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(64.0D))
+                .forEach(net.minecraft.world.entity.Entity::discard);
         return player;
     }
 

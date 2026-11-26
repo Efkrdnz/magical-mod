@@ -18,5 +18,6 @@ public final class MagicCastContentVoid {
         new AntithesisSkill().register();
         new GulletOfTheDeepSkill().register();
         new FallenFirmamentSkill().register();
+        new com.efkrdnz.magical.magic.skill.apex.TenThousandYearsSkill().register();
     }
 }

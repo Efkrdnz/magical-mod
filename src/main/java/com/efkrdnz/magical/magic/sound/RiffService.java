@@ -8,16 +8,19 @@ import com.efkrdnz.magical.magic.MagicSinService;
 import com.efkrdnz.magical.magic.PlayerMagicState;
 import com.efkrdnz.magical.magic.cast.HoldService;
 import com.efkrdnz.magical.magic.service.SkillTargets;
+import com.efkrdnz.magical.magic.skill.kinesis.sound.ResoundService;
 import com.efkrdnz.magical.particle.TintedParticleOptions;
 import com.efkrdnz.magical.registry.MagicalAttachments;
 import com.efkrdnz.magical.registry.MagicalParticles;
 import com.efkrdnz.magical.registry.MagicalSounds;
+import com.efkrdnz.magical.tower.site.TowerGuard;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -166,7 +169,8 @@ public final class RiffService {
         Vec3 look = player.getLookAngle();
         Vec3 far = eye.add(look.scale(note.range()));
         BlockHitResult wall = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 end = wall.getType() == HitResult.Type.MISS ? far : wall.getLocation();
+        // The overworld tower's aura ends the ray where it meets the shell.
+        Vec3 end = TowerGuard.clip(level, eye, wall.getType() == HitResult.Type.MISS ? far : wall.getLocation());
         List<LivingEntity> struck = new ArrayList<>();
         for (LivingEntity target : SkillTargets.hostilesIn(level, player, new AABB(eye, end).inflate(note.radius() + 0.5D))) {
             if (target.getBoundingBox().inflate(note.radius()).clip(eye, end).isPresent()) {
@@ -194,12 +198,20 @@ public final class RiffService {
      * through armour and every enchantment on it; the rest land as magic.
      */
     public static void strike(ServerLevel level, Entity owner, LivingEntity target, RiffNote note, Vec3 along) {
+        strike(level, owner, target, note, along, MagicContent.RIFF.id());
+    }
+
+    /** The same, for a note that is another skill's. */
+    public static void strike(ServerLevel level, Entity owner, LivingEntity target, RiffNote note, Vec3 along, ResourceLocation skill) {
         target.invulnerableTime = 0;
+        if (owner instanceof ServerPlayer player && skill.equals(MagicContent.RESOUND_PERFORM.id())) {
+            ResoundService.learn(player);
+        }
         Entity source = owner != null ? owner : target;
         if (note.family() == Family.BELLS) {
-            MagicDamageService.hurt(target, level.damageSources().sonicBoom(source), note.damage(), MagicContent.RIFF.id());
+            MagicDamageService.hurt(target, level.damageSources().sonicBoom(source), note.damage(), skill);
         } else {
-            SkillTargets.hurt(level, owner, target, note.damage(), MagicContent.RIFF.id());
+            SkillTargets.hurt(level, owner, target, note.damage(), skill);
         }
         if (note.knockback() > 0.0F) {
             Vec3 from = target.position().subtract(new Vec3(along.x, 0.0D, along.z).normalize());

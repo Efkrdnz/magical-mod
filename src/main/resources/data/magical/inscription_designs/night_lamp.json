@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Night Lamp",
+  "about": "After dark, hold the key and glowing orbs light up wherever you look",
+  "tags": ["armour", "helmet", "utility"],
+  "check": "close:button run:20 cast:0 close:night run:20 cast>=1",
+  "plate": "helm",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    ">─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "trigger": "night"},
+    {"at": [4, 4], "trigger": "button"},
+    {"at": [6, 4], "spell": {"verses": ["magical:lantern", "magical:orb"], "from": "eyes", "at": "look"}}
+  ]
+}

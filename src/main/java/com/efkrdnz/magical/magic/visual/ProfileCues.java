@@ -134,6 +134,8 @@ public final class ProfileCues {
                 // Anvil rather than a blade sound because the bed plays under every cast in the
                 // school and struck steel is the one metal note that does not tire.
                 case SWORD -> SoundCue.of(SoundEvents.ANVIL_LAND, 0.35F, pitch + 0.6F);
+                // A low hum rather than a spell sound: nothing is cast, something is moved.
+                case KINESIS -> SoundCue.of(SoundEvents.BEACON_POWER_SELECT, 0.35F, pitch - 0.4F);
                 default -> SoundCue.of(SoundEvents.BEACON_AMBIENT, 0.6F, pitch + 0.4F);
             };
             return new SoundSpec(bed,

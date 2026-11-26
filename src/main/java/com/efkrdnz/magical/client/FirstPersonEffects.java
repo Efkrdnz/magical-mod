@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.client;
 
+import com.efkrdnz.magical.client.hud.MagicalClientConfig;
 import com.efkrdnz.magical.client.renderer.fx.MagicVertex;
 import com.efkrdnz.magical.client.renderer.fx.MagicalFxRenderTypes;
 import com.efkrdnz.magical.network.FirstPersonEffectPayload;
@@ -19,6 +20,8 @@ import org.joml.Matrix4f;
  * fov max-merge. Camera code is unchanged; the old per-cell vignette fill is gone.
  */
 public final class FirstPersonEffects {
+    /** What is left of a shake with reduced motion on. */
+    private static final float REDUCED_SHAKE = 0.3F;
     private static final List<OverlayEffect> OVERLAYS = new ArrayList<>();
     private static int shakeTicks;
     private static int shakeDuration;
@@ -154,7 +157,8 @@ public final class FirstPersonEffects {
             return 0.0F;
         }
         float remaining = Mth.clamp((shakeTicks - partialTick) / shakeDuration, 0.0F, 1.0F);
-        return shakeStrength * remaining * remaining;
+        float reduced = MagicalClientConfig.current().reducedMotion() ? REDUCED_SHAKE : 1.0F;
+        return shakeStrength * remaining * remaining * reduced;
     }
 
     private static final class OverlayEffect {

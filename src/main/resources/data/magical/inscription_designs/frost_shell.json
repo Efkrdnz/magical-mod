@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Frost Shell",
+  "about": "Every blow you take sets a ring of rime round you, four times",
+  "tags": ["armour", "chestplate", "frost", "defence"],
+  "check": "tap:struck run:40 cast:1 tap:struck run:40 cast:2",
+  "plate": "chest",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 5], "value": 1},
+    {"at": [3, 5], "value": 1},
+    {"at": [4, 5], "value": 1},
+    {"at": [5, 5], "value": 1},
+    {"at": [7, 5], "trigger": "struck"},
+    {"at": [9, 5], "spell": {"verses": ["magical:rime_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

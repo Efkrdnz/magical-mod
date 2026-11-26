@@ -29,6 +29,11 @@ public record RiffNote(Instrument instrument, int pitch, int amplitude,
         return new RiffNote(instrument, clampedPitch, amp, damage, mana, speed, radius, range, knockback);
     }
 
+    /** The same note by a bigger hand. */
+    public RiffNote louder(float damages, float wide, float far) {
+        return new RiffNote(instrument, pitch, Riff.clampAmplitude(amplitude + 2), damage * damages, mana, speed, radius * wide, range * far, knockback);
+    }
+
     public Family family() {
         return instrument.family();
     }

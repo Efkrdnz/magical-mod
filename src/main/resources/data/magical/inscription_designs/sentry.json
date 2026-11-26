@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Sentry",
+  "about": "Set it down and it fires needles at the nearest enemy while one is near",
+  "tags": ["slab", "turret"],
+  "check": "run:10 cast:0 close:enemy run:20 cast>=2",
+  "plate": "slab",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 7], "trigger": "enemy"},
+    {"at": [4, 7], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "nearest"}}
+  ]
+}

@@ -2,6 +2,7 @@ package com.efkrdnz.magical.registry;
 
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.particle.ForgeMatterOptions;
+import com.efkrdnz.magical.particle.DraconicRingOptions;
 import com.efkrdnz.magical.particle.SigilParticleOptions;
 import com.efkrdnz.magical.particle.TintedParticleOptions;
 import com.mojang.serialization.MapCodec;
@@ -42,6 +43,12 @@ public final class MagicalParticles {
 
     /** A music note - a quarter, an eighth, a beamed pair, a sixteenth, a half or a sharp - that bobs up and fades, full bright: the Authority of Sound. */
     public static final DeferredHolder<ParticleType<?>, ParticleType<TintedParticleOptions>> NOTE = tinted("note");
+
+    /** A small white feather that sinks and rocks, full bright: Final Judgement's heat rising off the bore and settling. */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<TintedParticleOptions>> FEATHER = tinted("feather");
+
+    /** A jagged slit of torn space that opens and seals where it hangs, full bright: Space Walker's fold. */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<TintedParticleOptions>> FOLD_TEAR = tinted("fold_tear");
 
     /**
      * A symbol from the sigil library in a two-tone ink, full bright: one of 43 drawings, a core
@@ -87,11 +94,37 @@ public final class MagicalParticles {
                 }
             });
 
+    /**
+     * A spell's name in Draconic, as a ring that hangs where an inscribed caster fires and turns a sixth of
+     * the way round. Drawn as lines of its own, not a sprite.
+     */
+    public static final DeferredHolder<ParticleType<?>, ParticleType<DraconicRingOptions>> DRACONIC_RING =
+            PARTICLES.register("draconic_ring", () -> new ParticleType<DraconicRingOptions>(false) {
+                private final MapCodec<DraconicRingOptions> codec = DraconicRingOptions.codec(this);
+                private final StreamCodec<RegistryFriendlyByteBuf, DraconicRingOptions> streamCodec =
+                        DraconicRingOptions.streamCodec(this);
+
+                @Override
+                public MapCodec<DraconicRingOptions> codec() {
+                    return codec;
+                }
+
+                @Override
+                public StreamCodec<? super RegistryFriendlyByteBuf, DraconicRingOptions> streamCodec() {
+                    return streamCodec;
+                }
+            });
+
     private MagicalParticles() {
     }
 
     public static void register(IEventBus bus) {
         PARTICLES.register(bus);
+    }
+
+    /** A splinter of broken air. */
+    public static TintedParticleOptions glass() {
+        return new TintedParticleOptions(SHARD.get(), 0xA6E8FF, 0.9F);
     }
 
     private static DeferredHolder<ParticleType<?>, ParticleType<TintedParticleOptions>> tinted(String name) {

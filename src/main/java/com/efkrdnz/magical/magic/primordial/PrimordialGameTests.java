@@ -7,8 +7,6 @@ import com.efkrdnz.magical.magic.MagicCastingService;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSkillTuning;
 import com.efkrdnz.magical.magic.PlayerMagicState;
-import com.efkrdnz.magical.magic.skill.primordial.CalderaSkill;
-import com.efkrdnz.magical.magic.skill.primordial.CycloneSkill;
 import com.efkrdnz.magical.registry.MagicalAttachments;
 import com.efkrdnz.magical.magic.service.ConjuredTerrainService;
 import java.util.List;
@@ -89,118 +87,6 @@ public final class PrimordialGameTests {
     private static List<SpellEffectEntity> effects(GameTestHelper helper, ResourceLocation skill) {
         AABB around = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(24.0D);
         return helper.getLevel().getEntitiesOfClass(SpellEffectEntity.class, around, e -> skill.equals(e.skillId()) && !(e instanceof ThrownSpellEntity));
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "primordial_1")
-    public static void aCycloneMeetsItsOwnersFireAndThrowsBackAStrangersArrow(GameTestHelper helper) {
-        floor(helper);
-        ServerPlayer player = mage(helper, MagicContent.CYCLONE.id());
-        SpellEffectEntity[] storm = new SpellEffectEntity[1];
-        ThrownSpellEntity[] bomb = new ThrownSpellEntity[1];
-        Arrow[] arrow = new Arrow[1];
-        helper.runAtTickTime(1, () -> MagicCastingService.castById(player, MagicContent.CYCLONE.id(), false));
-        helper.runAtTickTime(3, () -> {
-            List<SpellEffectEntity> storms = effects(helper, MagicContent.CYCLONE.id());
-            helper.assertTrue(storms.size() == 1, "one storm must touch down, got " + storms.size());
-            storm[0] = storms.get(0);
-            helper.assertTrue(CycloneSkill.read(storm[0].syncedData()).calm(), "a fresh storm is dust");
-            // the owner's own lava bomb, thrown sideways through the eye
-            Vec3 from = storm[0].position().add(0.0D, 1.5D, -1.0D);
-            SpellEffectEntity template = SpellEffectEntity.create(helper.getLevel(), MagicContent.CALDERA,
-                    MagicContent.CALDERA.resolve(MagicSkillTuning.DEFAULT), player, from, 60, 0.5F, new Vec3(0.0D, 0.0D, 1.0D), 7);
-            ThrownSpellEntity thrown = ThrownSpellEntity.create(helper.getLevel(), template, from, new Vec3(0.0D, 0.0D, 0.25D), 0.0F, 1.0F, 0, 60);
-            thrown.setMode((byte) (CalderaSkill.MODE_BOMB << 1));
-            helper.getLevel().addFreshEntity(thrown);
-            bomb[0] = thrown;
-        });
-        helper.runAtTickTime(7, () -> {
-            var fed = CycloneSkill.read(storm[0].syncedData());
-            helper.assertTrue(fed.element() == StormElement.EMBER && fed.stacks() == 1,
-                    "the owner's caldera bomb must make the storm Ember I, got " + fed.element() + " " + fed.stacks());
-            helper.assertTrue(bomb[0].isAlive(), "and the owner's own catastrophe is met, not eaten");
-            // above the bomb's line, or the arrow strikes the bomb before it ever reaches the eye
-            Vec3 from = storm[0].position().add(0.2D, 2.8D, -2.5D);
-            Arrow shot = new Arrow(helper.getLevel(), from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
-            shot.setNoGravity(true);
-            shot.setDeltaMovement(0.0D, 0.0D, 0.6D);
-            helper.getLevel().addFreshEntity(shot);
-            arrow[0] = shot;
-        });
-        helper.runAtTickTime(14, () -> {
-            // thrown back the way it came: it is behind its own start again (in the barrier wall of
-            // the template, stuck, which is where a turned arrow in a five-block room ends up)
-            Vec3 at = arrow[0].position().subtract(storm[0].position());
-            helper.assertTrue(!arrow[0].isRemoved() && (arrow[0].getDeltaMovement().z < 0.0D || at.z < -2.0D),
-                    "an arrow nobody the storm knows loosed is thrown back out, not destroyed: velocity "
-                    + arrow[0].getDeltaMovement() + " at " + at);
-            helper.assertTrue(player.equals(arrow[0].getOwner()), "and it is the storm owner's after");
-            helper.assertTrue(CycloneSkill.read(storm[0].syncedData()).element() == StormElement.EMBER,
-                    "and a stranger's shot feeds the storm nothing");
-            storm[0].finish();
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 240, batch = "primordial_2")
-    public static void aFaultSwallowsAndCrushesThenGivesTheGroundBack(GameTestHelper helper) {
-        floor(helper);
-        ServerPlayer player = mage(helper, MagicContent.FAULT_LINE.id());
-        Husk husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(3, 2, 2));
-        float health = husk.getHealth();
-        BlockPos crack = new BlockPos(3, 1, 2);
-        helper.runAtTickTime(1, () -> MagicCastingService.castById(player, MagicContent.FAULT_LINE.id(), false));
-        helper.runAtTickTime(8, () -> {
-            helper.assertBlockPresent(Blocks.AIR, crack);
-            helper.assertTrue(husk.getY() < helper.absoluteVec(Vec3.atBottomCenterOf(crack)).y + 0.5D,
-                    "what stood on the crack falls into it, husk at " + husk.getY());
-        });
-        helper.runAfterDelay(10, () -> helper.succeedWhen(() -> {
-            helper.assertTrue(effects(helper, MagicContent.FAULT_LINE.id()).isEmpty(), "the fault is still open");
-            helper.assertBlockPresent(Blocks.STONE, crack);
-            helper.assertBlockPresent(Blocks.STONE, new BlockPos(2, 1, 2));
-            helper.assertTrue(!husk.isAlive() || husk.getHealth() < health, "what the chasm held is crushed as it shuts");
-            helper.assertTrue(!husk.isAlive() || husk.getY() >= helper.absoluteVec(Vec3.atBottomCenterOf(crack)).y + 0.9D,
-                    "and thrown up to the surface rather than left in the rock: " + husk.getY());
-        }));
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 40, batch = "primordial_3", skyAccess = true)
-    public static void aStarRefusesGroundThatCannotSeeTheSkyAndBillsNothing(GameTestHelper helper) {
-        floor(helper);
-        for (int x = 0; x < 5; x++) {
-            for (int z = 0; z < 5; z++) {
-                helper.setBlock(new BlockPos(x, 5, z), Blocks.STONE);
-            }
-        }
-        ServerPlayer player = mage(helper, MagicContent.SKYFALL.id());
-        int[] mana = new int[1];
-        helper.runAtTickTime(1, () -> {
-            mana[0] = state(player).mana();
-            MagicCastingService.castById(player, MagicContent.SKYFALL.id(), false);
-        });
-        helper.runAtTickTime(4, () -> {
-            helper.assertTrue(effects(helper, MagicContent.SKYFALL.id()).isEmpty(), "no star falls on a roof");
-            helper.assertTrue(state(player).mana() == mana[0], "and nothing is billed: " + mana[0] + " -> " + state(player).mana());
-            helper.succeed();
-        });
-    }
-
-    @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "primordial_4")
-    public static void aPlateTornUpLeavesAHoleThatFillsBack(GameTestHelper helper) {
-        floor(helper);
-        ServerPlayer player = mage(helper, MagicContent.UPHEAVAL.id());
-        helper.runAtTickTime(1, () -> MagicCastingService.castById(player, MagicContent.UPHEAVAL.id(), false));
-        helper.runAtTickTime(4, () -> {
-            helper.assertBlockPresent(Blocks.AIR, TARGET);
-            List<SpellEffectEntity> slabs = effects(helper, MagicContent.UPHEAVAL.id());
-            helper.assertTrue(slabs.size() == 1, "one slab rises");
-            int carried = slabs.get(0).syncedData().getIntArray(MassCodec.STATES).length;
-            helper.assertTrue(carried > 10, "and it carries the ground it was torn from, " + carried + " blocks");
-            PrimordialScars.closeAll(helper.getLevel());
-            helper.assertBlockPresent(Blocks.STONE, TARGET);
-            slabs.get(0).finish();
-            helper.succeed();
-        });
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 20, batch = "primordial_5")

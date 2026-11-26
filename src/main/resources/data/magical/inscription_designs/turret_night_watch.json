@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Night Watch",
+  "about": "In a turret: rings of rime round what it sees, but only at night",
+  "tags": ["core", "turret", "frost"],
+  "check": "close:sighted run:20 cast:0 close:night run:40 cast>=1",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─cc─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "value": 1},
+    {"at": [3, 6], "value": 1},
+    {"at": [5, 6], "trigger": "night"},
+    {"at": [7, 6], "trigger": "sighted"},
+    {"at": [9, 6], "spell": {"verses": ["magical:rime_ring"], "from": "plate", "at": "nearest"}, "value": 1}
+  ]
+}

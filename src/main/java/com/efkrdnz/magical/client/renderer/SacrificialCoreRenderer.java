@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.client.renderer;
 
 import com.efkrdnz.magical.block.SacrificialCoreBlockEntity;
+import com.efkrdnz.magical.client.renderer.iris.DeferredWorldShaders;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -28,20 +29,21 @@ public final class SacrificialCoreRenderer implements BlockEntityRenderer<Sacrif
         float time = (blockEntity.getLevel() != null ? blockEntity.getLevel().getGameTime() % 240000L : 0L) + partialTick + phase;
         poseStack.pushPose();
         poseStack.translate(0.5D, 0.5D, 0.5D);
-        renderCore(poseStack, bufferSource, time);
+        // Through the deferred buffer, or a shader pack overwrites the program and the core vanishes.
+        renderCore(poseStack, DeferredWorldShaders.buffer(bufferSource, MagicalRenderTypes.sacrificialCore()), time);
         poseStack.popPose();
     }
 
     /**
      * Draws the full sacrificial core (heart, emission shells, erupting spikes) around the
-     * current pose origin. Shared by the block entity renderer and the item special renderer.
+     * current pose origin. Shared by the block entity renderer and the item special renderer, which
+     * hands it the ordinary buffer: an item icon is not part of the world a shader pack replays.
      */
-    public static void renderCore(PoseStack poseStack, MultiBufferSource bufferSource, float time) {
+    public static void renderCore(PoseStack poseStack, VertexConsumer consumer, float time) {
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(time * 0.75F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.027F) * 7.0F));
         Matrix4f matrix = poseStack.last().pose();
-        VertexConsumer consumer = bufferSource.getBuffer(MagicalRenderTypes.sacrificialCore());
 
         float heartbeat = heartbeat(time);
         // Dense black heart, squeezed by the heartbeat.

@@ -1,26 +1,22 @@
 package com.efkrdnz.magical.magic.incantation;
 
-import java.util.Collection;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The wielder's book: four incantations, the verses they know, and the toggle Clause: Every Other
- * shares across all four. This is the whole of the Authority of Mana's authored state and the data
- * model the Grimoire screen will edit.
+ * The wielder's book: four incantations, the Library of verses they own, and the toggle Clause: Every
+ * Other shares across all four. This is the whole of the Authority of Mana's authored state and the
+ * data model the Grimoire screen edits. A copy written into a slot is owned but not free: a write may
+ * use only what the Library holds beyond what the other slots have written.
  */
 public final class Grimoire {
 
     public static final int SLOTS = 4;
 
     private final Incantation[] incantations = new Incantation[SLOTS];
-    private final Set<ResourceLocation> known = new LinkedHashSet<>();
+    private final Library library = new Library();
     private boolean everyOtherSkip;
 
     public Grimoire() {
@@ -33,20 +29,44 @@ public final class Grimoire {
         return incantations[Math.max(0, Math.min(SLOTS - 1, slot))];
     }
 
-    public Set<ResourceLocation> known() {
-        return Collections.unmodifiableSet(known);
+    public Library library() {
+        return library;
     }
 
+    /** Whether the verse was ever found; what the random verses draw from. */
     public boolean knows(ResourceLocation id) {
-        return known.contains(id);
+        return library.found(id);
     }
 
-    public boolean learn(ResourceLocation id) {
-        return known.add(id);
+    /** Copies of {@code id} written across all four slots. */
+    public int written(ResourceLocation id) {
+        return written(id, -1);
     }
 
-    public void learnAll(Collection<ResourceLocation> ids) {
-        known.addAll(ids);
+    /** Copies of {@code id} written across the slots other than {@code exceptSlot}. */
+    public int written(ResourceLocation id, int exceptSlot) {
+        int count = 0;
+        for (int slot = 0; slot < SLOTS; slot++) {
+            if (slot == exceptSlot) {
+                continue;
+            }
+            for (Incantation.Entry entry : incantations[slot].entries()) {
+                if (entry.id().equals(id)) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    /** Copies owned and written nowhere: what can be extracted. */
+    public int free(ResourceLocation id) {
+        return library.owned(id) - written(id);
+    }
+
+    /** Copies a write to {@code slot} may use: it replaces that slot's own. */
+    public int available(ResourceLocation id, int slot) {
+        return library.owned(id) - written(id, slot);
     }
 
     /** Clause: Every Other's {@code GUN_ACTION_IF_HALF_STATUS}: returns whether to skip, then flips. */
@@ -60,7 +80,7 @@ public final class Grimoire {
         for (Incantation incantation : incantations) {
             incantation.clear();
         }
-        known.clear();
+        library.clear();
         everyOtherSkip = false;
     }
 
@@ -68,8 +88,7 @@ public final class Grimoire {
         for (int slot = 0; slot < SLOTS; slot++) {
             incantations[slot].copyFrom(other.incantations[slot]);
         }
-        known.clear();
-        known.addAll(other.known);
+        library.copyFrom(other.library);
         everyOtherSkip = other.everyOtherSkip;
     }
 
@@ -80,11 +99,7 @@ public final class Grimoire {
             list.add(incantation.save());
         }
         tag.put("incantations", list);
-        ListTag knownList = new ListTag();
-        for (ResourceLocation id : known) {
-            knownList.add(StringTag.valueOf(id.toString()));
-        }
-        tag.put("known", knownList);
+        tag.put("library", library.save());
         tag.putBoolean("everyOther", everyOtherSkip);
         return tag;
     }
@@ -98,11 +113,13 @@ public final class Grimoire {
         for (int slot = 0; slot < Math.min(SLOTS, list.size()); slot++) {
             incantations[slot].load(list.getCompound(slot));
         }
-        ListTag knownList = tag.getList("known", Tag.TAG_STRING);
-        for (int i = 0; i < knownList.size(); i++) {
-            ResourceLocation id = ResourceLocation.tryParse(knownList.getString(i));
-            if (id != null) {
-                known.add(id);
+        if (tag.contains("library", Tag.TAG_COMPOUND)) {
+            library.load(tag.getCompound("library"));
+        } else {
+            // Before the Library a verse was only known: each becomes one owned copy.
+            ListTag knownList = tag.getList("known", Tag.TAG_STRING);
+            for (int i = 0; i < knownList.size(); i++) {
+                library.add(ResourceLocation.tryParse(knownList.getString(i)), 1);
             }
         }
         everyOtherSkip = tag.getBoolean("everyOther");

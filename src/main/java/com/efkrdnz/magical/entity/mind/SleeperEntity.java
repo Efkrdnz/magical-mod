@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.entity.mind;
 
 import com.efkrdnz.magical.magic.mind.DreamService;
+import com.efkrdnz.magical.magic.service.CasterOwned;
 import com.efkrdnz.magical.registry.MagicalEntities;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -26,7 +27,7 @@ import java.util.UUID;
  * A dreamer's body, lying where they fell asleep. It takes no harm of its own: a blow on it wakes the
  * dreamer and lands on them instead. Never saved; a body whose dreamer has gone is just gone.
  */
-public class SleeperEntity extends LivingEntity {
+public class SleeperEntity extends LivingEntity implements CasterOwned {
     private static final EntityDataAccessor<Optional<UUID>> DREAMER = SynchedEntityData.defineId(SleeperEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> NAME = SynchedEntityData.defineId(SleeperEntity.class, EntityDataSerializers.STRING);
 
@@ -63,6 +64,11 @@ public class SleeperEntity extends LivingEntity {
         return entityData.get(DREAMER);
     }
 
+    @Override
+    public UUID casterOwner() {
+        return dreamer().orElse(null);
+    }
+
     public String dreamerName() {
         return entityData.get(NAME);
     }
@@ -71,14 +77,17 @@ public class SleeperEntity extends LivingEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && tickCount >= ORPHAN_GRACE_TICKS && tickCount % 20 == 0 && !DreamService.isLiveBody(this)) {
+        if (!level().isClientSide && tickCount >= ORPHAN_GRACE_TICKS && tickCount % 20 == 0 && !DreamService.isLiveBody(this)
+                && !com.efkrdnz.magical.magic.skill.kinesis.soul.SpiritService.isBody(this)) {
             discard();
         }
     }
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        DreamService.sleeperStruck(this, level, source, amount);
+        if (!com.efkrdnz.magical.magic.skill.kinesis.soul.SpiritService.struck(this, source, amount)) {
+            DreamService.sleeperStruck(this, level, source, amount);
+        }
         return false;
     }
 

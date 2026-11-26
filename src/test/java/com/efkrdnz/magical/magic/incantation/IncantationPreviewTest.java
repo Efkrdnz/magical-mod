@@ -23,7 +23,7 @@ class IncantationPreviewTest {
 
     private static PlayerMagicState withAnEmber() {
         PlayerMagicState state = new PlayerMagicState();
-        state.grimoire().learnAll(List.of(ProjectileVerses.EMBER));
+        state.grimoire().library().addAll(List.of(ProjectileVerses.EMBER), 1);
         assertTrue(state.grimoire().incantation(SLOT).write(List.of(ProjectileVerses.EMBER), 1, VerseContent.CATALOGUE), "the slot takes the ember");
         assertTrue(state.mana() >= 14, "a fresh pool affords an ember");
         return state;

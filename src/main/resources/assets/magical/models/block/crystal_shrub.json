@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "magical:block/firmament/crystal_shrub"
+  },
+  "render_type": "minecraft:cutout"
+}

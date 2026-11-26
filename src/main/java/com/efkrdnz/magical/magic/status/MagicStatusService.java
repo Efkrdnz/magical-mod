@@ -57,6 +57,10 @@ public final class MagicStatusService {
             return;
         }
         if (UnwakingCapabilities.rejectsStatus(target, status)) return;
+        // No spell lays anything on a body that touches the overworld tower's aura.
+        if (sourceSkill != null && com.efkrdnz.magical.tower.site.TowerGuard.touchesAura(target)) {
+            return;
+        }
         // Null Field blanks the mod's own statuses outright; Building Tolerance only shortens them.
         if (com.efkrdnz.magical.magic.passive.ArcanePassives.blocksStatus(target)) {
             return;
@@ -151,6 +155,7 @@ public final class MagicStatusService {
                     mob.setTarget(null);
                 }
             }
+            case SOULLESS -> com.efkrdnz.magical.magic.skill.kinesis.soul.SoulRules.empty(target);
             case TAUNTED -> {
                 if (target instanceof Mob mob && source instanceof LivingEntity living) {
                     mob.setTarget(living);
@@ -174,6 +179,9 @@ public final class MagicStatusService {
         }
         if (status == MagicStatus.PUPPETED && target instanceof Mob mob) {
             mob.setNoAi(false);
+        }
+        if (status == MagicStatus.SOULLESS) {
+            com.efkrdnz.magical.magic.skill.kinesis.soul.SoulRules.fill(target);
         }
         if (status == MagicStatus.REACH_CLAMPED) {
             clearModifier(target, Attributes.ENTITY_INTERACTION_RANGE, REACH_MODIFIER);
@@ -211,6 +219,7 @@ public final class MagicStatusService {
                     mob.setTarget(null);
                 }
             }
+            case SOULLESS -> com.efkrdnz.magical.magic.skill.kinesis.soul.SoulRules.slump(entity);
             case HARRIED -> {
                 if (entity.isSprinting()) {
                     entity.setSprinting(false);
@@ -222,7 +231,8 @@ public final class MagicStatusService {
 
     /** Casting is refused while any of these is active. */
     public static MagicStatus castBlocker(Entity entity) {
-        for (MagicStatus status : new MagicStatus[] {MagicStatus.SILENCED, MagicStatus.EXILED, MagicStatus.ASLEEP, MagicStatus.PUPPETED, MagicStatus.POLYMORPHED}) {
+        if (com.efkrdnz.magical.magic.primordial.PrimordialUnnaming.blocks(entity)) return MagicStatus.SILENCED;
+        for (MagicStatus status : new MagicStatus[] {MagicStatus.SILENCED, MagicStatus.EXILED, MagicStatus.ASLEEP, MagicStatus.PUPPETED, MagicStatus.POLYMORPHED, MagicStatus.SOULLESS}) {
             if (has(entity, status)) {
                 return status;
             }

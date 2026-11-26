@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "magical:block/machine/kiln_top",
+    "front": "magical:block/machine/kiln_front",
+    "side": "magical:block/machine/kiln_side"
+  }
+}

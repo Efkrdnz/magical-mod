@@ -3,6 +3,7 @@ package com.efkrdnz.magical.entity.fx;
 import com.efkrdnz.magical.entity.SpellEntityVisibility;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
+import com.efkrdnz.magical.magic.service.CasterOwned;
 import com.efkrdnz.magical.registry.MagicalEntities;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
@@ -30,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * skill's behaviour is driven by the {@link SpellBehavior} registered for its skill id, which is
  * ticked here like a SpellEffectEntity's would be (via {@link #controller()}).
  */
-public class EffigyEntity extends LivingEntity implements ProfiledEffect {
+public class EffigyEntity extends LivingEntity implements ProfiledEffect, CasterOwned {
     private static final EntityDataAccessor<Integer> SKILL_INDEX = SynchedEntityData.defineId(EffigyEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFE = SynchedEntityData.defineId(EffigyEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SEED = SynchedEntityData.defineId(EffigyEntity.class, EntityDataSerializers.INT);
@@ -133,6 +134,11 @@ public class EffigyEntity extends LivingEntity implements ProfiledEffect {
 
     public int life() {
         return entityData.get(LIFE);
+    }
+
+    @Override
+    public UUID casterOwner() {
+        return ownerUuid;
     }
 
     // ---- LivingEntity plumbing (no equipment, no arms) ----

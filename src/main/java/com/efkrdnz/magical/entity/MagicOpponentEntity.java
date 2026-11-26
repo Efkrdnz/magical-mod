@@ -14,7 +14,8 @@ import com.efkrdnz.magical.magic.MobCombatSense;
 import com.efkrdnz.magical.magic.MagicPassiveContent;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
 import com.efkrdnz.magical.magic.PlayerMagicState;
-import com.efkrdnz.magical.magic.TierFive;
+import com.efkrdnz.magical.magic.Apex;
+import com.efkrdnz.magical.magic.ApexCaster;
 import com.efkrdnz.magical.registry.MagicalAttachments;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +51,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public final class MagicOpponentEntity extends Monster {
+public final class MagicOpponentEntity extends Monster implements ApexCaster {
     private static final int BASE_CAST_INTERVAL = 26;
 
     /** Damage multiplier against an Ascendant caught between bursts. */
@@ -119,6 +120,11 @@ public final class MagicOpponentEntity extends Monster {
     private int wardCooldown;
     private MobCombatSense sense = MobCombatSense.BLIND;
     private int enviedAtQuarter = 4;
+
+    /** The mana, barrier and skills it fights with. */
+    public PlayerMagicState magicState() {
+        return magicState;
+    }
 
     public MagicOpponentEntity(EntityType<? extends MagicOpponentEntity> entityType, Level level) {
         super(entityType, level);
@@ -304,6 +310,15 @@ public final class MagicOpponentEntity extends Monster {
 
     public OpponentKind kind() {
         return kind;
+    }
+
+    /**
+     * An Ascendant fights one tier above the book it casts from; a clone is the player's copy and
+     * fights exactly as high as they do.
+     */
+    @Override
+    public int castBoost() {
+        return kind == OpponentKind.ASCENDANT ? AscendantTier.CAST_BOOST : 0;
     }
 
     public int difficulty() {
@@ -645,7 +660,7 @@ public final class MagicOpponentEntity extends Monster {
      * Whether the apex ward is standing.
      *
      * <p>The mirror of the player's Ultimate Protection, and deliberately the same shape: while it
-     * is up, everything below tier five is deleted rather than reduced, and exactly one thing gets
+     * is up, everything below the apex is deleted rather than reduced, and exactly one thing gets
      * through. A rule that only ran in one direction was not a rule about the fight - it meant your
      * apex offence had nothing to be for.
      */
@@ -745,14 +760,14 @@ public final class MagicOpponentEntity extends Monster {
             meleePressureTicks = MELEE_PRESSURE_TICKS;
         }
         if (wardTicks > 0) {
-            if (!TierFive.piercesProtection(damageSource)) {
+            if (!Apex.piercesProtection(damageSource)) {
                 // Deleted, not reduced - the same thing a raised Ultimate Protection does to
                 // everything the player throws at it that is not at the apex.
                 level.playSound(null, blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.7F, 1.9F);
                 return false;
             }
             // And the one thing that gets through takes the ward with it. Landing it is the whole
-            // point of owning a tier five attack, so it lands: Pride does not get to refuse it too.
+            // point of owning an apex attack, so it lands: Pride does not get to refuse it too.
             dropWard(true);
         } else if (prideCharges > 0 && !isRecovering()) {
             // Refused mid-burst only. The plan had this eat the first hit of the recovery window,

@@ -1,0 +1,25 @@
+{
+  "magical_inscription": 1,
+  "name": "Last Stand",
+  "about": "Struck while nearly done, and a healing ring opens at your feet",
+  "tags": ["shield", "healing"],
+  "check": "tap:struck run:40 cast:0 close:low tap:struck run:40 cast:1",
+  "plate": "boss",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "o─ccc─/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "value": 1},
+    {"at": [3, 6], "value": 1},
+    {"at": [4, 6], "value": 1},
+    {"at": [6, 6], "trigger": "low"},
+    {"at": [8, 6], "trigger": "struck"},
+    {"at": [10, 6], "spell": {"verses": ["magical:balm_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

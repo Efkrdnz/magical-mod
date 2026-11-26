@@ -1,0 +1,27 @@
+{
+  "magical_inscription": 1,
+  "name": "Ring of Answer",
+  "about": "Answers whoever strikes you",
+  "tags": ["shield", "defence"],
+  "check": "tap:struck run:40 cast:1 tap:struck run:40 cast:2 tap:struck run:40 cast:3 tap:struck run:40 cast:3",
+  "plate": "boss",
+  "rows": [
+    "",
+    "",
+    "   >/─┐",
+    "  ┌───|─*─┐",
+    "  │       │",
+    "  c       │",
+    "  c       │",
+    "  c       │",
+    "  │       │",
+    "  └──o o──┘"
+  ],
+  "parts": [
+    {"at": [4, 2], "trigger": "struck"},
+    {"at": [2, 5], "value": 1, "facing": "north"},
+    {"at": [2, 6], "value": 1, "facing": "north"},
+    {"at": [2, 7], "value": 1, "facing": "north"},
+    {"at": [8, 3], "value": 1, "spell": {"verses": ["magical:arc_bolt"], "from": "plate", "at": "striker"}}
+  ]
+}

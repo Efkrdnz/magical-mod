@@ -3,7 +3,6 @@ package com.efkrdnz.magical.magic.incantation;
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.verse.VerseBodyEntity;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
-import com.efkrdnz.magical.magic.AuthorityContent;
 import com.efkrdnz.magical.magic.PlayerMagicState;
 import com.efkrdnz.magical.magic.passive.ClassPassiveEffects;
 import com.efkrdnz.magical.registry.MagicalAttachments;
@@ -47,9 +46,9 @@ public final class VersePassiveGameTests {
         player.setYRot(-90.0F);
         player.setXRot(0.0F);
         PlayerMagicState state = state(player);
-        state.setAuthority(AuthorityContent.MANA);
+        state.grantBaseMagic();
         state.refillMana();
-        state.grimoire().learnAll(VerseContent.CATALOGUE.all().stream().map(Verse::id).toList());
+        state.grimoire().library().addAll(VerseContent.CATALOGUE.all().stream().map(Verse::id).toList(), 64);
         IncantationService.forget(player.getUUID());
         return player;
     }

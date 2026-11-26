@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Splitting Maul",
+  "about": "Each blow sends a fan of three needles into what it hit",
+  "tags": ["weapon", "axe"],
+  "check": "tap:strike run:40 cast:1",
+  "plate": "head",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "o─ccc─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [4, 4], "value": 1},
+    {"at": [6, 4], "trigger": "strike"},
+    {"at": [8, 4], "spell": {"verses": ["magical:trident", "magical:needle", "magical:needle", "magical:needle"], "from": "plate", "at": "struck"}, "value": 1}
+  ]
+}

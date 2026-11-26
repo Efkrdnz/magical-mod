@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "magical:block/lumen_frond_bottom"
+    },
+    "half=upper": {
+      "model": "magical:block/lumen_frond_top"
+    }
+  }
+}

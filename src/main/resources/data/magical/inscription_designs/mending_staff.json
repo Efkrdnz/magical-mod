@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Mending Staff",
+  "about": "Press the key for a ring at your feet that heals everyone standing in it",
+  "tags": ["weapon", "staff", "healing"],
+  "check": "close:button run:4 open:button run:40 cast:1",
+  "plate": "shaft",
+  "rows": [
+    "",
+    "",
+    "o─ccc─/─MEND─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "value": 1},
+    {"at": [6, 2], "trigger": "button"},
+    {"at": [13, 2], "spell": {"verses": ["magical:balm_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

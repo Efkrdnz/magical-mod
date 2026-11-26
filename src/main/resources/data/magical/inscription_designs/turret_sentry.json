@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Sentry Core",
+  "about": "In a turret: free needles at whatever it has in its sights, and no mana spent",
+  "tags": ["core", "turret"],
+  "check": "run:10 cast:0 close:sighted run:20 cast>=2",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 6], "trigger": "sighted"},
+    {"at": [4, 6], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "nearest"}}
+  ]
+}

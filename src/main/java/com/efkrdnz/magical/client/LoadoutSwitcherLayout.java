@@ -72,7 +72,30 @@ public final class LoadoutSwitcherLayout {
     /** The rail never runs closer than this to the top or bottom of the screen. */
     public static final int EDGE_KEEP = 4;
 
+    /**
+     * The most rows the rail shows at once. Past this it scrolls with the highlight: a rail is read
+     * in a two-second glance, and a column of thirty names is not a glance. Six is also what the
+     * top-corner HUD block was fitted against - on a 240-tall GUI its third readout line ends on the
+     * row a six-row rail's first mark starts on, so a taller window would print through it.
+     */
+    public static final int MAX_SHOWN = 6;
+
     private LoadoutSwitcherLayout() {}
+
+    /** How many of {@code count} loadouts are drawn: as many as fit, up to {@link #MAX_SHOWN}. */
+    public static int shown(int count, int guiHeight) {
+        int fit = (guiHeight - 2 * EDGE_KEEP - CAPTION_GAP - LINE_H) / ROW_H;
+        return Math.max(0, Math.min(count, Math.min(MAX_SHOWN, Math.max(1, fit))));
+    }
+
+    /**
+     * The first loadout in the window. The highlight is held in the middle where it can be, so
+     * there is always a row of what comes next on either side of it, and pinned at the ends.
+     */
+    public static int first(int highlighted, int count, int guiHeight) {
+        int shown = shown(count, guiHeight);
+        return Math.max(0, Math.min(highlighted - shown / 2, count - shown));
+    }
 
     /** The rail is the rows plus one reserved caption line. */
     public static int height(int count) {

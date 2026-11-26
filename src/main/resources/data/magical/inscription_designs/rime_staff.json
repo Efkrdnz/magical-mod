@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Rime Staff",
+  "about": "An orb that bursts into a ring of rime partway along its flight",
+  "tags": ["weapon", "staff", "frost"],
+  "check": "close:button run:4 open:button run:40 cast:1",
+  "plate": "shaft",
+  "rows": [
+    "",
+    "",
+    "o─ccc─/─RIME─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "value": 1},
+    {"at": [6, 2], "trigger": "button"},
+    {"at": [13, 2], "spell": {"verses": ["magical:orb_fuse", "magical:rime_ring"], "from": "plate", "at": "look"}, "value": 1}
+  ]
+}

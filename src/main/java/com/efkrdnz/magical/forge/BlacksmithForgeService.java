@@ -19,6 +19,7 @@ import com.efkrdnz.magical.forge.glyph.GlyphQuality;
 import com.efkrdnz.magical.forge.glyph.GlyphTemplate;
 import com.efkrdnz.magical.forge.glyph.RecognitionResult;
 import com.efkrdnz.magical.forge.menu.BlacksmithForgeMenu;
+import com.efkrdnz.magical.inscription.InscriptionService;
 import com.efkrdnz.magical.magic.PlayerMagicState;
 import com.efkrdnz.magical.network.ForgeResultPayload;
 import com.efkrdnz.magical.network.ForgeSubmitPayload;
@@ -95,6 +96,13 @@ public final class BlacksmithForgeService {
             player.displayClientMessage(Component.translatable("message.magical.runeforge_locked"), true);
             return;
         }
+        if (InscriptionService.replacesForge()) {
+            if (player.containerMenu != player.inventoryMenu) {
+                player.closeContainer();
+            }
+            InscriptionService.open(player);
+            return;
+        }
         player.openMenu(new SimpleMenuProvider(
                 (containerId, inventory, menuPlayer) -> new BlacksmithForgeMenu(containerId, inventory),
                 Component.translatable("screen.magical.runeforge")));
@@ -117,6 +125,7 @@ public final class BlacksmithForgeService {
     public static void forget(ServerPlayer player) {
         LAST_SUBMIT_TICK.remove(player.getUUID());
         LAST_OPEN_TICK.remove(player.getUUID());
+        InscriptionService.forget(player);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.client.screen;
 
+import com.efkrdnz.magical.client.text.SkillNameText;
 import com.efkrdnz.magical.entity.TrainingDummyEntity;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicPassiveDefinition;
@@ -59,8 +60,11 @@ public final class TrainingDummyScreen extends AbstractContainerScreen<TrainingD
     private static final int BUTTON_BASE = 0xFF2C3A50;
     private static final int BUTTON_DANGER = 0xFF5A2C36;
 
-    /** One row: identity for the click, and the label and colour for the draw. */
-    private record Entry(ResourceLocation id, Component name, int color) {}
+    /**
+     * One row: identity for the click, and the label and colour for the draw. {@code skill} is set on
+     * the skills tab only, where the name is lettered in its style.
+     */
+    private record Entry(ResourceLocation id, Component name, int color, MagicSkillDefinition skill) {}
 
     private final List<Entry> entries = new ArrayList<>();
     private boolean passiveTab;
@@ -98,15 +102,15 @@ public final class TrainingDummyScreen extends AbstractContainerScreen<TrainingD
         if (passiveTab) {
             for (MagicPassiveDefinition passive : TrainingDummyMenu.passiveOptions()) {
                 entries.add(new Entry(passive.id(), Component.translatable(passive.nameKey()),
-                        0xFF000000 | passive.color()));
+                        0xFF000000 | passive.color(), null));
             }
         } else {
             for (ResourceLocation id : TrainingDummyMenu.skillOptions()) {
                 MagicSkillDefinition skill = MagicContent.get(id);
                 Component name = skill == null
                         ? Component.literal(id.getPath())
-                        : Component.translatable(skill.nameKey());
-                entries.add(new Entry(id, name, 0xFF000000 | (skill == null ? 0x8292AB : skill.color())));
+                        : SkillNameText.plain(skill);
+                entries.add(new Entry(id, name, 0xFF000000 | (skill == null ? 0x8292AB : skill.color()), skill));
             }
         }
         scroll = 0;
@@ -186,9 +190,13 @@ public final class TrainingDummyScreen extends AbstractContainerScreen<TrainingD
             boolean hovered = within(mouseX, mouseY, listX(), y, LIST_WIDTH, ROW_HEIGHT);
             MagicalGuiStyle.listRow(g, listX(), y, LIST_WIDTH, ROW_HEIGHT - 1, ticked || hovered, entry.color());
             MagicalGuiStyle.checkbox(g, listX() + 5, y + 2, ticked, entry.color());
-            g.drawString(font, font.plainSubstrByWidth(entry.name().getString(), LIST_WIDTH - 26),
-                    listX() + 21, y + 4,
-                    ticked ? MagicalGuiStyle.TEXT_PRIMARY : MagicalGuiStyle.TEXT_MUTED, false);
+            int nameColor = ticked ? MagicalGuiStyle.TEXT_PRIMARY : MagicalGuiStyle.TEXT_MUTED;
+            if (entry.skill() != null) {
+                SkillNameText.draw(g, font, entry.skill(), listX() + 21, y + 4, LIST_WIDTH - 26, nameColor);
+            } else {
+                g.drawString(font, font.plainSubstrByWidth(entry.name().getString(), LIST_WIDTH - 26),
+                        listX() + 21, y + 4, nameColor, false);
+            }
         }
         MagicalGuiStyle.scrollbar(g, listX() + LIST_WIDTH + 6, listY(), ROWS * ROW_HEIGHT,
                 Math.max(entries.size(), ROWS), ROWS, scroll);

@@ -2,6 +2,7 @@ package com.efkrdnz.magical.magic;
 
 import com.efkrdnz.magical.entity.SkillClashEffectEntity;
 import com.efkrdnz.magical.magic.visual.FxKinds;
+import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import com.efkrdnz.magical.network.FirstPersonEffectPayload;
 import com.efkrdnz.magical.network.MagicalNetwork;
 import com.efkrdnz.magical.registry.MagicalAttachments;
@@ -138,7 +139,7 @@ public final class MagicCounterService {
      * Prompts unconditionally: no attribute match, no tier floor, no counter skill required.
      *
      * <p>{@link #offerCounter} only prompts when the defender happens to own a skill whose
-     * attribute beats the incoming one, and a tier-4 incoming additionally demands a tier-4 answer
+     * attribute beats the incoming one, and an apex incoming additionally demands an apex answer
      * off cooldown. That is the right shape for relief from another player's spell - you get out of
      * it with something you built for. It is the wrong shape for a boss telegraph, which most
      * players would simply never be shown.
@@ -240,7 +241,7 @@ public final class MagicCounterService {
                 return;
             }
             MagicSkillDefinition incoming = MagicContent.get(threat.counterSkillId());
-            int tier = Math.max(1, threat.counterTier() + 1);
+            int tier = TierTables.devourRank(threat.counterTier());
             int manaGain = incoming == null ? 12 : Math.max(8, incoming.baseManaCost() / 2 + tier * 5);
             state.addMana(manaGain);
             state.addManaCharge(Math.min(5, Math.max(1, tier)), 20 * (12 + tier * 8));
@@ -251,7 +252,7 @@ public final class MagicCounterService {
             threat.onGluttonyCountered(level, defender, prompt.clashPosition);
             celebrateParry(defender, MagicPassiveContent.SIN_GLUTTONY.color(), threat);
             notifyParried(threat, incoming == null ? FORCED_PARRY_COLOR : incoming.color());
-            defender.displayClientMessage(Component.translatable("message.magical.gluttony_devoured", Component.translatable(incoming == null ? "passive.magical.sin_gluttony" : incoming.nameKey())), true);
+            defender.displayClientMessage(Component.translatable("message.magical.gluttony_devoured", incoming == null ? Component.translatable("passive.magical.sin_gluttony") : SkillNames.chat(incoming)), true);
             return;
         }
 
@@ -280,7 +281,7 @@ public final class MagicCounterService {
         notifyParried(threat, MagicContent.get(threat.counterSkillId()) == null
                 ? FORCED_PARRY_COLOR
                 : MagicContent.get(threat.counterSkillId()).color());
-        defender.displayClientMessage(Component.translatable("message.magical.counter_success", Component.translatable(counterSkill.nameKey())), true);
+        defender.displayClientMessage(Component.translatable("message.magical.counter_success", SkillNames.chat(counterSkill)), true);
     }
 
     public static void tickPlayer(ServerPlayer player) {
@@ -359,7 +360,8 @@ public final class MagicCounterService {
 
     private static boolean isValidCounter(ServerPlayer defender, PlayerMagicState state, MagicSkillDefinition skill, CounterableSkillThreat threat) {
         MagicSkillDefinition incoming = MagicContent.get(threat.counterSkillId());
-        boolean judgement = MagicContent.GABRIEL_JUDGEMENT.id().equals(threat.counterSkillId());
+        boolean judgement = MagicContent.GABRIEL_JUDGEMENT.id().equals(threat.counterSkillId())
+                || MagicContent.JUDGEMENT.id().equals(threat.counterSkillId());
         boolean aegisProtection = isAegisProtectionCounter(skill);
         if (aegisProtection) {
             if (!canAegisCounterIncoming(incoming) || aegisCounterCooling(defender)) {
@@ -376,7 +378,8 @@ public final class MagicCounterService {
                 return false;
             }
         }
-        if (threat.counterTier() >= TierFive.APEX_TIER && !isTierFive(skill)) {
+        // Power, not tier: an Ascendant's spell is weighed one tier above its own (ApexCaster).
+        if (threat.counterPower() >= Apex.APEX_TIER && !isApex(skill)) {
             return false;
         }
         if (!aegisProtection && state.isSkillOnCooldown(skill.id())) {
@@ -387,16 +390,23 @@ public final class MagicCounterService {
     }
 
     /**
-     * Forbidden magic has to be answered from at least its own depth: a counter of tier X answers
-     * tier -X, and everything shallower than that too. In display tiers, tier 5 answers -4 and it
-     * answers -1 as well - the strongest holy magic in the game stopping a novice blood spell is
-     * the reading that makes sense, and matching exactly left tier -1 with precisely one legal
-     * answer in the whole registry.
+     * How many layers a counter reaches below the line, indexed by code tier (4 and above read the
+     * last). Independent of the apex - moving the apex never moves who can answer forbidden magic.
+     * Tier 1 answers Blood and Dark, Tier 2 Sword as well, Tier 3 and 4 Eldritch, and only Tier 5
+     * reaches Primordial. The largest reach is 5, and that is the load-bearing half of the rule:
+     * Authority, at -6, is one deeper, so it is uncounterable without a single line saying so.
+     */
+    static final int[] FORBIDDEN_REACH = {2, 3, 4, 4, 5};
+
+    /**
+     * Forbidden magic has to be answered from at least its own depth: a counter reaching layer X
+     * answers -X, and everything shallower than that too. The strongest holy magic in the game
+     * stopping a novice blood spell is the reading that makes sense, and matching exactly left
+     * layer -1 with precisely one legal answer in the whole registry.
      *
-     * <p>Nothing answers -5. That costs nothing to enforce: it would want a tier 5 counter, the
-     * ladder stops at {@link TierFive#APEX_TIER}, and so Authority is uncounterable without a
-     * single line saying so. Which is also why this is a floor and not "deeper always wins" - the
-     * ceiling is the load-bearing half.
+     * <p>Nothing answers below the deepest {@link #FORBIDDEN_REACH}. Which is also why this is a floor and
+     * not "deeper always wins" - the ceiling is the load-bearing half. A forbidden or Authority
+     * counter reaches nothing at all.
      *
      * <p>Positive threats are unaffected, and so are boss strikes: {@code counterTier()} is
      * overridden to report the attack's own power tier, so an attack that merely borrows a
@@ -405,7 +415,12 @@ public final class MagicCounterService {
     // Package-private rather than private: this is the whole rule for answering forbidden magic,
     // and every path that would exercise it from outside needs a live ServerPlayer.
     static boolean matchesForbiddenDepth(MagicSkillDefinition counter, int incomingTier) {
-        return incomingTier >= 0 || counter.tier() >= -incomingTier;
+        return incomingTier >= 0 || forbiddenReach(counter.tier()) >= -incomingTier;
+    }
+
+    /** The deepest layer a counter of {@code tier} answers; zero, none, for a counter below the line. */
+    public static int forbiddenReach(int tier) {
+        return tier < 0 ? 0 : FORBIDDEN_REACH[Math.min(tier, FORBIDDEN_REACH.length - 1)];
     }
 
     private static boolean isAegisProtectionCounter(MagicSkillDefinition skill) {
@@ -417,13 +432,14 @@ public final class MagicCounterService {
      * it skips both the attribute check and {@link #matchesForbiddenDepth} - so it carries its own
      * exclusions instead: the authority skills by id, and this tier by depth.
      *
-     * <p>Deliberately {@code != } rather than {@code >=}: three tier -5 skills (singularity,
-     * dimensional_guillotine, soul_valley) sit outside {@code AUTHORITY_SKILLS}, so a floor here
-     * would quietly stop Aegis answering them. That is a balance decision, not a cleanup.
+     * <p>The layer is the Primordial one: Eldritch (-4) above it stays answerable. Deliberately
+     * {@code != } rather than {@code >=}: three -6 skills (singularity, dimensional_guillotine,
+     * soul_valley) sit outside {@code AUTHORITY_SKILLS}, so a floor here would quietly stop Aegis
+     * answering them. That is a balance decision, not a cleanup.
      */
-    private static final int AEGIS_REFUSED_TIER = -4;
+    static final int AEGIS_REFUSED_TIER = MagicContent.PRIMORDIAL_LAYER;
 
-    private static boolean canAegisCounterIncoming(MagicSkillDefinition incoming) {
+    static boolean canAegisCounterIncoming(MagicSkillDefinition incoming) {
         return incoming == null || (!MagicContent.isAuthoritySkill(incoming.id())
                 && incoming.tier() != AEGIS_REFUSED_TIER);
     }
@@ -441,8 +457,8 @@ public final class MagicCounterService {
     }
 
     /** The apex test, kept in one place so the counter rule and the ward rule cannot diverge. */
-    private static boolean isTierFive(MagicSkillDefinition skill) {
-        return TierFive.is(skill);
+    private static boolean isApex(MagicSkillDefinition skill) {
+        return Apex.is(skill);
     }
 
     private static boolean isValidGluttonyCounter(PlayerMagicState state) {

@@ -97,6 +97,33 @@ class CodexLayoutTest {
     }
 
     @Test
+    void theMagicAndAuthorityTogglesSitLeftOfBelowOnItsRow() {
+        Rect below = CodexLayout.belowToggle();
+        Rect authority = CodexLayout.authorityToggle();
+        for (boolean authorityShown : new boolean[] {true, false}) {
+            Rect magic = CodexLayout.magicToggle(authorityShown);
+            Rect label = CodexLayout.pyramidLabel(authorityShown);
+            assertDisjoint(authorityShown ? List.of(magic, authority, below, label) : List.of(magic, below, label));
+            assertEquals(below.y(), magic.y());
+            assertTrue(magic.right() < (authorityShown ? authority.x() : below.x()), "Magic sits left of its neighbour");
+            assertTrue(label.w() > 0, "the label keeps some of the row");
+        }
+        assertEquals(below.y(), authority.y());
+        assertTrue(authority.right() < below.x(), "Authority sits left of Below");
+        assertEquals(CodexLayout.LEFT_X + CodexLayout.LEFT_W, below.right(), "Below ends the column");
+        // a single Magic or Authority row hit-tests like any other one-row view
+        Rect only = CodexLayout.tierBlock(0, 1, true);
+        assertEquals(0, CodexLayout.tierRowAt(1, true, centreX(only), centreY(only)));
+    }
+
+    @Test
+    void openGrimoireSitsInTheDetailHeaderClearOfTheEmblem() {
+        Rect button = CodexLayout.openGrimoireButton();
+        assertInside(CodexLayout.detailHeader(), List.of(button));
+        assertTrue(button.x() > CodexLayout.detailEmblem().right(), "the button clears the emblem");
+    }
+
+    @Test
     void theSkillListKeepsRowsEvenUnderSixTiers() {
         assertTrue(CodexLayout.visibleSkillRows(CodexLayout.PYRAMID_MAX_ROWS) >= 4,
                 "six tiers leave the skill list fewer than four rows");
@@ -165,6 +192,26 @@ class CodexLayoutTest {
     // ---- the Loadouts tab -----------------------------------------------------------------------
 
     @Test
+    void theFirstTuningRowSitsInTheFirstViewportForEverySkill() {
+        // the rows lead the content now, so no description can push them below the fold
+        int viewport = CodexLayout.detailContent().h();
+        for (com.efkrdnz.magical.magic.MagicSkillDefinition skill : com.efkrdnz.magical.magic.MagicContent.allSkills()) {
+            assertTrue(CodexLayout.firstTuningRowBottom() <= viewport, skill.id() + " has its first row below the fold");
+        }
+    }
+
+    @Test
+    void theValueColumnIsClearOfThePlusAndInsideTheContent() {
+        Rect plus = CodexLayout.tunePlus(0);
+        Rect effect = CodexLayout.tuneEffect(0);
+        assertTrue(effect.x() > plus.right(), "the value column touches the plus button");
+        assertTrue(effect.right() <= CodexLayout.DETAIL_CONTENT_W, "the value column runs out of the content");
+        assertTrue(CodexLayout.DETAIL_X + CodexLayout.DETAIL_CONTENT_DX + effect.right() <= CodexLayout.DETAIL_SCROLL_X,
+                "the value column runs under the scrollbar");
+        assertTrue(!CodexLayout.tuneMinus(0).overlaps(effect) && !plus.overlaps(CodexLayout.tuneMinus(0)));
+    }
+
+    @Test
     void theLoadoutsTabFitsTheBody() {
         List<Rect> rects = CodexLayout.loadoutsTabRects();
         assertDisjoint(rects);
@@ -190,13 +237,15 @@ class CodexLayoutTest {
     }
 
     @Test
-    void theLoadoutListHasRoomForTheMaximumNumberOfLoadouts() {
-        // MAX_LOADOUTS drives the list height and the New/Delete row below it; raising the cap
+    void theLoadoutWindowFitsAboveTheNewDeleteRow() {
+        // VISIBLE_LOADOUTS drives the window height and the New/Delete row below it; raising it
         // without raising the body would push the rename row off the screen.
-        Rect last = CodexLayout.loadoutRow(MagicContent.MAX_LOADOUTS - 1);
+        Rect last = CodexLayout.loadoutRow(CodexLayout.VISIBLE_LOADOUTS - 1);
         assertTrue(last.bottom() <= CodexLayout.newButton().y(), "the loadout rows run into the New/Delete row");
+        assertTrue(last.bottom() <= CodexLayout.loadoutList().bottom(), "the last row hangs out of the scroll area");
         assertTrue(CodexLayout.nameBox().bottom() <= ScreenChrome.body().bottom(), "the rename row falls off the body");
-        for (int index = 0; index < MagicContent.MAX_LOADOUTS; index++) {
+        assertTrue(CodexLayout.loadoutScrollbar().right() < CodexLayout.keySlot(0).x(), "the scrollbar runs into the key slots");
+        for (int index = 0; index < CodexLayout.VISIBLE_LOADOUTS; index++) {
             Rect row = CodexLayout.loadoutRow(index);
             assertEquals(index, CodexLayout.loadoutRowAt(centreX(row), centreY(row)));
         }

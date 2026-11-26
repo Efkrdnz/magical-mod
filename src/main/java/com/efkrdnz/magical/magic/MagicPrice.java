@@ -1,5 +1,8 @@
 package com.efkrdnz.magical.magic;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -14,12 +17,29 @@ import net.minecraft.world.entity.player.Player;
  * changed mode should not start billing them for it.
  */
 public final class MagicPrice {
+    private static final Map<UUID, Integer> WAIVERS = new HashMap<>();
 
     private MagicPrice() {
     }
 
     /** Creative pays nothing: no mana, no health, no Corruption, no Vessel, no Regard. */
     public static boolean waived(Player player) {
-        return player != null && (player.isCreative() || player.isSpectator());
+        return player != null && (player.isCreative() || player.isSpectator() || WAIVERS.containsKey(player.getUUID()));
+    }
+
+    /** Run one debug/test cast with every standard price waived, including nested calls. */
+    public static void waiving(Player player, Runnable action) {
+        UUID id = player.getUUID();
+        WAIVERS.merge(id, 1, Integer::sum);
+        try {
+            action.run();
+        } finally {
+            int left = WAIVERS.getOrDefault(id, 1) - 1;
+            if (left <= 0) {
+                WAIVERS.remove(id);
+            } else {
+                WAIVERS.put(id, left);
+            }
+        }
     }
 }

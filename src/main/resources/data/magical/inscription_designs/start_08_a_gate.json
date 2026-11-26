@@ -1,0 +1,19 @@
+{
+  "magical_inscription": 1,
+  "name": "A Gate",
+  "about": "A gap passes slots only while its other line is live: sneak, and both slots go",
+  "tags": ["start-here", "sword"],
+  "check": "run:20 cast:0 close:sneak run:40 cast:2",
+  "plate": "blade",
+  "rows": [
+    "",
+    "  >─/─┐",
+    "o─cc──|─*─o"
+  ],
+  "parts": [
+    {"at": [4, 1], "trigger": "sneak"},
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [8, 2], "spell": {"verses": ["magical:shard"], "from": "plate", "at": "look"}, "value": 1}
+  ]
+}

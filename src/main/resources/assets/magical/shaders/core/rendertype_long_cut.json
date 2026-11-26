@@ -1,0 +1,15 @@
+{
+  "vertex": "magical:core/rendertype_long_cut",
+  "fragment": "magical:core/rendertype_long_cut",
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "CutSide", "type": "float", "count": 3, "values": [ 1.0, 0.0, 0.0 ] },
+    { "name": "CutWay", "type": "float", "count": 3, "values": [ 0.0, 0.0, 1.0 ] },
+    { "name": "CutFan", "type": "float", "count": 4, "values": [ 0.0, 0.0, 1.0, 0.0 ] },
+    { "name": "CutOpen", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+    { "name": "CutSeen", "type": "float", "count": 4, "values": [ 1.0, -4.0, 0.0, 0.0 ] }
+  ]
+}

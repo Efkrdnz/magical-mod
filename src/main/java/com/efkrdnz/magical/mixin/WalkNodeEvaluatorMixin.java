@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * The mod's one mixin. A walking mob asks this for the type of every cell its box would take; an
+ * The mod's first mixin. A walking mob asks this for the type of every cell its box would take; an
  * imagined block it believes answers first, so it routes round a wall that is not there and onto
  * a floor that is not there.
  */

@@ -48,7 +48,8 @@ public final class MagicalHotbarGuard {
 
         boolean wheel = SpaceManipulationOverlay.active();
         boolean armed = BloodShapeInput.armed();
-        if (!armed && !wheel) {
+        boolean hand = com.efkrdnz.magical.client.kinesis.KinesisGestureInput.claimsNumbers();
+        if (!armed && !wheel && !hand) {
             return;
         }
 
@@ -68,6 +69,8 @@ public final class MagicalHotbarGuard {
                 armed = false;
             } else if (wheel) {
                 SpaceManipulationOverlay.handlePresetSlot(i, save);
+            } else if (hand) {
+                com.efkrdnz.magical.client.kinesis.KinesisGestureInput.chooseNumber(i);
             }
         }
     }

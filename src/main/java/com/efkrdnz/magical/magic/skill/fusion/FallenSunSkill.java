@@ -28,6 +28,7 @@ import com.efkrdnz.magical.magic.visual.SpellFx;
 import com.efkrdnz.magical.magic.visual.SpinSignature;
 import com.efkrdnz.magical.magic.visual.StampId;
 import com.efkrdnz.magical.magic.visual.VisualProfile;
+import com.efkrdnz.magical.tower.site.TowerGuard;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -201,7 +202,9 @@ public final class FallenSunSkill implements SkillModule {
                     return;
                 }
                 dir = dir.normalize();
-                Vec3 end = core.add(dir.scale(len));
+                // The overworld tower's aura ends the beam where it meets the shell.
+                Vec3 end = TowerGuard.clip(level, core, core.add(dir.scale(len)));
+                len = end.distanceTo(core);
                 CompoundTag synced = new CompoundTag();
                 synced.putDouble("BX", end.x);
                 synced.putDouble("BY", end.y);
@@ -223,7 +226,7 @@ public final class FallenSunSkill implements SkillModule {
                         FusionHits.land(level, entity.definition(), hostile, owner);
                         scorch(level, hostile, dir);
                     }
-                    if (aim.hitBlock()) {
+                    if (aim.hitBlock() && end.distanceToSqr(target) < 0.25D) {
                         SpellFx.decal(level, entity.definition(), end, aim.normal(), 1.2F);
                     }
                 }

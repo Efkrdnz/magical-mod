@@ -43,7 +43,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * ELDRITCH T-5 - jaws open in the ground where you looked and wait.
+ * ELDRITCH T-4 - jaws open in the ground where you looked and wait.
  *
  * <p>They open over the windup, hang open for at most the duration, and the moment something
  * hostile stands in them - or when the wait runs out - they snap shut: the bite, an upward launch,

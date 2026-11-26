@@ -17,7 +17,10 @@ class VerseLangKeysTest {
     private static final List<String> MESSAGES = List.of(
             "message.magical.incantation_empty", "message.magical.incantation_next", "message.magical.incantation_rest",
             "message.magical.incantation_frayed", "message.magical.incantation_rejected", "message.magical.incantation_written",
-            "message.magical.incantation_known", "message.magical.incantation_unknown_verse", "message.magical.incantation_preview",
+            "message.magical.incantation_unknown_verse", "message.magical.incantation_preview",
+            "message.magical.library_added", "message.magical.library_empty", "message.magical.library_line",
+            "message.magical.verse_absorbed", "message.magical.verse_extracted",
+            "message.magical.verse_none_free", "item.magical.verse", "itemGroup.magical.verses",
             "entity.magical.verse_body");
 
     @Test

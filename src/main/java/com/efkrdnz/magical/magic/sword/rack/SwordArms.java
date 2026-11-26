@@ -155,16 +155,17 @@ public final class SwordArms {
      * {@code amount} in the kit's own units.
      *
      * <p>An attacker that is not a living thing - a blade whose wielder has gone - or a wound with no
-     * weapon in it lands the kit's number as it stands and nothing else.
+     * weapon in it lands the kit's number as it stands and nothing else. True if it landed.
      */
-    public static void strike(ServerLevel level, Entity attacker, LivingEntity victim, List<ItemStack> arms,
+    public static boolean strike(ServerLevel level, Entity attacker, LivingEntity victim, List<ItemStack> arms,
             int swords, DamageSource source, double amount, ResourceLocation skillId) {
         if (amount <= 0.0D) {
-            return;
+            return false;
         }
+        float health = victim.getHealth() + victim.getAbsorptionAmount();
         if (!(attacker instanceof LivingEntity wielder) || arms.isEmpty()) {
             MagicDamageService.hurt(victim, source, (float) amount, skillId);
-            return;
+            return landed(victim, health);
         }
         DamageSource direct = direct(level, wielder);
         double[] scales = new double[arms.size()];
@@ -173,12 +174,16 @@ public final class SwordArms {
         }
         float dealt = (float) (amount * ArmDamage.mean(scales, swords));
         StrikeContext.TargetState before = new StrikeContext.TargetState(victim.isOnFire(), victim.getTicksFrozen() > 0);
-        float health = victim.getHealth() + victim.getAbsorptionAmount();
         MagicDamageService.hurt(victim, source, dealt, skillId);
-        boolean landed = victim.isDeadOrDying() || victim.getHealth() + victim.getAbsorptionAmount() < health;
-        if (landed) {
-            afterHit(level, wielder, victim, arms, direct, dealt, before);
+        if (!landed(victim, health)) {
+            return false;
         }
+        afterHit(level, wielder, victim, arms, direct, dealt, before);
+        return true;
+    }
+
+    private static boolean landed(LivingEntity victim, float health) {
+        return victim.isDeadOrDying() || victim.getHealth() + victim.getAbsorptionAmount() < health;
     }
 
     /**

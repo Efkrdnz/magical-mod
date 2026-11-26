@@ -25,6 +25,15 @@ public final class HoldService {
     }
 
     public static boolean isHeld(ServerPlayer player, int slot) {
+        if (com.efkrdnz.magical.tower.site.TowerGuard.forbidsMagic(player)) {
+            // the overworld tower: every held skill lets go
+            return false;
+        }
+        if (com.efkrdnz.magical.magic.skill.kinesis.soul.Spirits.isOut(player) && !com.efkrdnz.magical.magic.MagicContent.isHeldKinesis(
+                player.getData(com.efkrdnz.magical.registry.MagicalAttachments.MAGIC_STATE).equippedSkill(slot))) {
+            // out of the body: only the ghost hands hold anything
+            return false;
+        }
         long[] slots = HELD.get(player.getUUID());
         if (slots == null || slot < 0 || slot >= SLOTS) {
             return false;

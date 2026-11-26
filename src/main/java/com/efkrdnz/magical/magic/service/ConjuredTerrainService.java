@@ -72,7 +72,7 @@ public final class ConjuredTerrainService {
      * matter gives back the world that was there before either, and never the first conjuring.
      */
     public static boolean replace(ServerLevel level, Edit edit, BlockPos pos, BlockState state) {
-        if (!level.isLoaded(pos)) {
+        if (!level.isLoaded(pos) || com.efkrdnz.magical.tower.site.TowerGuard.protects(level, pos)) {
             return false;
         }
         BlockState original = level.getBlockState(pos);
@@ -184,6 +184,16 @@ public final class ConjuredTerrainService {
 
     public static Edit lookup(ServerLevel level, UUID id) {
         return ledger(level).edits.get(id);
+    }
+
+    /** Whether any pending reversible edit owns this position. */
+    public static boolean isHeld(ServerLevel level, BlockPos pos) {
+        for (Edit edit : ledger(level).edits.values()) {
+            if (edit.positions.contains(pos)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

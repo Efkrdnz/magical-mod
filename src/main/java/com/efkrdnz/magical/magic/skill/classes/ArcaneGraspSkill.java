@@ -141,7 +141,11 @@ public final class ArcaneGraspSkill implements SkillModule {
                         SpellFx.decal(ctx.level(), ctx.definition(), aim.point(), aim.normal(), 0.8F);
                         return CastResult.CONSUMED_NO_COOLDOWN;
                     }
-                    ctx.level().removeBlock(pos, false);
+                    if (!ctx.level().removeBlock(pos, false)) {
+                        // held ground (the overworld tower): no rock is torn out of a block that stayed
+                        SpellFx.decal(ctx.level(), ctx.definition(), aim.point(), aim.normal(), 0.8F);
+                        return CastResult.CONSUMED_NO_COOLDOWN;
+                    }
                     Vec3 centre = Vec3.atCenterOf(pos);
                     // the block comes away from the world in its own crumbs
                     ctx.level().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), centre.x, centre.y, centre.z, ROCK_CRUMBS, 0.3D, 0.3D, 0.3D, 0.08D);

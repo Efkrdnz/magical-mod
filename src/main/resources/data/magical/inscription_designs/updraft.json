@@ -1,0 +1,20 @@
+{
+  "magical_inscription": 1,
+  "name": "Updraft",
+  "about": "Sneak in mid-air and a ring lifts everything round you, you included",
+  "tags": ["armour", "leggings", "travel"],
+  "check": "close:sneak run:20 cast:0 close:airborne run:40 cast>=1",
+  "plate": "legs",
+  "rows": [
+    "",
+    "",
+    "o─cc/─/─*─o"
+  ],
+  "parts": [
+    {"at": [2, 2], "value": 1},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "trigger": "airborne"},
+    {"at": [6, 2], "trigger": "sneak"},
+    {"at": [8, 2], "spell": {"verses": ["magical:uplift_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

@@ -98,9 +98,6 @@ public final class SpaceArsenalStorageMenu extends AbstractContainerMenu {
     public void removed(Player player) {
         super.removed(player);
         storage.stopOpen(player);
-        if (storage instanceof SpaceArsenalStorage arsenalStorage) {
-            arsenalStorage.save();
-        }
     }
 
     public int displayCount(int slot) {

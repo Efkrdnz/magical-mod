@@ -41,7 +41,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * ELDRITCH T-5 - a tentacle erupts where you looked and takes hold of the nearest thing.
+ * ELDRITCH T-4 - a tentacle erupts where you looked and takes hold of the nearest thing.
  *
  * <p>Rooted for as long as it holds, crushed at every squeeze; with nothing to hold it sways and
  * takes whatever walks into reach for as long as it stands. The same eruption is what the deep
