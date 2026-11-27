@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Elemental Rotary",
+  "about": "Slash in fire, Thrust in frost, and a Spin that burns with lightning only at night",
+  "tags": ["wild", "forge-runes", "sword"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "######/#o"
+  ],
+  "parts": [
+    {"at": [0, 2], "rune": "master"},
+    {"at": [1, 2], "rune": "fire"},
+    {"at": [2, 2], "rune": "slash"},
+    {"at": [3, 2], "rune": "thrust"},
+    {"at": [4, 2], "rune": "frost"},
+    {"at": [5, 2], "rune": "spin"},
+    {"at": [6, 2], "trigger": "night"},
+    {"at": [7, 2], "rune": "storm"}
+  ]
+}

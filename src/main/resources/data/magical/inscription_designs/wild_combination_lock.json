@@ -1,0 +1,30 @@
+{
+  "magical_inscription": 1,
+  "name": "Combination Lock",
+  "about": "Step on, off and on again within two seconds and it lifts you; walking over does nothing",
+  "tags": ["wild", "slab", "secret"],
+  "check": "close:stepped run:40 cast:0 open:stepped run:10 cast:0 close:stepped run:40 cast:1 open:stepped run:100 close:stepped run:20 new:0",
+  "plate": "slab",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">/i/i┐",
+    "occc/|r*o"
+  ],
+  "parts": [
+    {"at": [1, 6], "trigger": "stepped"},
+    {"at": [2, 6], "value": 2},
+    {"at": [3, 6], "trigger": "stepped", "closed": true},
+    {"at": [4, 6], "value": 1},
+    {"at": [1, 7], "value": 1},
+    {"at": [2, 7], "value": 1},
+    {"at": [3, 7], "value": 1},
+    {"at": [4, 7], "trigger": "stepped"},
+    {"at": [6, 7], "value": 1},
+    {"at": [7, 7], "spell": {"verses": ["magical:uplift_ring"], "from": "plate", "at": "self"}, "value": 1}
+  ]
+}

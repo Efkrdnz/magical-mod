@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Morse Beacon",
+  "about": "In a relay: one pulse in plays a dot, a dot and a dash out of its front",
+  "tags": ["wild", "core", "relay"],
+  "check": "tap:powered run:60 cast:0",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "  ┌iro",
+    ">/┼io",
+    "  └iro"
+  ],
+  "parts": [
+    {"at": [3, 5], "value": 2},
+    {"at": [4, 5], "value": 3},
+    {"at": [1, 6], "trigger": "powered"},
+    {"at": [3, 6], "value": 1},
+    {"at": [3, 7], "value": 3},
+    {"at": [4, 7], "value": 6}
+  ]
+}

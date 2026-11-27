@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Hot Potato",
+  "about": "Pull the pin and you have four seconds: thrown or not, it goes off",
+  "tags": ["wild", "shell", "grenade"],
+  "check": "close:pin run:100 cast:0 open:pin run:30 cast:0 run:20 cast:1",
+  "plate": "shell",
+  "rows": [
+    "",
+    "",
+    "",
+    " >/r┐",
+    "oc──|*o"
+  ],
+  "parts": [
+    {"at": [2, 3], "trigger": "pin", "closed": true},
+    {"at": [3, 3], "value": 8},
+    {"at": [1, 4], "value": 2},
+    {"at": [5, 4], "spell": {"verses": ["magical:weight", "magical:volatile", "magical:detonation"], "from": "plate", "at": "self"}, "value": 2}
+  ]
+}

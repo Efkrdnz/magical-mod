@@ -1,0 +1,27 @@
+{
+  "magical_inscription": 1,
+  "name": "Woodsman's Chain",
+  "about": "A strike's bolt fires a second one off its back, which leaps to whoever is nearest",
+  "tags": ["wild", "axe", "storm"],
+  "check": "tap:strike run:30 cast:2 tap:strike run:30 cast:4",
+  "plate": "head",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "occc/*o",
+    "occc──|*o"
+  ],
+  "parts": [
+    {"at": [1, 4], "value": 2},
+    {"at": [2, 4], "value": 2},
+    {"at": [3, 4], "value": 2},
+    {"at": [4, 4], "trigger": "strike"},
+    {"at": [5, 4], "spell": {"verses": ["magical:arc_bolt"], "from": "plate", "at": "struck"}, "value": 2},
+    {"at": [1, 5], "value": 2},
+    {"at": [2, 5], "value": 2},
+    {"at": [3, 5], "value": 2},
+    {"at": [7, 5], "spell": {"verses": ["magical:relay", "magical:arc_bolt"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

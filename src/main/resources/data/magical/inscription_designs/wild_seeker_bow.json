@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Seeker Bow",
+  "about": "Flip the switch to mark the nearest enemy; while it is marked, the key looses seeking shards",
+  "tags": ["wild", "staff", "bow"],
+  "check": "close:button run:20 cast:0 close:switch run:40 cast>=3",
+  "plate": "shaft",
+  "rows": [
+    "",
+    ">/───┬─*o",
+    "occc/|*o"
+  ],
+  "parts": [
+    {"at": [1, 1], "trigger": "switch"},
+    {"at": [7, 1], "spell": {"verses": ["magical:lantern", "magical:whisper"], "from": "plate", "at": "nearest"}},
+    {"at": [1, 2], "value": 3},
+    {"at": [2, 2], "value": 3},
+    {"at": [3, 2], "value": 3},
+    {"at": [4, 2], "trigger": "button"},
+    {"at": [6, 2], "spell": {"verses": ["magical:true_aim", "magical:seeker", "magical:puncture", "magical:shard"], "from": "plate", "at": "nearest"}, "value": 3}
+  ]
+}

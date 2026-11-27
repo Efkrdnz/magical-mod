@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Airburst",
+  "about": "A second into its flight it sprays six shards at the nearest enemy, then blasts where it lands",
+  "tags": ["wild", "shell", "grenade"],
+  "check": "tap:thrown run:40 cast:1 close:landed run:40 cast:2",
+  "plate": "shell",
+  "rows": [
+    "",
+    "",
+    "",
+    "  >/ir┐",
+    "oc────|*o",
+    "oc/*o"
+  ],
+  "parts": [
+    {"at": [3, 3], "trigger": "thrown"},
+    {"at": [4, 3], "value": 2},
+    {"at": [5, 3], "value": 2},
+    {"at": [1, 4], "value": 2},
+    {"at": [7, 4], "spell": {"verses": ["magical:hexad", "magical:shard"], "from": "plate", "at": "nearest"}, "value": 2},
+    {"at": [1, 5], "value": 2},
+    {"at": [2, 5], "trigger": "landed"},
+    {"at": [3, 5], "spell": {"verses": ["magical:detonation"], "from": "plate", "at": "self"}, "value": 2}
+  ]
+}

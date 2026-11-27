@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Tripwire Handshake",
+  "about": "In a turret beside a Watcher relay: it fires only when the relay ahead of it sees the target too",
+  "tags": ["wild", "core", "turret"],
+  "check": "close:sighted run:20 cast:0 close:powered run:20 cast>=1",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "occcc//*o"
+  ],
+  "parts": [
+    {"at": [1, 6], "value": 2},
+    {"at": [2, 6], "value": 2},
+    {"at": [3, 6], "value": 2},
+    {"at": [4, 6], "value": 2},
+    {"at": [5, 6], "trigger": "powered"},
+    {"at": [6, 6], "trigger": "sighted"},
+    {"at": [7, 6], "spell": {"verses": ["magical:relay", "magical:arc_bolt"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

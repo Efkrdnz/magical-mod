@@ -1,0 +1,25 @@
+{
+  "magical_inscription": 1,
+  "name": "Sonar",
+  "about": "At night with an enemy near, a clock pings the nearest one with a lit whisper; sneak to hush it",
+  "tags": ["wild", "helmet", "utility"],
+  "check": "close:night close:enemy run:120 cast>=2 close:sneak run:3 cast>=2 run:80 new:0",
+  "plate": "helm",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "    ┌r┬─┐",
+    ">///+─|<*",
+    "        o"
+  ],
+  "parts": [
+    {"at": [5, 4], "value": 6},
+    {"at": [1, 5], "trigger": "night"},
+    {"at": [2, 5], "trigger": "enemy"},
+    {"at": [3, 5], "trigger": "sneak", "closed": true},
+    {"at": [4, 5], "value": 1},
+    {"at": [8, 5], "spell": {"verses": ["magical:lantern", "magical:whisper"], "from": "plate", "at": "nearest"}, "facing": "south"}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "magical_inscription": 1,
+  "name": "Gravedigger",
+  "about": "Two ticks after a slam, stone closes over whatever it hit",
+  "tags": ["wild", "forge-runes", "axe", "earth"],
+  "check": "run:20 cast:0",
+  "plate": "head",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "###┬###*o",
+    "occ┘"
+  ],
+  "parts": [
+    {"at": [0, 4], "rune": "divine"},
+    {"at": [1, 4], "rune": "terra"},
+    {"at": [2, 4], "rune": "slam"},
+    {"at": [4, 4], "rune": "fuse"},
+    {"at": [5, 4], "rune": "fuse"},
+    {"at": [6, 4], "rune": "fuse"},
+    {"at": [7, 4], "spell": {"verses": ["magical:touch_stone"], "from": "plate", "at": "struck"}, "value": 1},
+    {"at": [1, 5], "value": 1},
+    {"at": [2, 5], "value": 1}
+  ]
+}

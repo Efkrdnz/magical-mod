@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Second Wind",
+  "about": "Be hit again and again for four and a half seconds and a ring heals you and lifts the crowd off",
+  "tags": ["wild", "chestplate", "healing"],
+  "check": "tap:struck run:30 cast:0 tap:struck run:10 tap:struck run:10 tap:struck run:10 tap:struck run:10 tap:struck run:10 tap:struck run:10 tap:struck run:10 cast>=1",
+  "plate": "chest",
+  "rows": [
+    "",
+    "",
+    "  >/ir┐",
+    "occ───|*o"
+  ],
+  "parts": [
+    {"at": [3, 2], "trigger": "struck"},
+    {"at": [4, 2], "value": 2},
+    {"at": [5, 2], "value": 9},
+    {"at": [1, 3], "value": 2},
+    {"at": [2, 3], "value": 2},
+    {"at": [7, 3], "spell": {"verses": ["magical:balm_ring", "magical:uplift_ring"], "from": "feet", "at": "self"}, "value": 2}
+  ]
+}

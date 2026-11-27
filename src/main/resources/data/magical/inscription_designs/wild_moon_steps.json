@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Moon Steps",
+  "about": "A double jump that only works under the moon: pull the pin in mid-air at night",
+  "tags": ["wild", "boots", "travel"],
+  "check": "close:airborne tap:pin run:20 cast:0 close:night tap:pin run:20 cast:1",
+  "plate": "boots",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "occc///*o"
+  ],
+  "parts": [
+    {"at": [1, 4], "value": 1},
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [4, 4], "trigger": "night"},
+    {"at": [5, 4], "trigger": "airborne"},
+    {"at": [6, 4], "trigger": "pin"},
+    {"at": [7, 4], "spell": {"verses": ["magical:uplift_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

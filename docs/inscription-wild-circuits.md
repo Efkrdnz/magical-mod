@@ -1,192 +1,66 @@
-# Wild circuits: ideas for every inscribable thing
+# Wild circuits
 
-A brainstorm, not a list of shipped examples. Every idea is built only from parts the engine has now: Source,
-End, Exhaust, Contact (any trigger, normally open or cut closed), Resistor (waits N half-seconds of steady
-charge), Inductor (keeps a line alive N² half-seconds after it is fed), Capacitor (slots I-V), Junction (spills
-to its other way once its own way stops draining), Gap (passes only while its control line is live), Link
-(joins cells of one number across the plate), Caster (a line of verses or one skill, from Plate / Eyes / Feet,
-at Look / Struck / Striker / Self / Nearest / Up / Travel), Dwarfish letters, and forge runes (per-form
-elements, event runes, stacked fuses). Limits: netherite 4 casters, 10 slots, level V; shell 2 / 3 / III;
-slab 3 / 6 / IV; charm 2 / 6 / III; core 3 / 8 / IV; a plain shield 1 / 3 / I.
+Thirty-six elaborate designs, at least one for every inscribable thing, shipped as examples with the tag `wild`
+(keys `wild_*`). They come first in the table's **Designs** list (under **Wild circuits**) and first in the
+**Inscription Examples** creative tab. Each is written by `scripts/inscription-examples.py`, and
+`ExampleCatalogueTest` holds every one to fitting its default item, reviewing clean and doing what its `check`
+says in the engine. `docs/inscription-examples.md` lists what each does in one line.
 
-Three patterns recur below, so they are named once:
+Arcane Engineering is by Gorilla of Destiny (@gorillaofdestiny_dnd); every design here is ours.
 
-- **Edge detector**: `contact X -> inductor 2 -> contact X cut closed -> ...` lets charge through only in the
-  two seconds *after* X stops being true. "Was falling, isn't now" is a landing; "was struck, isn't now" is the
-  moment after a hit.
-- **Taps**: one line split into resistors of different lengths, each to its own caster. Holding the line
-  open plays the casters in order, like a melody.
-- **Momentum**: `contact -> inductor -> resistor N`. Every refresh of the contact keeps the inductor alive,
-  so the resistor counts *continuous* time-in-the-act; stop for a moment and it starts over.
+## Tricks that recur
 
----
+- **Edge detector**: `contact X -> inductor -> gap control`, with `X` cut closed on the slot line. It fires only
+  just after X stops being true: the moment after a landing, or after a hit.
+- **Taps**: one line of resistors in series, each joint feeding its own caster or gap. Holding the line open
+  plays them in order.
+- **Momentum**: `contact -> inductor -> resistor`. Each refresh of the contact keeps the inductor alive, so the
+  resistor counts unbroken time spent doing the thing.
+- **Clock**: a junction whose own way runs through a gap to an exhaust, and whose other way runs through a
+  resistor back to that gap's control. It beats once every `2 + 5R` steps.
+- **Inverter**: a junction whose own way runs through a gap to an exhaust. Its other way lights only while that
+  gap is shut, so it is the NOT of the gap's control (Red Light, Green Light).
+- **Chain**: a caster lights its out for five steps after it fires, so its End can open the gap of a second
+  battery (Pendulum, Woodsman's Chain).
+- **Once per window**: a resistor of one in a slot's path keeps its caster busy past a short window, so the
+  window spends one slot instead of several (Meteor Landing, Ejector Seat, Combination Lock).
 
-## Swords (blade, 26 x 5)
+## The designs
 
-**Metronome Duel.** A clock (a loop through a resistor) drives the control of a gap; the signal through the
-gap is a SWING contact; behind it a slot-III caster of `keen_edge true_aim shard`. Swings only bite if they
-land on the beat: a sword you play like a rhythm game. Put a second, cantrip-only caster on the off-beat
-branch (a cut-closed contact on the clock line) so a mistimed swing just throws a sad needle.
+| Plate | Designs |
+|---|---|
+| Sword | Metronome Duel, Crescendo, Parry Window, Last Words |
+| Forged weapon (runes) | Drum Roll, Elemental Rotary, Countdown Blade, Sneak Tempo, Gravedigger (axe) |
+| Axe | Pendulum, Woodsman's Chain |
+| Staff, bow, trident | Gatling, Echo Staff, Storm Caller, Seeker Bow |
+| Shield | Grudge, Turtle Clock |
+| Helmet | Sonar, Ejector Seat |
+| Chestplate | Reactor Heart, Second Wind |
+| Leggings | Gearbox, Afterburner |
+| Boots | Meteor Landing, Moon Steps |
+| Shell | Airburst, Patient Mine, Hot Potato |
+| Slab | Red Light, Green Light; Combination Lock; Lever Turret |
+| Charm | Gambler's Die, Phoenix Feather |
+| Machine core | Flak Battery, Morse Beacon (relay), Tripwire Handshake |
 
-**Crescendo.** Momentum on STRIKE: `strike -> inductor 2 -> taps`: resistor 1 to `needle`, resistor 3 to
-`trident shard`, resistor 6 to a slot-V `detonation`. Keep hitting at least every two seconds and the
-blade escalates. Pause once and you are back to needles. The best sword for a long fight and the worst for
-a quick one.
+## Where a build differs from the first idea
 
-**Parry Window.** Edge detector on STRUCK, ANDed through a gap with SWING: `struck -> inductor 1` drives
-the gap's control and `swing` is its signal, then a caster at **Striker** with `mirror ricochet shard`. You
-only answer if you swing back within half a second of being hit. A real parry, timed by the wielder.
+- **Drum Roll**: a hit, then four ticks, then eight: a trigger, a stacked pair of fuses and a single fuse. That is
+  four operators, which a Divine weapon can hold. **Countdown Blade** is a trigger and three stacked fuses (two
+  ticks) in front of a slot of V. **Sneak Tempo** has a contact between two fuses, so they are not a stack.
+- **Pendulum** and **Woodsman's Chain** use the chain trick. The first idea for the Woodsman's Chain relied on a
+  junction spilling over when a caster had no target, but the engine has no such notion.
+- **Seeker Bow**: the switch marks the target and the key looses the shards. A bow does not swing.
+- **Meteor Landing**, **Ejector Seat** and **Combination Lock** have a resistor of one before their caster, so
+  each fires once per landing or per code.
+- **Combination Lock**: you must step back on within about two and a half seconds.
+- **Sonar** pings about every three and a half seconds. **Storm Caller** and **Lever Turret** fire about every
+  one and a half seconds. **Echo Staff** echoes about four and a half seconds later.
+- **Crescendo** taps at half a second, one and a half and three. A single strike empties the first two batteries
+  without reaching the blast. Only sustained striking reaches it.
 
-**Last Words.** LOW AND STRIKE through a resistor 4: you must have been nearly dead for two whole seconds,
-then the next strike spends all ten slots of a netherite battery in one `octave` of `puncture shard` at
-Struck. Big, expensive, once a fight.
+## Not buildable yet
 
-## Forged weapons (runes on the plate)
-
-**Drum Roll** (uses stacked fuses). Three event branches off the last form: `slash -> fuse -> caster(needle)`,
-`slash -> fuse fuse -> caster(needle)`, `slash -> fuse fuse fuse -> caster(needle)`. They burn at 8, 4 and 2
-ticks, so every slash is followed by a three-beat roll: tak-tak-tak, closest first.
-
-**Elemental Rotary** (uses per-form elements). `Slash (fire) > Thrust (frost) > Spin (storm)`, with the
-Spin's own storm core behind a NIGHT contact. By day the Spin burns with the blade's fire; at night the
-third step turns to lightning. The combo changes element as you go *and* with the hour.
-
-**Countdown Blade.** `thrust -> trigger -> fuse fuse fuse fuse -> caster(detonation at Struck)`. A trigger
-and a stacked fuse in series: the detonation needs both, so it lands only on a thrust that *hits* and then
-goes off one tick later. A shaped charge on the tip of the sword.
-
-**Sneak Tempo.** `slash -> fuse fuse -> caster` beside `slash -> fuse -> contact(sneak) -> fuse -> caster`.
-Standing, one bonus shot at 4 ticks. Sneaking closes the contact and adds a second shot at 8, because the
-contact between its fuses keeps them two fuses instead of one stack.
-
-## Axes (head, 15 x 9)
-
-**Gravedigger** (stacked fuses). `slam -> fuse fuse fuse -> caster(touch_stone at Struck)`. Two ticks after
-the slam, stone closes over whatever it hit. With a single fuse it would come too late; stacked, it buries
-them before they step out.
-
-**Pendulum.** AIRBORNE AND SWING to `uplift_ring from Feet` (you pop up), then a resistor 2 off the same line
-to a `storm_ring from Feet` that comes as you fall back. One swing, a rise and a slam.
-
-**Woodsman's Chain.** STRIKE to a caster of `relay arc_bolt` at Struck, with a junction whose overflow goes
-to a second caster at **Nearest**. If the first bolt has nothing to land on (the struck body died), the
-junction spills and the bolt goes to whoever is next. It never wastes a hit. (Assumes a mute caster stops
-its line draining, which needs checking in the engine.)
-
-## Staffs, bows, crossbows, tridents (shaft, 24 x 5)
-
-**Shift-Register Gatling.** The long shaft fits a long tap line: BUTTON held to resistors 1, 2, 3, 4, 6, 8
-into four casters (needle, orb, shard, detonation), with Links to fold the line back on itself. Holding the
-key plays a written volley that escalates the longer you hold; let go and it resets. A spell that is a
-melody.
-
-**Echo Staff.** `button -> inductor 3 -> resistor 8 -> caster`, beside a direct `button -> caster`. The
-inductor holds 4.5 s and the resistor needs 4 s of it, so everything you cast comes back once, four seconds
-later, on its own. Fight your own ghost.
-
-**Storm Caller Trident.** WET AND NIGHT AND ENEMY in series, into a clock, into an `arc_bolt` caster at
-Nearest. In the rain at night with something near, the trident becomes an autonomous lightning rod. Dry it
-off (or wait for dawn) and it sleeps.
-
-**Seeker Bow.** SWITCH latches a cantrip `seeker whisper` caster at Nearest that tags targets. A second
-caster behind HELD AND SWING spends slots of `true_aim puncture shard` at Look. Mark, then shoot.
-
-## Shields (boss, 13 x 13, a plain shield: one caster of I, three slots)
-
-**Grudge.** Edge detector on STRUCK drives the control of a gap whose signal is SNEAK (raising the shield).
-The one caster, at Striker, holds `mirror ricochet shard`. Block while sneaking within two seconds of having
-been hit and the shield answers, three times.
-
-**Turtle Clock.** A resistor clock gated by SNEAK feeds the one caster `balm_ring from Feet` every three
-seconds while you hide behind the shield. Slow, steady and free while the cantrip lasts.
-
-## Helmets (13 x 7)
-
-**Sonar.** NIGHT AND ENEMY AND (SNEAK cut closed) into a three-second clock into `whisper` at Nearest. At
-night it pings the nearest enemy like a sonar; sneak to silence it.
-
-**Ejector Seat.** LOW AND STRUCK to a slot-III `blink_dart` at **Up**, and an edge detector on FALLING to
-`uplift_ring from Feet`. Nearly dead and hit, you are thrown into the sky, and the ring catches you as the
-fall ends.
-
-## Chestplates (17 x 11, the biggest wearable)
-
-**Reactor Heart.** BURNING into a clock into taps (resistors 2, 4, 6, 8) on four casters: `flame_wreath`,
-`fire_wake`, `ember trident`, then a slot-V `detonation from Plate at Self`. Catch fire and you become a bomb
-counting down. A WET contact cut closed in front of all of it is the off switch: jump in water to disarm
-yourself.
-
-**Second Wind.** Momentum on STRUCK into a resistor 9: four and a half seconds of being hit without a break,
-then one big `balm_ring uplift_ring`. The armour that only saves you if you are already losing.
-
-## Leggings (11 x 13)
-
-**Gearbox.** A SWITCH and a cut-closed SWITCH contact drive the controls of two gaps; SNEAK feeds both. Gear
-one trails `frost_wake` needles, gear two `fire_wake`. Tap N to shift gears while you run.
-
-**Afterburner.** Momentum on SNEAK into taps: after 1 s `haste needle`, after 3 s a `fire_wake` trail, after 5 s a `storm_ring` at your feet. The
-longer you creep, the hotter your wake.
-
-## Boots (13 x 7)
-
-**Meteor Landing.** The edge detector made physical: `falling -> inductor 2 -> falling cut closed -> battery
-of three slots of III -> storm_ring from Feet`. Nothing happens while you fall; it fires the moment you
-*stop* falling. A landing detector built from logic, three landings to a charge.
-
-**Moon Steps.** NIGHT AND AIRBORNE AND PIN to `uplift_ring from Feet at Self`: a double jump that only works
-under the moon.
-
-## Shells (thrown; 11 x 9, two casters, three slots of III)
-
-**Airburst then Impact.** THROWN into an inductor (it stays alive in flight) and a resistor 2, to a `hexad
-shard` at Nearest in mid-air; LANDED to a `detonation` where it comes down. Shrapnel on the way, a blast on
-arrival.
-
-**Patient Mine.** LANDED AND ENEMY into a resistor 3: an enemy must stand near it for a second and a half
-*continuously*, so a mob that wanders past is ignored and one that lingers is not. Then `detonation`, twice.
-
-**Hot Potato.** PIN arms an inductor 3 the moment you pull it (4.5 s), with a resistor 8 behind it to the
-detonation. Pull the pin and you have four seconds to throw it, and it goes off whether it was thrown or
-not. Hold it too long and it is your problem.
-
-## Slabs (set down; 15 x 15, three casters, six slots of IV)
-
-**Red Light, Green Light.** A three-phase clock (one resistor loop with three taps) lights three phases in
-turn. STEPPED during the red phase sends a slot to `detonation`; during the green phase a cantrip
-`balm_ring`. A floor game.
-
-**Combination Lock.** Two edge detectors on STEPPED in series: step on, step off, step on again within two
-seconds, and only then a caster of `uplift_ring` launches whoever knew the rhythm. Anyone who just walks
-over it gets nothing. A secret door that is a dance.
-
-**Lever Turret.** POWERED (a lever beside it) gates ENEMY into a `seeker true_aim shard` caster at Nearest
-with a one-second resistor clock. Switch your floor turret on and off with redstone.
-
-## Charms (carried; 9 x 9, two casters, six slots of III)
-
-**Gambler's Die.** STRUCK to a caster of `wild_verse blind_draw` at Striker: every blow you take is answered
-by something random. Carry it into a fight and find out.
-
-**Phoenix Feather.** LOW into a resistor 4 (two seconds of nearly dead) into a slot-III `balm_ring
-uplift_ring from Feet`. Not the moment you drop low: only if you stay there.
-
-## Machine cores (turret and relay; 13 x 13, three casters, eight slots of IV)
-
-**Flak Battery** (turret). SIGHTED into a clock to a cantrip `needle` caster (free), and SIGHTED AND FED into a
-slot-IV `detonation` caster. It always peppers its target for free, and only spends real mana on the big shot
-while its network can afford it.
-
-**Morse Beacon** (relay). POWERED into taps of resistors and inductors ending on Ends: the relay's front is on
-while any End is lit, so one pulse in plays a written on/off pattern out. A redstone sequencer on one block.
-Spell your name in lamps.
-
-**Tripwire Handshake** (relay and turret). A relay core of Watcher feeds redstone into a turret whose core is
-`powered AND sighted`. The turret only fires when the relay ahead of it also sees the enemy: a crossfire that
-waits until the target is between them.
-
----
-
-**Not buildable yet** (each would need something new): a throwable teleport (a `blink_dart` cast by a loose
-shell carrying its *owner* to where the shell lies; not checked), plates talking to each other (Links reach
-only across one plate), and anything that counts presses rather than time (there is no counter part; a
-junction overflow ladder comes close but is not a counter).
+- **A throwable teleport.** It needs a dart cast from a thrown shell to carry its owner, which is not checked.
+- **Plates talking to each other.** Links join cells on one plate only.
+- **Counting presses rather than time.** There is no counter part.

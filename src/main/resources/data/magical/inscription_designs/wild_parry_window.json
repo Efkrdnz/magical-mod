@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Parry Window",
+  "about": "Swing back within a second of being hit and the blow is mirrored back at whoever struck",
+  "tags": ["wild", "sword", "defence"],
+  "check": "tap:swing run:20 cast:0 tap:struck run:2 tap:swing run:10 cast:1 tap:struck run:40 tap:swing run:10 new:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "  >/i┐",
+    "occc/|*o"
+  ],
+  "parts": [
+    {"at": [3, 1], "trigger": "struck"},
+    {"at": [4, 1], "value": 1},
+    {"at": [1, 2], "value": 3},
+    {"at": [2, 2], "value": 3},
+    {"at": [3, 2], "value": 3},
+    {"at": [4, 2], "trigger": "swing"},
+    {"at": [6, 2], "spell": {"verses": ["magical:mirror", "magical:ricochet", "magical:keen_edge", "magical:shard"], "from": "plate", "at": "striker"}, "value": 3}
+  ]
+}

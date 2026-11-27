@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Echo Staff",
+  "about": "Every orb you cast comes back once on its own, four and a half seconds later",
+  "tags": ["wild", "staff", "frost"],
+  "check": "close:button run:3 open:button run:10 cast:1 run:50 cast:2",
+  "plate": "shaft",
+  "rows": [
+    "",
+    ">/ir┐",
+    "occ─|*o",
+    "occ/*o"
+  ],
+  "parts": [
+    {"at": [1, 1], "trigger": "button"},
+    {"at": [2, 1], "value": 3},
+    {"at": [3, 1], "value": 9},
+    {"at": [1, 2], "value": 1},
+    {"at": [2, 2], "value": 1},
+    {"at": [5, 2], "spell": {"verses": ["magical:orb_fuse", "magical:rime_ring"], "from": "plate", "at": "look"}, "value": 1},
+    {"at": [1, 3], "value": 1},
+    {"at": [2, 3], "value": 1},
+    {"at": [3, 3], "trigger": "button"},
+    {"at": [4, 3], "spell": {"verses": ["magical:orb_fuse", "magical:rime_ring"], "from": "plate", "at": "look"}, "value": 1}
+  ]
+}

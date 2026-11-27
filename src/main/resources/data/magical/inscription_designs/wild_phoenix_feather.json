@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Phoenix Feather",
+  "about": "Stay nearly dead for two whole seconds and a ring heals you and lifts what is round you",
+  "tags": ["wild", "charm", "healing"],
+  "check": "close:low run:10 open:low run:10 close:low run:15 cast:0 run:10 cast>=1",
+  "plate": "charm",
+  "rows": [
+    "",
+    "",
+    "",
+    " >/r┐",
+    "occ─|*o"
+  ],
+  "parts": [
+    {"at": [2, 3], "trigger": "low"},
+    {"at": [3, 3], "value": 4},
+    {"at": [1, 4], "value": 2},
+    {"at": [2, 4], "value": 2},
+    {"at": [5, 4], "spell": {"verses": ["magical:balm_ring", "magical:uplift_ring"], "from": "feet", "at": "self"}, "value": 2}
+  ]
+}

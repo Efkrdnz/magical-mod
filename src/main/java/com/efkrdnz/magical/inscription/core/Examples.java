@@ -4,16 +4,18 @@ import java.util.Comparator;
 
 /**
  * What every shipped example is held to and shown in: the material its default item carries, and the
- * order a list puts them in (the lessons first, then by the plate they are cut into).
+ * order a list puts them in (the wild circuits first, then the lessons, then by the plate they are cut into).
  */
 public final class Examples {
+    /** The tag of the wild circuits: the most elaborate designs, shown before everything else. */
+    public static final String WILD = "wild";
     /** The tag that puts a design among the lessons. */
     public static final String START_HERE = "start-here";
     public static final String LOGIC = "logic";
     /** The tag of an example that rewires a forged weapon's runes: it fits only a forged weapon. */
     public static final String FORGE_RUNES = "forge-runes";
 
-    /** Lessons, then logic, then forge runes, then the rest by plate, each group by key. */
+    /** The wild circuits, then lessons, then logic, then forge runes, then the rest by plate, each group by key. */
     public static final Comparator<DesignFile.Entry> ORDER = Comparator.comparingInt(Examples::group)
             .thenComparingInt(entry -> entry.plate().ordinal()).thenComparing(DesignFile.Entry::key);
 
@@ -36,6 +38,9 @@ public final class Examples {
     }
 
     private static int group(DesignFile.Entry entry) {
+        if (entry.tags().contains(WILD)) {
+            return -1;
+        }
         if (entry.tags().contains(START_HERE)) {
             return 0;
         }

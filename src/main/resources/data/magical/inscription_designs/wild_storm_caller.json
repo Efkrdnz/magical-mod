@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Storm Caller",
+  "about": "Wet, at night, with an enemy near: the trident calls a leaping bolt on them every second or so",
+  "tags": ["wild", "staff", "storm"],
+  "check": "run:60 cast:0 close:wet close:night run:60 cast:0 close:enemy run:120 cast>=2",
+  "plate": "shaft",
+  "rows": [
+    " ┌r┬─────┐",
+    ">+─|<    │",
+    "occccc///|*o"
+  ],
+  "parts": [
+    {"at": [2, 0], "value": 2},
+    {"at": [1, 1], "value": 1},
+    {"at": [1, 2], "value": 2},
+    {"at": [2, 2], "value": 2},
+    {"at": [3, 2], "value": 2},
+    {"at": [4, 2], "value": 2},
+    {"at": [5, 2], "value": 2},
+    {"at": [6, 2], "trigger": "wet"},
+    {"at": [7, 2], "trigger": "night"},
+    {"at": [8, 2], "trigger": "enemy"},
+    {"at": [10, 2], "spell": {"verses": ["magical:relay", "magical:arc_bolt"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

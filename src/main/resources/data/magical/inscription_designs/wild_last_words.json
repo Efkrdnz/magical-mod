@@ -1,0 +1,21 @@
+{
+  "magical_inscription": 1,
+  "name": "Last Words",
+  "about": "Nearly dead for two whole seconds, and your next strike spends a slot of V on eight shards",
+  "tags": ["wild", "sword"],
+  "check": "tap:strike run:20 cast:0 close:low run:10 tap:strike run:10 cast:0 run:20 tap:strike run:10 cast:1",
+  "plate": "blade",
+  "rows": [
+    "",
+    " >/r┐",
+    "occ/|*o"
+  ],
+  "parts": [
+    {"at": [2, 1], "trigger": "low"},
+    {"at": [3, 1], "value": 4},
+    {"at": [1, 2], "value": 5},
+    {"at": [2, 2], "value": 5},
+    {"at": [3, 2], "trigger": "strike"},
+    {"at": [5, 2], "spell": {"verses": ["magical:octave", "magical:puncture", "magical:keen_edge", "magical:shard"], "from": "plate", "at": "struck"}, "value": 5}
+  ]
+}

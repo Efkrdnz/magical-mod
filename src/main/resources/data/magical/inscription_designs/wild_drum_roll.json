@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Drum Roll",
+  "about": "Every slash rolls three needles after it: one on the hit, then at four ticks, then at eight",
+  "tags": ["wild", "forge-runes", "sword", "rhythm"],
+  "check": "run:20 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "   ┌#─*o",
+    "###┼#*o",
+    "   └##*o"
+  ],
+  "parts": [
+    {"at": [4, 1], "rune": "trigger"},
+    {"at": [6, 1], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}},
+    {"at": [0, 2], "rune": "divine"},
+    {"at": [1, 2], "rune": "fire"},
+    {"at": [2, 2], "rune": "slash"},
+    {"at": [4, 2], "rune": "fuse"},
+    {"at": [5, 2], "spell": {"verses": ["magical:true_aim", "magical:needle"], "from": "plate", "at": "look"}},
+    {"at": [4, 3], "rune": "fuse"},
+    {"at": [5, 3], "rune": "fuse"},
+    {"at": [6, 3], "spell": {"verses": ["magical:keen_edge", "magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

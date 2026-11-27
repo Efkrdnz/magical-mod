@@ -1,0 +1,22 @@
+{
+  "magical_inscription": 1,
+  "name": "Gearbox",
+  "about": "Sneak to run needles ahead; the switch is a gear stick between a frost wake and a fire wake",
+  "tags": ["wild", "leggings", "frost", "fire"],
+  "check": "run:20 cast:0 close:sneak run:20 cast>=2 close:switch run:20 cast>=4",
+  "plate": "legs",
+  "rows": [
+    ">/─┐",
+    ">/┬|*o",
+    "  └|*o",
+    ">/─┘"
+  ],
+  "parts": [
+    {"at": [1, 0], "trigger": "switch"},
+    {"at": [1, 1], "trigger": "sneak"},
+    {"at": [4, 1], "spell": {"verses": ["magical:frost_wake", "magical:needle"], "from": "feet", "at": "look"}},
+    {"at": [3, 2], "value": 1},
+    {"at": [4, 2], "spell": {"verses": ["magical:fire_wake", "magical:needle"], "from": "feet", "at": "look"}},
+    {"at": [1, 3], "trigger": "switch", "closed": true}
+  ]
+}

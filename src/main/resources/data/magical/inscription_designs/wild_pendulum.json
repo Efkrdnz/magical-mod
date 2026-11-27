@@ -1,0 +1,29 @@
+{
+  "magical_inscription": 1,
+  "name": "Pendulum",
+  "about": "Swing in the air: a ring throws you up, and as it fires it sends a storm ring after you",
+  "tags": ["wild", "axe", "storm", "travel"],
+  "check": "tap:swing run:30 cast:0 close:airborne tap:swing run:30 cast:2",
+  "plate": "head",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "occc//*o",
+    "occc───|r*o"
+  ],
+  "parts": [
+    {"at": [1, 4], "value": 1},
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [4, 4], "trigger": "airborne"},
+    {"at": [5, 4], "trigger": "swing"},
+    {"at": [6, 4], "spell": {"verses": ["magical:uplift_ring"], "from": "feet", "at": "self"}, "value": 1},
+    {"at": [1, 5], "value": 1},
+    {"at": [2, 5], "value": 1},
+    {"at": [3, 5], "value": 1},
+    {"at": [8, 5], "value": 2},
+    {"at": [9, 5], "spell": {"verses": ["magical:storm_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

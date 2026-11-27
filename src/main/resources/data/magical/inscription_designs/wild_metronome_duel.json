@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Metronome Duel",
+  "about": "A clock beats in the blade: only a swing that lands on the beat throws a keen shard",
+  "tags": ["wild", "sword", "rhythm"],
+  "check": "run:40 cast:0 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 tap:swing run:3 cast>=2",
+  "plate": "blade",
+  "rows": [
+    " ┌r┬───┐",
+    ">+─|<  │",
+    "occcc/─|*o"
+  ],
+  "parts": [
+    {"at": [2, 0], "value": 2},
+    {"at": [1, 1], "value": 1},
+    {"at": [1, 2], "value": 3},
+    {"at": [2, 2], "value": 3},
+    {"at": [3, 2], "value": 3},
+    {"at": [4, 2], "value": 3},
+    {"at": [5, 2], "trigger": "swing"},
+    {"at": [8, 2], "spell": {"verses": ["magical:ballast", "magical:keen_edge", "magical:true_aim", "magical:shard"], "from": "plate", "at": "look"}, "value": 3}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Gatling",
+  "about": "Hold the key and voices join one by one: needles, then orbs, then wild bolts, then aimed needles",
+  "tags": ["wild", "staff", "combo"],
+  "check": "run:10 cast:0 close:button run:60 cast>=12 open:button run:3 cast>=12 run:20 new:0",
+  "plate": "shaft",
+  "rows": [
+    "",
+    ">/┬r┬r┬r┐",
+    "  * * * *",
+    "  o o o o"
+  ],
+  "parts": [
+    {"at": [1, 1], "trigger": "button"},
+    {"at": [3, 1], "value": 2},
+    {"at": [5, 1], "value": 2},
+    {"at": [7, 1], "value": 2},
+    {"at": [2, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}, "facing": "south"},
+    {"at": [4, 2], "spell": {"verses": ["magical:orb"], "from": "plate", "at": "look"}, "facing": "south"},
+    {"at": [6, 2], "spell": {"verses": ["magical:wild_bolt"], "from": "plate", "at": "look"}, "facing": "south"},
+    {"at": [8, 2], "spell": {"verses": ["magical:haste", "magical:true_aim", "magical:needle"], "from": "plate", "at": "look"}, "facing": "south"}
+  ]
+}

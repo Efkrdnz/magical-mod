@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Sneak Tempo",
+  "about": "A needle four ticks after every slash; sneak, and a second follows at eight",
+  "tags": ["wild", "forge-runes", "sword", "rhythm"],
+  "check": "run:10 cast:0",
+  "plate": "blade",
+  "rows": [
+    "",
+    "",
+    "###┬##*o",
+    "   └#/#*o"
+  ],
+  "parts": [
+    {"at": [0, 2], "rune": "divine"},
+    {"at": [1, 2], "rune": "fire"},
+    {"at": [2, 2], "rune": "slash"},
+    {"at": [4, 2], "rune": "fuse"},
+    {"at": [5, 2], "rune": "fuse"},
+    {"at": [6, 2], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "look"}},
+    {"at": [4, 3], "rune": "fuse"},
+    {"at": [5, 3], "trigger": "sneak"},
+    {"at": [6, 3], "rune": "fuse"},
+    {"at": [7, 3], "spell": {"verses": ["magical:haste", "magical:needle"], "from": "plate", "at": "look"}}
+  ]
+}

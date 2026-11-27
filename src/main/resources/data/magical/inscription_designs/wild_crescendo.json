@@ -1,0 +1,30 @@
+{
+  "magical_inscription": 1,
+  "name": "Crescendo",
+  "about": "Keep striking: a bolt after half a second, shards after one and a half, a blast after three",
+  "tags": ["wild", "sword", "combo"],
+  "check": "run:30 cast:0 tap:strike run:7 tap:strike run:7 tap:strike run:7 tap:strike run:7 tap:strike run:7 tap:strike run:7 tap:strike run:7 tap:strike run:7 cast>=4",
+  "plate": "blade",
+  "rows": [
+    ">/ir┬r─┬r─┐",
+    "occc|*o│  │",
+    "occ────|*o│",
+    "oc────────|*o"
+  ],
+  "parts": [
+    {"at": [1, 0], "trigger": "strike"},
+    {"at": [2, 0], "value": 2},
+    {"at": [3, 0], "value": 1},
+    {"at": [5, 0], "value": 2},
+    {"at": [8, 0], "value": 3},
+    {"at": [1, 1], "value": 2},
+    {"at": [2, 1], "value": 2},
+    {"at": [3, 1], "value": 2},
+    {"at": [5, 1], "spell": {"verses": ["magical:arc_bolt"], "from": "plate", "at": "struck"}, "value": 2},
+    {"at": [1, 2], "value": 3},
+    {"at": [2, 2], "value": 3},
+    {"at": [8, 2], "spell": {"verses": ["magical:trident", "magical:shard", "magical:shard", "magical:shard"], "from": "plate", "at": "struck"}, "value": 3},
+    {"at": [1, 3], "value": 5},
+    {"at": [11, 3], "spell": {"verses": ["magical:weight", "magical:volatile", "magical:detonation"], "from": "plate", "at": "struck"}, "value": 5}
+  ]
+}

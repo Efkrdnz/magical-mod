@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Grudge",
+  "about": "For two seconds after a blow, raising the shield mirrors shards back at whoever struck",
+  "tags": ["wild", "shield", "defence"],
+  "check": "close:sneak run:20 cast:0 open:sneak tap:struck run:2 close:sneak run:5 cast>=1",
+  "plate": "boss",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "  >/i┐",
+    "occc/|*o"
+  ],
+  "parts": [
+    {"at": [3, 5], "trigger": "struck"},
+    {"at": [4, 5], "value": 2},
+    {"at": [1, 6], "value": 1},
+    {"at": [2, 6], "value": 1},
+    {"at": [3, 6], "value": 1},
+    {"at": [4, 6], "trigger": "sneak"},
+    {"at": [6, 6], "spell": {"verses": ["magical:mirror", "magical:ricochet", "magical:shard"], "from": "plate", "at": "striker"}, "value": 1}
+  ]
+}

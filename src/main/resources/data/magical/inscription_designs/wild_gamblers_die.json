@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Gambler's Die",
+  "about": "Every blow you take is answered at the striker by something at random",
+  "tags": ["wild", "charm", "chaos"],
+  "check": "tap:struck run:20 cast:1 tap:struck run:20 cast:2",
+  "plate": "charm",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "occcc/*o"
+  ],
+  "parts": [
+    {"at": [1, 4], "value": 1},
+    {"at": [2, 4], "value": 1},
+    {"at": [3, 4], "value": 1},
+    {"at": [4, 4], "value": 1},
+    {"at": [5, 4], "trigger": "struck"},
+    {"at": [6, 4], "spell": {"verses": ["magical:wild_verse", "magical:blind_draw", "magical:wild_bolt"], "from": "plate", "at": "striker"}, "value": 1}
+  ]
+}

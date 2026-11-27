@@ -143,6 +143,9 @@ final class TableDesigns {
     }
 
     private static String group(DesignFile.Entry entry) {
+        if (entry.tags().contains(Examples.WILD)) {
+            return say(KEY + "designs.wild");
+        }
         if (entry.tags().contains(Examples.START_HERE)) {
             return say(KEY + "designs.start_here");
         }

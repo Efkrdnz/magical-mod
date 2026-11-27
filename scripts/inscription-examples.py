@@ -65,6 +65,64 @@ def caps(level, count):
     return [v(level)] * count
 
 
+class Canvas:
+    """A plate drawn cell by cell: each line names its parts in order, and the rows and the reading-order
+    part list come out of it, so a long circuit is never counted by hand."""
+
+    def __init__(self):
+        self.cells = {}
+
+    def line(self, x, y, text, *parts):
+        parts = list(parts)
+        for i, ch in enumerate(text):
+            if ch == " ":
+                continue
+            part = None
+            if ch in PART_SYMBOLS:
+                if not parts:
+                    raise SystemExit(f"no part left for {ch!r} at {x + i},{y} in {text!r}")
+                part = parts.pop(0)
+            self.cells[(x + i, y)] = (ch, part)
+        if parts:
+            raise SystemExit(f"{len(parts)} parts left over in {text!r}")
+        return self
+
+    def put(self, x, y, ch, part=None):
+        self.cells[(x, y)] = (ch, part)
+        return self
+
+    def build(self):
+        height = max(y for _, y in self.cells) + 1
+        rows = []
+        parts = []
+        for y in range(height):
+            xs = [x for x, yy in self.cells if yy == y]
+            row = ""
+            for x in range(max(xs) + 1 if xs else 0):
+                ch, part = self.cells.get((x, y), (" ", None))
+                row += ch
+                if ch in PART_SYMBOLS:
+                    parts.append(part or {})
+            rows.append(row)
+        return rows, parts
+
+
+def wild(key, name, about, tags, plate, canvas, check):
+    rows, parts = canvas.build()
+    example(key, name, about, ["wild"] + tags, plate, rows, parts, check)
+
+
+def faced(part, facing):
+    out = dict(part)
+    out["facing"] = facing
+    return out
+
+
+def taps(trigger, gap, every):
+    return " ".join([f"tap:{trigger} run:{every}"] * gap)
+
+
+
 def placed(rows, parts):
     """Gives each part entry the cell of its symbol, in reading order."""
     cells = [(x, y) for y, row in enumerate(rows) for x, ch in enumerate(row) if ch in PART_SYMBOLS]
@@ -93,6 +151,242 @@ def write(key, document):
     with open(os.path.join(OUT, key + ".json"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
 
+
+# ---------------------------------------------------------------- wild circuits: shown first, one or more for every plate
+
+# Swords
+wild("wild_metronome_duel", "Metronome Duel", "A clock beats in the blade: only a swing that lands on the beat throws a keen shard",
+     ["sword", "rhythm"], "blade",
+     Canvas().line(1, 0, "┌r┬───┐", v(2))
+             .line(0, 1, ">+─|<  │", {}, v(1), {}, {})
+             .line(0, 2, "occcc/─|*o", *caps(3, 4), t("swing"), {}, cast(["ballast", "keen_edge", "true_aim", "shard"], level=3)),
+     "run:40 cast:0 " + taps("swing", 16, 3) + " cast>=2")
+wild("wild_crescendo", "Crescendo", "Keep striking: a bolt after half a second, shards after one and a half, a blast after three",
+     ["sword", "combo"], "blade",
+     Canvas().line(0, 0, ">/ir┬r─┬r─┐", {}, t("strike"), v(2), v(1), v(2), v(3))
+             .line(0, 1, "occc|*o│  │", *caps(2, 3), {}, cast(["arc_bolt"], at="struck", level=2))
+             .line(0, 2, "occ────|*o│", *caps(3, 2), {}, cast(["trident", "shard", "shard", "shard"], at="struck", level=3))
+             .line(0, 3, "oc────────|*o", v(5), {}, cast(["weight", "volatile", "detonation"], at="struck", level=5)),
+     "run:30 cast:0 " + taps("strike", 8, 7) + " cast>=4")
+wild("wild_parry_window", "Parry Window", "Swing back within a second of being hit and the blow is mirrored back at whoever struck",
+     ["sword", "defence"], "blade",
+     Canvas().line(2, 1, ">/i┐", {}, t("struck"), v(1))
+             .line(0, 2, "occc/|*o", *caps(3, 3), t("swing"), {}, cast(["mirror", "ricochet", "keen_edge", "shard"], at="striker", level=3)),
+     "tap:swing run:20 cast:0 tap:struck run:2 tap:swing run:10 cast:1 tap:struck run:40 tap:swing run:10 new:0")
+wild("wild_last_words", "Last Words", "Nearly dead for two whole seconds, and your next strike spends a slot of V on eight shards",
+     ["sword"], "blade",
+     Canvas().line(1, 1, ">/r┐", {}, t("low"), v(4))
+             .line(0, 2, "occ/|*o", *caps(5, 2), t("strike"), {}, cast(["octave", "puncture", "keen_edge", "shard"], at="struck", level=5)),
+     "tap:strike run:20 cast:0 close:low run:10 tap:strike run:10 cast:0 run:20 tap:strike run:10 cast:1")
+
+# Forged weapons: their runes rewired
+wild("wild_drum_roll", "Drum Roll", "Every slash rolls three needles after it: one on the hit, then at four ticks, then at eight",
+     ["forge-runes", "sword", "rhythm"], "blade",
+     Canvas().line(3, 1, "┌#─*o", rn("trigger"), cast(["needle"]))
+             .line(0, 2, "###┼#*o", rn("divine"), rn("fire"), rn("slash"), rn("fuse"), cast(["true_aim", "needle"]))
+             .line(3, 3, "└##*o", rn("fuse"), rn("fuse"), cast(["keen_edge", "needle"])),
+     "run:20 cast:0")
+wild("wild_elemental_rotary", "Elemental Rotary", "Slash in fire, Thrust in frost, and a Spin that burns with lightning only at night",
+     ["forge-runes", "sword"], "blade",
+     Canvas().line(0, 2, "######/#o", rn("master"), rn("fire"), rn("slash"), rn("thrust"), rn("frost"), rn("spin"),
+                   t("night"), rn("storm")),
+     "run:10 cast:0")
+wild("wild_countdown_blade", "Countdown Blade", "A thrust that lands arms a slot of V; two ticks later it goes off in whatever was struck",
+     ["forge-runes", "sword"], "blade",
+     Canvas().line(0, 2, "###┬####*o", rn("divine"), rn("fire"), rn("thrust"), rn("trigger"), rn("fuse"), rn("fuse"), rn("fuse"),
+                   cast(["weight", "volatile", "detonation"], at="struck", level=5))
+             .line(0, 3, "occ┘", *caps(5, 2)),
+     "run:20 cast:0")
+wild("wild_sneak_tempo", "Sneak Tempo", "A needle four ticks after every slash; sneak, and a second follows at eight",
+     ["forge-runes", "sword", "rhythm"], "blade",
+     Canvas().line(0, 2, "###┬##*o", rn("divine"), rn("fire"), rn("slash"), rn("fuse"), rn("fuse"), cast(["needle"]))
+             .line(3, 3, "└#/#*o", rn("fuse"), t("sneak"), rn("fuse"), cast(["haste", "needle"])),
+     "run:10 cast:0")
+
+# Axes
+wild("wild_gravedigger", "Gravedigger", "Two ticks after a slam, stone closes over whatever it hit",
+     ["forge-runes", "axe", "earth"], "head",
+     Canvas().line(0, 4, "###┬###*o", rn("divine"), rn("terra"), rn("slam"), rn("fuse"), rn("fuse"), rn("fuse"),
+                   cast(["touch_stone"], at="struck", level=1))
+             .line(0, 5, "occ┘", *caps(1, 2)),
+     "run:20 cast:0")
+wild("wild_pendulum", "Pendulum", "Swing in the air: a ring throws you up, and as it fires it sends a storm ring after you",
+     ["axe", "storm", "travel"], "head",
+     Canvas().line(0, 4, "occc//*o", *caps(1, 3), t("airborne"), t("swing"), cast(["uplift_ring"], at="self", origin="feet", level=1))
+             .line(0, 5, "occc───|r*o", *caps(1, 3), {}, v(2), cast(["storm_ring"], at="self", origin="feet", level=1)),
+     "tap:swing run:30 cast:0 close:airborne tap:swing run:30 cast:2")
+wild("wild_woodsmans_chain", "Woodsman's Chain", "A strike's bolt fires a second one off its back, which leaps to whoever is nearest",
+     ["axe", "storm"], "head",
+     Canvas().line(0, 4, "occc/*o", *caps(2, 3), t("strike"), cast(["arc_bolt"], at="struck", level=2))
+             .line(0, 5, "occc──|*o", *caps(2, 3), {}, cast(["relay", "arc_bolt"], at="nearest", level=2)),
+     "tap:strike run:30 cast:2 tap:strike run:30 cast:4")
+
+# Staffs
+wild("wild_gatling", "Gatling", "Hold the key and voices join one by one: needles, then orbs, then wild bolts, then aimed needles",
+     ["staff", "combo"], "shaft",
+     Canvas().line(0, 1, ">/┬r┬r┬r┐", {}, t("button"), v(2), v(2), v(2))
+             .line(2, 2, "* * * *", faced(cast(["needle"]), "south"), faced(cast(["orb"]), "south"),
+                   faced(cast(["wild_bolt"]), "south"), faced(cast(["haste", "true_aim", "needle"]), "south"))
+             .line(2, 3, "o o o o"),
+     "run:10 cast:0 close:button run:60 cast>=12 open:button run:3 cast>=12 run:20 new:0")
+wild("wild_echo_staff", "Echo Staff", "Every orb you cast comes back once on its own, four and a half seconds later",
+     ["staff", "frost"], "shaft",
+     Canvas().line(0, 1, ">/ir┐", {}, t("button"), v(3), v(9))
+             .line(0, 2, "occ─|*o", *caps(1, 2), {}, cast(["orb_fuse", "rime_ring"], level=1))
+             .line(0, 3, "occ/*o", *caps(1, 2), t("button"), cast(["orb_fuse", "rime_ring"], level=1)),
+     "close:button run:3 open:button run:10 cast:1 run:50 cast:2")
+wild("wild_storm_caller", "Storm Caller", "Wet, at night, with an enemy near: the trident calls a leaping bolt on them every second or so",
+     ["staff", "storm"], "shaft",
+     Canvas().line(1, 0, "┌r┬─────┐", v(2))
+             .line(0, 1, ">+─|<    │", {}, v(1), {}, {})
+             .line(0, 2, "occccc///|*o", *caps(2, 5), t("wet"), t("night"), t("enemy"), {},
+                   cast(["relay", "arc_bolt"], at="nearest", level=2)),
+     "run:60 cast:0 close:wet close:night run:60 cast:0 close:enemy run:120 cast>=2")
+wild("wild_seeker_bow", "Seeker Bow", "Flip the switch to mark the nearest enemy; while it is marked, the key looses seeking shards",
+     ["staff", "bow"], "shaft",
+     Canvas().line(0, 1, ">/───┬─*o", {}, t("switch"), cast(["lantern", "whisper"], at="nearest"))
+             .line(0, 2, "occc/|*o", *caps(3, 3), t("button"), {}, cast(["true_aim", "seeker", "puncture", "shard"], at="nearest", level=3)),
+     "close:button run:20 cast:0 close:switch run:40 cast>=3")
+
+# Shields
+wild("wild_grudge", "Grudge", "For two seconds after a blow, raising the shield mirrors shards back at whoever struck",
+     ["shield", "defence"], "boss",
+     Canvas().line(2, 5, ">/i┐", {}, t("struck"), v(2))
+             .line(0, 6, "occc/|*o", *caps(1, 3), t("sneak"), {}, cast(["mirror", "ricochet", "shard"], at="striker", level=1)),
+     "close:sneak run:20 cast:0 open:sneak tap:struck run:2 close:sneak run:5 cast>=1")
+wild("wild_turtle_clock", "Turtle Clock", "Hide behind the shield and a clock opens a healing ring at your feet every few seconds",
+     ["shield", "healing"], "boss",
+     Canvas().line(1, 4, "┌r┬──┐", v(6))
+             .line(0, 5, ">+─|<", {}, v(1), {}, {}).put(6, 5, "│")
+             .line(0, 6, "occc/─|*o", *caps(1, 3), t("sneak"), {}, cast(["balm_ring"], at="self", origin="feet", level=1)),
+     "run:80 cast:0 close:sneak run:120 cast>=2")
+
+# Helmets
+wild("wild_sonar", "Sonar", "At night with an enemy near, a clock pings the nearest one with a lit whisper; sneak to hush it",
+     ["helmet", "utility"], "helm",
+     Canvas().line(4, 4, "┌r┬─┐", v(6))
+             .line(0, 5, ">///+─|<*", {}, t("night"), t("enemy"), t("sneak", closed=True), v(1), {}, {},
+                   faced(cast(["lantern", "whisper"], at="nearest"), "south"))
+             .put(8, 6, "o"),
+     "close:night close:enemy run:120 cast>=2 close:sneak run:3 cast>=2 run:80 new:0")
+wild("wild_ejector_seat", "Ejector Seat", "Hit while nearly dead: a dart throws you skyward, and a ring catches you as you land",
+     ["helmet", "travel"], "helm",
+     Canvas().line(0, 4, "occ//*o", *caps(1, 2), t("low"), t("struck"), cast(["blink_dart"], at="up", origin="eyes", level=1))
+             .line(2, 5, ">/i┐", {}, t("falling"), v(1))
+             .line(0, 6, "occ/─|r*o", *caps(1, 2), t("falling", closed=True), {}, v(1), cast(["uplift_ring"], at="self", origin="feet", level=1)),
+     "close:low tap:struck run:20 cast:1 close:falling run:20 cast:1 open:falling run:20 cast:2")
+
+# Chestplates
+wild("wild_reactor_heart", "Reactor Heart", "Catch fire and count down: embers, a fire wake, three embers, then a blast. Water stops it",
+     ["chestplate", "fire"], "chest",
+     Canvas().line(0, 2, ">//r┬r─┬r─┬r─┐", {}, t("wet", closed=True), t("burning"), v(2), v(2), v(2), v(2))
+             .line(0, 3, "occ─|*o│  │  │", *caps(1, 2), {}, cast(["ember"], level=1))
+             .line(0, 4, "oc─────|*o│  │", v(1), {}, cast(["fire_wake", "shard"], level=1))
+             .line(0, 5, "oc────────|*o│", v(2), {}, cast(["trident", "ember", "ember", "ember"], level=2))
+             .line(0, 6, "oc───────────|*o", v(2), {}, cast(["volatile", "detonation"], at="self", origin="feet", level=2)),
+     "close:wet close:burning run:60 cast:0 open:wet run:100 cast>=4")
+wild("wild_second_wind", "Second Wind", "Be hit again and again for four and a half seconds and a ring heals you and lifts the crowd off",
+     ["chestplate", "healing"], "chest",
+     Canvas().line(2, 2, ">/ir┐", {}, t("struck"), v(2), v(9))
+             .line(0, 3, "occ───|*o", *caps(2, 2), {}, cast(["balm_ring", "uplift_ring"], at="self", origin="feet", level=2)),
+     "tap:struck run:30 cast:0 " + taps("struck", 7, 10) + " cast>=1")
+
+# Leggings
+wild("wild_gearbox", "Gearbox", "Sneak to run needles ahead; the switch is a gear stick between a frost wake and a fire wake",
+     ["leggings", "frost", "fire"], "legs",
+     Canvas().line(0, 0, ">/─┐", {}, t("switch"))
+             .line(0, 1, ">/┬|*o", {}, t("sneak"), {}, cast(["frost_wake", "needle"], origin="feet"))
+             .line(2, 2, "└|*o", v(1), cast(["fire_wake", "needle"], origin="feet"))
+             .line(0, 3, ">/─┘", {}, t("switch", closed=True)),
+     "run:20 cast:0 close:sneak run:20 cast>=2 close:switch run:20 cast>=4")
+wild("wild_afterburner", "Afterburner", "The longer you creep, the hotter your wake: needles, then fire, then a storm ring at your feet",
+     ["leggings", "fire", "storm"], "legs",
+     Canvas().line(0, 0, ">/r┬r┬r┐", {}, t("sneak"), v(2), v(4), v(4))
+             .line(3, 1, "* *", faced(cast(["haste", "needle"], origin="feet"), "south"), faced(cast(["fire_wake", "needle"], origin="feet"), "south"))
+             .put(7, 1, "│").line(3, 2, "o o").put(7, 2, "│")
+             .line(0, 3, "occc───|*o", *caps(1, 3), {}, cast(["storm_ring"], at="self", origin="feet", level=1)),
+     "close:sneak run:20 cast>=1 run:100 cast>=6")
+
+# Boots
+wild("wild_meteor_landing", "Meteor Landing", "Nothing while you fall; the moment you land, a storm ring breaks out under you, three landings",
+     ["boots", "storm"], "boots",
+     Canvas().line(2, 4, ">/i┐", {}, t("falling"), v(1))
+             .line(0, 5, "occc/|r*o", *caps(3, 3), t("falling", closed=True), {}, v(1), cast(["storm_ring"], at="self", origin="feet", level=3)),
+     "close:falling run:30 cast:0 open:falling run:20 cast:1 close:falling run:30 open:falling run:20 cast:2")
+wild("wild_moon_steps", "Moon Steps", "A double jump that only works under the moon: pull the pin in mid-air at night",
+     ["boots", "travel"], "boots",
+     Canvas().line(0, 4, "occc///*o", *caps(1, 3), t("night"), t("airborne"), t("pin"), cast(["uplift_ring"], at="self", origin="feet", level=1)),
+     "close:airborne tap:pin run:20 cast:0 close:night tap:pin run:20 cast:1")
+
+# Shells
+wild("wild_airburst", "Airburst", "A second into its flight it sprays six shards at the nearest enemy, then blasts where it lands",
+     ["shell", "grenade"], "shell",
+     Canvas().line(2, 3, ">/ir┐", {}, t("thrown"), v(2), v(2))
+             .line(0, 4, "oc────|*o", v(2), {}, cast(["hexad", "shard"], at="nearest", level=2))
+             .line(0, 5, "oc/*o", v(2), t("landed"), cast(["detonation"], at="self", level=2)),
+     "tap:thrown run:40 cast:1 close:landed run:40 cast:2")
+wild("wild_patient_mine", "Patient Mine", "It waits for an enemy to linger beside it for a second and a half, and ignores those passing by",
+     ["shell", "trap"], "shell",
+     Canvas().line(1, 3, ">//r┐", {}, t("landed"), t("enemy"), v(3))
+             .line(0, 4, "occ──|*o", *caps(2, 2), {}, cast(["volatile", "detonation"], at="nearest", level=2)),
+     "close:landed close:enemy run:10 open:enemy run:5 close:enemy run:10 cast:0 run:15 cast>=1")
+wild("wild_hot_potato", "Hot Potato", "Pull the pin and you have four seconds: thrown or not, it goes off",
+     ["shell", "grenade"], "shell",
+     Canvas().line(1, 3, ">/r┐", {}, t("pin", closed=True), v(8))
+             .line(0, 4, "oc──|*o", v(2), {}, cast(["weight", "volatile", "detonation"], at="self", level=2)),
+     "close:pin run:100 cast:0 open:pin run:30 cast:0 run:20 cast:1")
+
+# Slabs
+wild("wild_red_light_green_light", "Red Light, Green Light", "A clock flips the slab red and green: step on it on red and it blows; on green, it heals",
+     ["slab", "trap", "logic-game"], "slab",
+     Canvas().line(1, 1, "┌r┬i┐", v(6), v(2))
+             .line(0, 2, ">+─|<│", {}, v(1), {}, {})
+             .line(5, 3, "├────┐")
+             .line(2, 4, ">+─|<", {}, {}, {}, {}).put(10, 4, "│").put(3, 5, "│").put(10, 5, "│")
+             .put(3, 6, "│").line(6, 6, "occ/|*o", *caps(1, 2), t("stepped"), {}, cast(["detonation"], at="self", level=1))
+             .line(3, 7, "└──┐")
+             .line(0, 8, "occc/─|*o", *caps(1, 3), t("stepped"), {}, cast(["balm_ring"], at="self", level=1)),
+     "run:40 cast:0 close:stepped run:200 cast>=4")
+wild("wild_combination_lock", "Combination Lock", "Step on, off and on again within two seconds and it lifts you; walking over does nothing",
+     ["slab", "secret"], "slab",
+     Canvas().line(0, 6, ">/i/i┐", {}, t("stepped"), v(2), t("stepped", closed=True), v(1))
+             .line(0, 7, "occc/|r*o", *caps(1, 3), t("stepped"), {}, v(1), cast(["uplift_ring"], at="self", level=1)),
+     "close:stepped run:40 cast:0 open:stepped run:10 cast:0 close:stepped run:40 cast:1 open:stepped run:100 close:stepped run:20 new:0")
+wild("wild_lever_turret", "Lever Turret", "A floor turret on a lever: while it is powered, a seeking shard a second at the nearest enemy",
+     ["slab", "turret"], "slab",
+     Canvas().line(1, 0, "┌r┬──────┐", v(2))
+             .line(0, 1, ">+─|<", {}, v(1), {}, {}).put(10, 1, "│")
+             .line(0, 2, "occcc//───|*o", *caps(2, 4), t("powered"), t("enemy"), {},
+                   cast(["seeker", "true_aim", "puncture", "shard"], at="nearest", level=2)),
+     "close:enemy run:40 cast:0 close:powered run:80 cast>=2")
+
+# Charms
+wild("wild_gamblers_die", "Gambler's Die", "Every blow you take is answered at the striker by something at random",
+     ["charm", "chaos"], "charm",
+     Canvas().line(0, 4, "occcc/*o", *caps(1, 4), t("struck"), cast(["wild_verse", "blind_draw", "wild_bolt"], at="striker", level=1)),
+     "tap:struck run:20 cast:1 tap:struck run:20 cast:2")
+wild("wild_phoenix_feather", "Phoenix Feather", "Stay nearly dead for two whole seconds and a ring heals you and lifts what is round you",
+     ["charm", "healing"], "charm",
+     Canvas().line(1, 3, ">/r┐", {}, t("low"), v(4))
+             .line(0, 4, "occ─|*o", *caps(2, 2), {}, cast(["balm_ring", "uplift_ring"], at="self", origin="feet", level=2)),
+     "close:low run:10 open:low run:10 close:low run:15 cast:0 run:10 cast>=1")
+
+# Machine cores
+wild("wild_flak_battery", "Flak Battery", "In a turret: free needles at its target, and blasts only while its network can pay for them",
+     ["core", "turret"], "core",
+     Canvas().line(0, 5, ">/*o", {}, t("sighted"), cast(["needle"], at="nearest"))
+             .line(0, 6, "occcc//*o", *caps(2, 4), t("fed"), t("sighted"), cast(["volatile", "detonation"], at="nearest", level=2)),
+     "close:sighted run:20 cast>=2 close:fed run:30 cast>=5")
+wild("wild_morse_beacon", "Morse Beacon", "In a relay: one pulse in plays a dot, a dot and a dash out of its front",
+     ["core", "relay"], "core",
+     Canvas().line(2, 5, "┌iro", v(2), v(3))
+             .line(0, 6, ">/┼io", {}, t("powered"), v(1))
+             .line(2, 7, "└iro", v(3), v(6)),
+     "tap:powered run:60 cast:0")
+wild("wild_tripwire_handshake", "Tripwire Handshake", "In a turret beside a Watcher relay: it fires only when the relay ahead of it sees the target too",
+     ["core", "turret"], "core",
+     Canvas().line(0, 6, "occcc//*o", *caps(2, 4), t("powered"), t("sighted"), cast(["relay", "arc_bolt"], at="nearest", level=2)),
+     "close:sighted run:20 cast:0 close:powered run:20 cast>=1")
 
 # ---------------------------------------------------------------- start here: one idea each
 
@@ -360,10 +654,10 @@ def catalogue(documents):
     groups = {}
     for key, document in documents:
         tags = document["tags"]
-        group = ("Start here" if "start-here" in tags else "Logic" if "logic" in tags
+        group = ("Wild circuits" if "wild" in tags else "Start here" if "start-here" in tags else "Logic" if "logic" in tags
                  else "Forge runes" if "forge-runes" in tags else document["plate"])
         groups.setdefault(group, []).append((key, document))
-    order = ["Start here", "Logic"] + (["Forge runes"] if "Forge runes" in groups else []) + [plate for plate in ITEMS if plate in groups]
+    order = ["Wild circuits", "Start here", "Logic"] + (["Forge runes"] if "Forge runes" in groups else []) + [plate for plate in ITEMS if plate in groups]
     titles = {"blade": "Swords", "head": "Axes", "shaft": "Staffs", "boss": "Shields", "helm": "Helmets",
               "chest": "Chestplates", "legs": "Leggings", "boots": "Boots", "shell": "Shells (thrown)",
               "slab": "Slabs (set down)", "charm": "Charms (carried)",

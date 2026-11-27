@@ -1,0 +1,23 @@
+{
+  "magical_inscription": 1,
+  "name": "Patient Mine",
+  "about": "It waits for an enemy to linger beside it for a second and a half, and ignores those passing by",
+  "tags": ["wild", "shell", "trap"],
+  "check": "close:landed close:enemy run:10 open:enemy run:5 close:enemy run:10 cast:0 run:15 cast>=1",
+  "plate": "shell",
+  "rows": [
+    "",
+    "",
+    "",
+    " >//r┐",
+    "occ──|*o"
+  ],
+  "parts": [
+    {"at": [2, 3], "trigger": "landed"},
+    {"at": [3, 3], "trigger": "enemy"},
+    {"at": [4, 3], "value": 3},
+    {"at": [1, 4], "value": 2},
+    {"at": [2, 4], "value": 2},
+    {"at": [6, 4], "spell": {"verses": ["magical:volatile", "magical:detonation"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

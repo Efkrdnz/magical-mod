@@ -6,6 +6,47 @@ or take it ready-cut from the **Inscription Examples** creative tab. The inscrip
 
 Arcane Engineering is by Gorilla of Destiny (@gorillaofdestiny_dnd); every design here is ours.
 
+## Wild circuits
+
+| Example | Key | On | When | What it does |
+|---|---|---|---|---|
+| Afterburner | `wild_afterburner` | netherite leggings | sneaking | The longer you creep, the hotter your wake: needles, then fire, then a storm ring at your feet |
+| Airburst | `wild_airburst` | inscribed shell | landed + thrown | A second into its flight it sprays six shards at the nearest enemy, then blasts where it lands |
+| Combination Lock | `wild_combination_lock` | inscribed slab | stepped on | Step on, off and on again within two seconds and it lifts you; walking over does nothing |
+| Countdown Blade | `wild_countdown_blade` | netherite sword | always | A thrust that lands arms a slot of V; two ticks later it goes off in whatever was struck |
+| Crescendo | `wild_crescendo` | netherite sword | strike | Keep striking: a bolt after half a second, shards after one and a half, a blast after three |
+| Drum Roll | `wild_drum_roll` | netherite sword | always | Every slash rolls three needles after it: one on the hit, then at four ticks, then at eight |
+| Echo Staff | `wild_echo_staff` | netherite staff | key held | Every orb you cast comes back once on its own, four and a half seconds later |
+| Ejector Seat | `wild_ejector_seat` | netherite helmet | falling + low health + struck | Hit while nearly dead: a dart throws you skyward, and a ring catches you as you land |
+| Elemental Rotary | `wild_elemental_rotary` | netherite sword | night | Slash in fire, Thrust in frost, and a Spin that burns with lightning only at night |
+| Flak Battery | `wild_flak_battery` | machine core | network has mana + target in sight | In a turret: free needles at its target, and blasts only while its network can pay for them |
+| Gambler's Die | `wild_gamblers_die` | inscribed charm | struck | Every blow you take is answered at the striker by something at random |
+| Gatling | `wild_gatling` | netherite staff | key held | Hold the key and voices join one by one: needles, then orbs, then wild bolts, then aimed needles |
+| Gearbox | `wild_gearbox` | netherite leggings | key tapped (switch) + sneaking | Sneak to run needles ahead; the switch is a gear stick between a frost wake and a fire wake |
+| Gravedigger | `wild_gravedigger` | netherite axe | always | Two ticks after a slam, stone closes over whatever it hit |
+| Grudge | `wild_grudge` | shield | sneaking + struck | For two seconds after a blow, raising the shield mirrors shards back at whoever struck |
+| Hot Potato | `wild_hot_potato` | inscribed shell | pin | Pull the pin and you have four seconds: thrown or not, it goes off |
+| Last Words | `wild_last_words` | netherite sword | low health + strike | Nearly dead for two whole seconds, and your next strike spends a slot of V on eight shards |
+| Lever Turret | `wild_lever_turret` | inscribed slab | enemy near + redstone signal | A floor turret on a lever: while it is powered, a seeking shard a second at the nearest enemy |
+| Meteor Landing | `wild_meteor_landing` | netherite boots | falling | Nothing while you fall; the moment you land, a storm ring breaks out under you, three landings |
+| Metronome Duel | `wild_metronome_duel` | netherite sword | swing | A clock beats in the blade: only a swing that lands on the beat throws a keen shard |
+| Moon Steps | `wild_moon_steps` | netherite boots | in the air + night + pin | A double jump that only works under the moon: pull the pin in mid-air at night |
+| Morse Beacon | `wild_morse_beacon` | machine core | redstone signal | In a relay: one pulse in plays a dot, a dot and a dash out of its front |
+| Parry Window | `wild_parry_window` | netherite sword | struck + swing | Swing back within a second of being hit and the blow is mirrored back at whoever struck |
+| Patient Mine | `wild_patient_mine` | inscribed shell | enemy near + landed | It waits for an enemy to linger beside it for a second and a half, and ignores those passing by |
+| Pendulum | `wild_pendulum` | netherite axe | in the air + swing | Swing in the air: a ring throws you up, and as it fires it sends a storm ring after you |
+| Phoenix Feather | `wild_phoenix_feather` | inscribed charm | low health | Stay nearly dead for two whole seconds and a ring heals you and lifts what is round you |
+| Reactor Heart | `wild_reactor_heart` | netherite chestplate | burning + wet | Catch fire and count down: embers, a fire wake, three embers, then a blast. Water stops it |
+| Red Light, Green Light | `wild_red_light_green_light` | inscribed slab | stepped on | A clock flips the slab red and green: step on it on red and it blows; on green, it heals |
+| Second Wind | `wild_second_wind` | netherite chestplate | struck | Be hit again and again for four and a half seconds and a ring heals you and lifts the crowd off |
+| Seeker Bow | `wild_seeker_bow` | netherite staff | key held + key tapped (switch) | Flip the switch to mark the nearest enemy; while it is marked, the key looses seeking shards |
+| Sneak Tempo | `wild_sneak_tempo` | netherite sword | sneaking | A needle four ticks after every slash; sneak, and a second follows at eight |
+| Sonar | `wild_sonar` | netherite helmet | enemy near + night + sneaking | At night with an enemy near, a clock pings the nearest one with a lit whisper; sneak to hush it |
+| Storm Caller | `wild_storm_caller` | netherite staff | enemy near + night + wet | Wet, at night, with an enemy near: the trident calls a leaping bolt on them every second or so |
+| Tripwire Handshake | `wild_tripwire_handshake` | machine core | redstone signal + target in sight | In a turret beside a Watcher relay: it fires only when the relay ahead of it sees the target too |
+| Turtle Clock | `wild_turtle_clock` | shield | sneaking | Hide behind the shield and a clock opens a healing ring at your feet every few seconds |
+| Woodsman's Chain | `wild_woodsmans_chain` | netherite axe | strike | A strike's bolt fires a second one off its back, which leaps to whoever is nearest |
+
 ## Start here
 
 | Example | Key | On | When | What it does |

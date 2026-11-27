@@ -1,0 +1,24 @@
+{
+  "magical_inscription": 1,
+  "name": "Lever Turret",
+  "about": "A floor turret on a lever: while it is powered, a seeking shard a second at the nearest enemy",
+  "tags": ["wild", "slab", "turret"],
+  "check": "close:enemy run:40 cast:0 close:powered run:80 cast>=2",
+  "plate": "slab",
+  "rows": [
+    " ┌r┬──────┐",
+    ">+─|<     │",
+    "occcc//───|*o"
+  ],
+  "parts": [
+    {"at": [2, 0], "value": 2},
+    {"at": [1, 1], "value": 1},
+    {"at": [1, 2], "value": 2},
+    {"at": [2, 2], "value": 2},
+    {"at": [3, 2], "value": 2},
+    {"at": [4, 2], "value": 2},
+    {"at": [5, 2], "trigger": "powered"},
+    {"at": [6, 2], "trigger": "enemy"},
+    {"at": [11, 2], "spell": {"verses": ["magical:seeker", "magical:true_aim", "magical:puncture", "magical:shard"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

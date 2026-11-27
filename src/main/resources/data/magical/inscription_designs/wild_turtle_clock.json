@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Turtle Clock",
+  "about": "Hide behind the shield and a clock opens a healing ring at your feet every few seconds",
+  "tags": ["wild", "shield", "healing"],
+  "check": "run:80 cast:0 close:sneak run:120 cast>=2",
+  "plate": "boss",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    " ┌r┬──┐",
+    ">+─|< │",
+    "occc/─|*o"
+  ],
+  "parts": [
+    {"at": [2, 4], "value": 6},
+    {"at": [1, 5], "value": 1},
+    {"at": [1, 6], "value": 1},
+    {"at": [2, 6], "value": 1},
+    {"at": [3, 6], "value": 1},
+    {"at": [4, 6], "trigger": "sneak"},
+    {"at": [7, 6], "spell": {"verses": ["magical:balm_ring"], "from": "feet", "at": "self"}, "value": 1}
+  ]
+}

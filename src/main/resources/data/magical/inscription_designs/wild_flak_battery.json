@@ -1,0 +1,28 @@
+{
+  "magical_inscription": 1,
+  "name": "Flak Battery",
+  "about": "In a turret: free needles at its target, and blasts only while its network can pay for them",
+  "tags": ["wild", "core", "turret"],
+  "check": "close:sighted run:20 cast>=2 close:fed run:30 cast>=5",
+  "plate": "core",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "",
+    ">/*o",
+    "occcc//*o"
+  ],
+  "parts": [
+    {"at": [1, 5], "trigger": "sighted"},
+    {"at": [2, 5], "spell": {"verses": ["magical:needle"], "from": "plate", "at": "nearest"}},
+    {"at": [1, 6], "value": 2},
+    {"at": [2, 6], "value": 2},
+    {"at": [3, 6], "value": 2},
+    {"at": [4, 6], "value": 2},
+    {"at": [5, 6], "trigger": "fed"},
+    {"at": [6, 6], "trigger": "sighted"},
+    {"at": [7, 6], "spell": {"verses": ["magical:volatile", "magical:detonation"], "from": "plate", "at": "nearest"}, "value": 2}
+  ]
+}

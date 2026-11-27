@@ -1,0 +1,26 @@
+{
+  "magical_inscription": 1,
+  "name": "Meteor Landing",
+  "about": "Nothing while you fall; the moment you land, a storm ring breaks out under you, three landings",
+  "tags": ["wild", "boots", "storm"],
+  "check": "close:falling run:30 cast:0 open:falling run:20 cast:1 close:falling run:30 open:falling run:20 cast:2",
+  "plate": "boots",
+  "rows": [
+    "",
+    "",
+    "",
+    "",
+    "  >/i┐",
+    "occc/|r*o"
+  ],
+  "parts": [
+    {"at": [3, 4], "trigger": "falling"},
+    {"at": [4, 4], "value": 1},
+    {"at": [1, 5], "value": 3},
+    {"at": [2, 5], "value": 3},
+    {"at": [3, 5], "value": 3},
+    {"at": [4, 5], "trigger": "falling", "closed": true},
+    {"at": [6, 5], "value": 1},
+    {"at": [7, 5], "spell": {"verses": ["magical:storm_ring"], "from": "feet", "at": "self"}, "value": 3}
+  ]
+}

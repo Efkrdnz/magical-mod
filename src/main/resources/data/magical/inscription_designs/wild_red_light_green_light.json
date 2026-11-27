@@ -1,0 +1,33 @@
+{
+  "magical_inscription": 1,
+  "name": "Red Light, Green Light",
+  "about": "A clock flips the slab red and green: step on it on red and it blows; on green, it heals",
+  "tags": ["wild", "slab", "trap", "logic-game"],
+  "check": "run:40 cast:0 close:stepped run:200 cast>=4",
+  "plate": "slab",
+  "rows": [
+    "",
+    " ┌r┬i┐",
+    ">+─|<│",
+    "     ├────┐",
+    "  >+─|<   │",
+    "   │      │",
+    "   │  occ/|*o",
+    "   └──┐",
+    "occc/─|*o"
+  ],
+  "parts": [
+    {"at": [2, 1], "value": 6},
+    {"at": [4, 1], "value": 2},
+    {"at": [1, 2], "value": 1},
+    {"at": [7, 6], "value": 1},
+    {"at": [8, 6], "value": 1},
+    {"at": [9, 6], "trigger": "stepped"},
+    {"at": [11, 6], "spell": {"verses": ["magical:detonation"], "from": "plate", "at": "self"}, "value": 1},
+    {"at": [1, 8], "value": 1},
+    {"at": [2, 8], "value": 1},
+    {"at": [3, 8], "value": 1},
+    {"at": [4, 8], "trigger": "stepped"},
+    {"at": [7, 8], "spell": {"verses": ["magical:balm_ring"], "from": "plate", "at": "self"}, "value": 1}
+  ]
+}

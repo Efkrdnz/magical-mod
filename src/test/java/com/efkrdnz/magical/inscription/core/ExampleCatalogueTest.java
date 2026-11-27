@@ -77,6 +77,24 @@ class ExampleCatalogueTest {
     }
 
     @Test
+    void theWildCircuitsComeFirstAndCoverEveryPlate() {
+        List<DesignFile.Entry> sorted = new ArrayList<>();
+        for (Shipped each : shipped().values()) {
+            sorted.add(each.entry());
+        }
+        sorted.sort(Examples.ORDER);
+        long wild = sorted.stream().filter(entry -> entry.tags().contains(Examples.WILD)).count();
+        assertTrue(wild >= 30, "only " + wild + " wild circuits");
+        for (int i = 0; i < wild; i++) {
+            assertTrue(sorted.get(i).tags().contains(Examples.WILD), "a tame design among the first: " + sorted.get(i).key());
+        }
+        for (PlateKind plate : PlateKind.values()) {
+            assertTrue(sorted.stream().anyMatch(entry -> entry.plate() == plate && entry.tags().contains(Examples.WILD)),
+                    "no wild circuit on a " + plate);
+        }
+    }
+
+    @Test
     void eachIsNamedSaidAndTagged() {
         Set<String> names = new HashSet<>();
         for (Map.Entry<String, Shipped> each : shipped().entrySet()) {
