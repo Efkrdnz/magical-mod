@@ -69,6 +69,24 @@ BEASTS = {
     },
 }
 
+# The Ashmane Lion: one spec for the sandy coat and the Apex's white mane, which share a UV.
+LION = {
+    "grey": [
+        (whole(132, 45, 6, 4, 5), 0.85),   # the muzzle
+        (whole(154, 45, 5, 2, 5), 0.75),   # the jaw
+        (whole(72, 69, 9, 1, 2), 0.65),    # the brow
+        (whole(192, 25, 9, 8, 7), 0.40),   # the head
+    ],
+    "frost": [
+        (top(98, 0, 11, 11, 10), 0.55),    # the shoulders
+        (top(140, 0, 10, 9, 10), 0.50),    # the back
+        (top(40, 25, 10, 10, 8), 0.50),    # the haunch
+    ],
+    "scars": sides(98, 0, 11, 11, 10) + sides(140, 0, 10, 9, 10) + sides(40, 25, 10, 10, 8),
+}
+BEASTS["ashmane_lion"] = LION
+BEASTS["ashmane_lion_apex"] = LION
+
 SILVER = (176, 182, 190)
 
 

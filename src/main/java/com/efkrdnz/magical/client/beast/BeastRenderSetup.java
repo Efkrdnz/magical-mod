@@ -22,6 +22,8 @@ public final class BeastRenderSetup {
         event.registerLayerDefinition(ThunderhornWolfModel.LAYER_LOCATION, ThunderhornWolfModel::createBodyLayer);
         event.registerLayerDefinition(com.efkrdnz.magical.client.model.beast.IroncladBearModel.LAYER_LOCATION,
                 com.efkrdnz.magical.client.model.beast.IroncladBearModel::createBodyLayer);
+        event.registerLayerDefinition(com.efkrdnz.magical.client.model.beast.AshmaneLionModel.LAYER_LOCATION,
+                com.efkrdnz.magical.client.model.beast.AshmaneLionModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -32,5 +34,8 @@ public final class BeastRenderSetup {
         event.registerEntityRenderer(MagicalEntities.IRONCLAD_BEAR.get(), com.efkrdnz.magical.client.renderer.beast.IroncladBearRenderer::new);
         event.registerEntityRenderer(MagicalEntities.IRON_PLATE.get(), com.efkrdnz.magical.client.renderer.beast.IronPlateRenderer::new);
         event.registerEntityRenderer(MagicalEntities.STONE_RING.get(), com.efkrdnz.magical.client.renderer.beast.StoneRingRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.ASHMANE_LION.get(), com.efkrdnz.magical.client.renderer.beast.AshmaneLionRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.EMBER.get(), com.efkrdnz.magical.client.renderer.beast.EmberRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.LION_FIRE.get(), com.efkrdnz.magical.client.renderer.beast.LionFireRenderer::new);
     }
 }

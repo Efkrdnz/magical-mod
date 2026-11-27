@@ -59,12 +59,42 @@ public final class BeastCommands {
                     return each(c.getSource(), (b, p) -> b.storeForCapture(Math.min(amount, IroncladRules.storeCap(b.beastRank()))));
                 })));
         event.getDispatcher().register(Commands.literal("magical-debug").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("beast").then(bear).then(arena())));
+                .then(Commands.literal("beast").then(bear).then(lion()).then(arena())));
+    }
+
+    // ------------------------------------------------------------------ the lion
+
+    private static final String[] LION_MOVES = {"swipe", "spit", "roar", "leap", "sun", "douse"};
+
+    /**
+     * {@code lion <move>} makes every Ashmane Lion within 32 blocks do that move at the player now;
+     * {@code lion hunt} has each hunt only the player; {@code lion mane <0-12>} sets the mane.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> lion() {
+        LiteralArgumentBuilder<CommandSourceStack> lion = Commands.literal("lion");
+        for (String move : LION_MOVES) {
+            lion.then(Commands.literal(move).executes(c -> eachLion(c.getSource(), (l, p) -> l.force(move, p))));
+        }
+        lion.then(Commands.literal("hunt").executes(c -> eachLion(c.getSource(), (l, p) -> l.fixQuarry(p))));
+        lion.then(Commands.literal("mane").then(Commands.argument("value", DoubleArgumentType.doubleArg(0, com.efkrdnz.magical.beast.lion.Mane.MAX))
+                .executes(c -> {
+                    double value = DoubleArgumentType.getDouble(c, "value");
+                    return eachLion(c.getSource(), (l, p) -> l.setMane(value));
+                })));
+        return lion;
+    }
+
+    private static int eachLion(CommandSourceStack source, java.util.function.BiConsumer<AshmaneLionEntity, ServerPlayer> act)
+            throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        List<AshmaneLionEntity> lions = Bodies.of(player.serverLevel(), AshmaneLionEntity.class, player.getBoundingBox().inflate(REACH));
+        lions.forEach(l -> act.accept(l, player));
+        return lions.size();
     }
 
     // ------------------------------------------------------------------ the arena
 
-    private static final String[] BEASTS = {"wolf", "bear"};
+    private static final String[] BEASTS = {"wolf", "bear", "lion"};
     private static final String[] AGES = {"yearling", "prime", "grizzled"};
 
     /**
@@ -107,15 +137,20 @@ public final class BeastCommands {
         java.util.List<net.minecraft.world.entity.Mob> beastSide = new java.util.ArrayList<>();
         java.util.List<net.minecraft.world.entity.Mob> golemSide = new java.util.ArrayList<>();
         for (int i = 0; i < beasts; i++) {
-            net.minecraft.world.entity.Mob beast = kind.equals("wolf")
-                    ? MagicalEntities.THUNDERHORN_WOLF.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND)
-                    : MagicalEntities.IRONCLAD_BEAR.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            net.minecraft.world.entity.Mob beast = switch (kind) {
+                case "wolf" -> MagicalEntities.THUNDERHORN_WOLF.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                case "lion" -> MagicalEntities.ASHMANE_LION.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                default -> MagicalEntities.IRONCLAD_BEAR.get().create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            };
             if (beast instanceof ThunderhornWolfEntity wolf) {
                 wolf.setAge(age, true);
                 wolf.setRank(rank, true);
             } else if (beast instanceof IroncladBearEntity ironclad) {
                 ironclad.setAge(age, true);
                 ironclad.setRank(rank, true);
+            } else if (beast instanceof AshmaneLionEntity lion) {
+                lion.setAge(age, true);
+                lion.setRank(rank, true);
             }
             double spread = beast.getBbWidth() + 1.0;
             place(level, beast, middle.add(side.scale(6)).add(forward.scale((i - (beasts - 1) * 0.5) * spread)), side.reverse());

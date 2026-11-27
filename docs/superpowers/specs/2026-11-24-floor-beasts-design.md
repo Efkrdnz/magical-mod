@@ -262,6 +262,15 @@ Tier 4+ magic passes the plates at every rank (the mod's rule: the apex answers 
 | IV Ancient | **Answers fire:** a fire spell that hits it lengthens the mane, and it roars back. |
 | V Apex | White mane, heat field around it. Immune to fire. **Signature, Sun Roar:** a closing ring of fire with one gap, where the mane is thinnest. |
 
+**Built 2026-11-27**, with these readings (the user's defaults): shoulder 1.0/1.4/2.0/2.8/3.8; the mane is a
+value 0..12 shown as four collars, fed 1 by each body it sets alight, 1 a second on burning ground from the
+Elder and 3 by a fire spell from the Ancient, grown back a point every 3 s while dry, spent 4 by a roar and
+wholly by the Sun Roar, halved by water. Its fire scales x0.5 (bare) to x1.25 (full); at level 0 it resists
+nothing and cannot roar, and for 3 s after a roar it cannot roar again. Answering fire is for spells only
+(vanilla fire is resisted by rank), once in 6 s. The Sun Roar's ring is radius 16 closing over 4 s; its gap
+is behind the lion (where the mane is thinnest: the back of the neck), 30 degrees plus 15 for each level
+below full. The heat field reaches 3 + scale blocks. Physical share 0.5 for the ages.
+
 ## 5. Rimeplume Owl (stalker)
 **The animal:** it flies in silence and its eyes cannot move, so it turns its whole head.
 **The rule:** whatever it looks at freezes while standing still. Moving thaws.
@@ -405,4 +414,4 @@ the ground), Galestoop Falcon (dives from out of sight), Veil Fox (is not where 
 3. **Ages** (section "Ages"): `BeastAge` in the pure core, then on the wolf - numbers, habits,
    size, posture, glow, and placeholder coats until the painted ones arrive.
 4. **Ironclad Bear**, all five ranks and three ages: directional armour. Built 2026-11-27.
-5. The rest in any order, two or three at a time.
+5. The rest in any order, two or three at a time. The Ashmane Lion was built 2026-11-27.

@@ -521,6 +521,29 @@ public final class MagicalEntities {
                     .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
                     .build(key("stone_ring")));
 
+    /** The third floor beast. Base box at scale 1 (1.4 at the shoulder); the rank's scale attribute grows it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.AshmaneLionEntity>> ASHMANE_LION = ENTITY_TYPES.register(
+            "ashmane_lion",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.AshmaneLionEntity>of(com.efkrdnz.magical.entity.beast.AshmaneLionEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 1.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("ashmane_lion")));
+
+    /** An Ashmane's spat ember. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.EmberEntity>> EMBER = ENTITY_TYPES.register(
+            "ember",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.EmberEntity>of(com.efkrdnz.magical.entity.beast.EmberEntity::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("ember")));
+
+    /** An Ashmane's burning ground, or its Sun Roar's ring. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.LionFireEntity>> LION_FIRE = ENTITY_TYPES.register(
+            "lion_fire",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.LionFireEntity>of(com.efkrdnz.magical.entity.beast.LionFireEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("lion_fire")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummyEntity>> TRAINING_DUMMY = ENTITY_TYPES.register(
             "training_dummy",
             () -> EntityType.Builder.<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)

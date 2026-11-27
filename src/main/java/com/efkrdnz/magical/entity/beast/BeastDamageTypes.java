@@ -22,7 +22,22 @@ public final class BeastDamageTypes {
 
     public static final int LIGHTNING_NATURES = SpellNature.PLASMA.bit();
 
+    /**
+     * A beast's fire: vanilla burning's death message and its {@code is_fire} tag, so what does not
+     * burn is not hurt; the causing entity is the beast. Its natures are COMBUSTION and HEAT.
+     */
+    public static final ResourceKey<DamageType> BEAST_FIRE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "beast_fire"));
+
+    public static final int FIRE_NATURES = SpellNature.mask(SpellNature.COMBUSTION, SpellNature.HEAT);
+
     private BeastDamageTypes() {
+    }
+
+    /** {@code direct} is the ember, the burning ground or the ring that landed, or null for the beast itself. */
+    public static DamageSource fire(ServerLevel level, Entity direct, Entity beast) {
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BEAST_FIRE),
+                direct == null ? beast : direct, beast);
     }
 
     /** {@code direct} is the bolt, trail or arc that landed, or null when the beast struck itself. */

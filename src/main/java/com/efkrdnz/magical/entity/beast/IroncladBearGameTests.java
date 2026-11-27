@@ -215,39 +215,37 @@ public final class IroncladBearGameTests {
         });
     }
 
-    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "ironclad_8")
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "ironclad_8")
     public static void everyPlateLandsBeforeTheIronfallDoes(GameTestHelper helper) {
         // The plates fall round a landing nine blocks out, past the template's own chunk: keep the
         // chunks round it ticking, or they hang where they were thrown.
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(MIDDLE);
-        java.util.List<net.minecraft.world.level.ChunkPos> forced = new java.util.ArrayList<>();
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                net.minecraft.world.level.ChunkPos chunk = new net.minecraft.world.level.ChunkPos((origin.getX() >> 4) + dx, (origin.getZ() >> 4) + dz);
-                if (level.setChunkForced(chunk.x, chunk.z, true)) {
-                    forced.add(chunk);
-                }
-            }
-        }
-        IroncladBearEntity bear = bear(helper, MIDDLE, BeastRank.APEX, true);
+        BeastTestChunks.hold(level, origin);
+        // No AI until the ground is there, or it throws its plates at the husk while it waits.
+        IroncladBearEntity bear = bear(helper, MIDDLE, BeastRank.APEX, false);
         Husk quarry = husk(helper, bear.position().add(0, 0, 9));
         bear.fixQuarry(quarry);
-        helper.runAfterDelay(5, () -> bear.force("ironfall", quarry));
-        helper.runAfterDelay(5 + IroncladRules.IRONFALL_PLATES_LAND + 2, () -> {
-            AABB around = quarry.getBoundingBox().inflate(12);
-            var plates = helper.getLevel().getEntitiesOfClass(IronPlateEntity.class, around);
-            helper.assertTrue(plates.size() == IronPlateEntity.PLATES.length, "every plate is out: " + plates.size());
-            for (IronPlateEntity plate : plates) {
-                helper.assertTrue(Math.abs(plate.getY() - quarry.getY()) < 1.0, "a plate is down: " + plate.getY() + " vs " + quarry.getY());
-            }
-            helper.assertTrue(bear.getY() > quarry.getY() + 1.0, "while the bear is still in the air: " + bear.getY());
-            helper.assertFalse(bear.armour().plated(PlateArmour.Zone.BACK, BeastRank.APEX), "its back is bare while they are away");
-            plates.forEach(IronPlateEntity::discard);
-            bear.discard();
-            quarry.discard();
-            forced.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, false));
-            helper.succeed();
-        });
+        helper.startSequence()
+                .thenWaitUntil(() -> BeastTestChunks.ready(helper, origin, 24))
+                .thenExecute(() -> {
+                    bear.setNoAi(false);
+                    bear.force("ironfall", quarry);
+                })
+                .thenIdle(IroncladRules.IRONFALL_PLATES_LAND + 2)
+                .thenExecute(() -> {
+                    AABB around = quarry.getBoundingBox().inflate(12);
+                    var plates = helper.getLevel().getEntitiesOfClass(IronPlateEntity.class, around);
+                    helper.assertTrue(plates.size() == IronPlateEntity.PLATES.length, "every plate is out: " + plates.size());
+                    for (IronPlateEntity plate : plates) {
+                        helper.assertTrue(Math.abs(plate.getY() - quarry.getY()) < 1.0, "a plate is down: " + plate.getY() + " vs " + quarry.getY());
+                    }
+                    helper.assertTrue(bear.getY() > quarry.getY() + 1.0, "while the bear is still in the air: " + bear.getY());
+                    helper.assertFalse(bear.armour().plated(PlateArmour.Zone.BACK, BeastRank.APEX), "its back is bare while they are away");
+                    plates.forEach(IronPlateEntity::discard);
+                    bear.discard();
+                    quarry.discard();
+                })
+                .thenSucceed();
     }
 }
