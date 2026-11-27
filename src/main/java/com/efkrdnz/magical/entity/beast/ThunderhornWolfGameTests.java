@@ -242,8 +242,8 @@ public final class ThunderhornWolfGameTests {
         ThunderhornWolfEntity dark = wolf(helper, new BlockPos(0, 2, 2), BeastRank.APEX);
         dark.setCharges(0);
         helper.assertFalse(dark.streakToward(level, dark.position().add(0, 0, 10)), "dark horns, and it runs like a wolf");
-        ThunderhornWolfEntity elder = wolf(helper, new BlockPos(4, 2, 2), BeastRank.ELDER);
-        helper.assertFalse(elder.streakToward(level, elder.position().add(0, 0, 10)), "an Elder does not streak");
+        ThunderhornWolfEntity dire = wolf(helper, new BlockPos(4, 2, 2), BeastRank.DIRE);
+        helper.assertFalse(dire.streakToward(level, dire.position().add(0, 0, 10)), "a Dire does not streak");
         helper.succeed();
     }
 

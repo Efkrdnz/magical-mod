@@ -710,7 +710,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     }
 
     /**
-     * From the Ancient: across the ground at lightning speed to a flank of the quarry - the relay
+     * From the Elder: across the ground at lightning speed to a flank of the quarry - the relay
      * that cuts off where you will run - one leg a tick, each checked for footing and each leaving a
      * streak. Needs a lit horn and spends none.
      */
@@ -771,7 +771,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
 
     /**
      * A whole streak at once toward {@code goal}, for game tests and captures: false (and nothing
-     * moves) below the Ancient or with the horns dark.
+     * moves) below the Elder or with the horns dark.
      */
     public boolean streakToward(ServerLevel level, Vec3 goal) {
         if (!ThunderhornRules.streaks(beastRank()) || charges() <= 0) {

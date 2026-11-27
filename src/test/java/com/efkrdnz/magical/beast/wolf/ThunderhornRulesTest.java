@@ -95,8 +95,10 @@ class ThunderhornRulesTest {
     }
 
     @Test
-    void onlyTheAncientAndApexStreakAndTheApexMoreOften() {
-        assertFalse(ThunderhornRules.streaks(BeastRank.ELDER));
+    void fromTheElderTheyStreakFurtherAndMoreOftenByRank() {
+        assertFalse(ThunderhornRules.streaks(BeastRank.DIRE));
+        assertEquals(6, ThunderhornRules.streak(BeastRank.ELDER), EPS);
+        assertTrue(ThunderhornRules.streakCooldown(BeastRank.ANCIENT) < ThunderhornRules.streakCooldown(BeastRank.ELDER));
         assertEquals(8, ThunderhornRules.streak(BeastRank.ANCIENT), EPS);
         assertEquals(12, ThunderhornRules.streak(BeastRank.APEX), EPS);
         assertTrue(ThunderhornRules.streakCooldown(BeastRank.APEX) < ThunderhornRules.streakCooldown(BeastRank.ANCIENT));

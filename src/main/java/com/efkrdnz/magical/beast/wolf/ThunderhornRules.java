@@ -102,12 +102,12 @@ public final class ThunderhornRules {
     private static final double[] AURA = {0.0, 0.0, 0.35, 0.7, 1.0};
 
     /**
-     * Streaks: from the Ancient a hunting wolf crosses ground at lightning speed, in legs of
+     * Streaks: from the Elder a hunting wolf crosses ground at lightning speed, in legs of
      * {@link #STREAK_LEG} blocks a tick, to a flank of its quarry, leaving a bright trail that hurts
      * nobody. It needs a lit horn and spends none - dark horns, and it runs like a wolf.
      */
-    private static final double[] STREAK = {0, 0, 0, 8, 12};
-    private static final int[] STREAK_COOLDOWN = {0, 0, 0, 50, 25};
+    private static final double[] STREAK = {0, 0, 6, 8, 12};
+    private static final int[] STREAK_COOLDOWN = {0, 0, 70, 50, 25};
     public static final double STREAK_LEG = 4.5;
     public static final int STREAK_TRAIL_TICKS = 14;
     /** How far to the side of its quarry a streak ends, before its own half-width. */
