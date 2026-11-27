@@ -55,7 +55,7 @@ final class FinishGroup {
 
     /** What swords kill stands as it stood. */
     Staging staging(int at, CorpseMesh corpse) {
-        return grip.isSteel() ? Staging.standing(Math.toRadians(spots.get(at).angle()) - corpse.yaw, corpse.anatomy) : Staging.of(finisher, corpse.anatomy);
+        return grip.standsThere() ? Staging.standing(Math.toRadians(spots.get(at).angle()) - corpse.yaw, corpse.anatomy) : Staging.of(finisher, corpse.anatomy);
     }
 
     private void arm() {

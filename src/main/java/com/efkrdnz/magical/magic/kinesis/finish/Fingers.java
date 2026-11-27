@@ -28,6 +28,11 @@ public record Fingers(float index, float indexTip, float middle, float middleTip
     /** Every finger crooked, the palm still open. */
     public static final Fingers CLAWED = new Fingers(0.35F, 1.1F, 0.35F, 1.1F, 0.75F, 0.5F, 0.6F);
 
+    /** Flat and straight, the thumb in: the edge of it is a blade. */
+    public static final Fingers KNIFE = new Fingers(0.04F, 0.04F, 0.06F, 0.05F, -0.25F, 0.55F, 0.35F);
+    /** Four fingers straight and close, a little bent at the tips, the thumb along the first. */
+    public static final Fingers SPEAR = new Fingers(0.02F, 0.12F, 0.04F, 0.14F, -0.35F, 0.25F, 0.15F);
+
     /** The old single curl: 0 an open hand, 1 a fist. */
     public static Fingers curl(float curl) {
         return new Fingers(0.08F + 1.45F * curl, 0.10F + 1.55F * curl, 0.08F + 1.45F * curl, 0.10F + 1.55F * curl,

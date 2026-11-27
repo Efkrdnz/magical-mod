@@ -14,7 +14,9 @@ public enum HandBond {
     SOUND("authority_of_sound", "resound_snap", "resound_perform", "resound_clap", "resound_feedback", "resound_fork", "resound_shatter"),
     /** The Sword Summoner line, which grows with both. */
     STEEL(new Part("swordhand_cut", 0, 0), new Part("swordhand_catch", 1, 1), new Part("swordhand_draw", 1, 1), new Part("swordhand_host", 2, 2), new Part("swordhand_pincushion", 2, 2), new Part("swordhand_long_cut", 4, 3)),
-    MIND("authority_of_mind", "puppet_string", "puppet_work", "puppet_hang", "puppet_knot", "puppet_cradle", "puppet_giant");
+    MIND("authority_of_mind", "puppet_string", "puppet_work", "puppet_hang", "puppet_knot", "puppet_cradle", "puppet_giant"),
+    /** No stance of its own: it is Brawl's Chaos meter, and Mayhem when it is full. */
+    CHAOS("authority_of_chaos", "brawl_mayhem");
 
     /** The rung that can touch what an Authority owns. */
     public static final int RUNG = KinesisLadder.RUNGS - 1;

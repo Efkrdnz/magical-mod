@@ -65,6 +65,8 @@ public final class FinishService implements KinesisService.Job {
     private static final Map<UUID, FinishService> BY_WIELDER = new HashMap<>();
     private static final Map<UUID, FinishBody> BY_VICTIM = new HashMap<>();
     private static final Map<UUID, Finisher> ASKED = new HashMap<>();
+    /** Ticks after the death of a blow of Mayhem that its hands are free again, for the next. */
+    private static final int MAYHEM_FREES = 3;
 
     /** What a blow is dealt with. */
     public enum Way {
@@ -80,7 +82,9 @@ public final class FinishService implements KinesisService.Job {
         /** A puppet jerked off its strings: dead as it lands, and shown. */
         STRUNG(MagicContent.PUPPET_WORK),
         /** Cat's Cradle: a web went through it, and it is in nine pieces. */
-        WEB(MagicContent.PUPPET_CRADLE);
+        WEB(MagicContent.PUPPET_CRADLE),
+        /** A blow of Mayhem: it is done where it landed, by the hand that dealt it, and at once. */
+        MAYHEM(MagicContent.BRAWL_MAYHEM);
 
         private final MagicSkillDefinition skill;
 
@@ -94,7 +98,11 @@ public final class FinishService implements KinesisService.Job {
     }
 
     /** The blow being dealt this moment. */
-    private record Blow(ServerPlayer wielder, LivingEntity body, Way way, int hands, Wire.Crossing crossing) {
+    private record Blow(ServerPlayer wielder, LivingEntity body, Way way, int hands, Wire.Crossing crossing, Grip grip) {
+        Blow(ServerPlayer wielder, LivingEntity body, Way way, int hands, Wire.Crossing crossing) {
+            this(wielder, body, way, hands, crossing, null);
+        }
+
         /** Shown, and no more. */
         boolean isShown() {
             return way == Way.FLAT || way == Way.WIRE || way == Way.STRUNG || way == Way.WEB;
@@ -107,17 +115,20 @@ public final class FinishService implements KinesisService.Job {
     private final ServerLevel level;
     private final int striking;
     private final Way way;
+    /** Of a blow of Mayhem, which one it is; null for any other. */
+    private final Grip mayhem;
     private final List<FinishBody> bodies = new ArrayList<>();
     private int hands;
     private Grip grip = Grip.ONE;
     private int total;
     private int age;
 
-    private FinishService(ServerPlayer wielder, int striking, Way way) {
+    private FinishService(ServerPlayer wielder, int striking, Way way, Grip mayhem) {
         this.wielder = wielder;
         this.level = wielder.serverLevel();
         this.striking = striking;
         this.way = way;
+        this.mayhem = mayhem;
         this.hands = striking;
     }
 
@@ -175,6 +186,16 @@ public final class FinishService implements KinesisService.Job {
         dealing(new Blow(wielder, body, way, hands, null), deal);
     }
 
+    /** Deal a blow of Mayhem: if it kills, it is this finisher's, there and then. */
+    public static void raging(ServerPlayer wielder, LivingEntity body, Grip grip, int hands, Runnable deal) {
+        dealing(new Blow(wielder, body, Way.MAYHEM, hands, null, grip), deal);
+    }
+
+    /** Whether a blow is being dealt to this body this moment, by this wielder. */
+    public static boolean isDealing(ServerPlayer wielder, LivingEntity body) {
+        return blow != null && blow.wielder() == wielder && blow.body() == body;
+    }
+
     /** Deal what a wire does that has gone through something here. */
     public static void severing(ServerPlayer wielder, LivingEntity body, Wire.Crossing crossing, Runnable deal) {
         dealing(new Blow(wielder, body, Way.WIRE, 0, crossing), deal);
@@ -214,7 +235,7 @@ public final class FinishService implements KinesisService.Job {
         if (now == null || now.body() != body || now.isShown() || body instanceof Player || !mayFinish(body)) {
             return false;
         }
-        return begin(now.wielder(), body, source, now.way(), now.hands(), false);
+        return begin(now.wielder(), body, source, now.way(), now.hands(), now.grip(), false);
     }
 
     /** Told once a death has stood: a player's, one under a slam and one a wire cut is shown and no more. */
@@ -236,24 +257,31 @@ public final class FinishService implements KinesisService.Job {
             send(now.wielder().serverLevel(), body.position(), new FinisherPayload(now.wielder().getId(), 0, Grip.STRUNG.ordinal(), 0,
                     List.of(new FinisherPayload.Body(body.getId(), 0.0F, 0.0F, true))));
         } else if (body instanceof Player) {
-            begin(now.wielder(), body, source, now.way(), now.hands(), true);
+            begin(now.wielder(), body, source, now.way(), now.hands(), now.grip(), true);
         }
     }
 
-    private static boolean mayFinish(LivingEntity body) {
+    /** Whether this body may die in a finisher at all: no boss, dragon, dummy, Ascendant or Unwaking does. */
+    public static boolean mayFinish(LivingEntity body) {
         return MagicalConfig.TELEKINESIS_FINISHERS.get() && !body.getType().is(Tags.EntityTypes.BOSSES) && !(body instanceof EnderDragon)
                 && !(body instanceof TrainingDummyEntity) && !(body instanceof MagicOpponentEntity) && !UnwakingCapabilities.controlled(body);
     }
 
     /** For the debug command: these bodies, now, as if one blow had killed them all. How many it took. */
     public static int stage(ServerPlayer wielder, List<? extends LivingEntity> bodies, Way way) {
+        return stage(wielder, bodies, way, null);
+    }
+
+    /** The same, as a blow of Mayhem of this kind when {@code grip} is one. */
+    public static int stage(ServerPlayer wielder, List<? extends LivingEntity> bodies, Way way, Grip grip) {
         if (BY_WIELDER.containsKey(wielder.getUUID())) {
             return 0;
         }
         int taken = 0;
         for (LivingEntity body : bodies) {
             if (mayFinish(body) && !(body instanceof Player) && !has(body)
-                    && begin(wielder, body, wielder.damageSources().indirectMagic(wielder, wielder), way, way == Way.HOST ? 0 : HandPair.RIGHT, false)) {
+                    && begin(wielder, body, wielder.damageSources().indirectMagic(wielder, wielder), way,
+                    way == Way.HOST ? 0 : grip == Grip.CLAP || grip == Grip.CRUSH ? HandPair.BOTH : HandPair.RIGHT, grip, false)) {
                 taken++;
             }
         }
@@ -261,13 +289,19 @@ public final class FinishService implements KinesisService.Job {
     }
 
     /** A finisher of this body, or this body into the one the same blow has just begun; false when there is no room in it. */
-    private static boolean begin(ServerPlayer wielder, LivingEntity body, DamageSource source, Way way, int striking, boolean isDead) {
+    private static boolean begin(ServerPlayer wielder, LivingEntity body, DamageSource source, Way way, int striking, Grip grip, boolean isDead) {
         FinishService finish = BY_WIELDER.get(wielder.getUUID());
+        if (finish != null && way == Way.MAYHEM && finish.age > 0) {
+            // Mayhem waits for nothing: what the last blow is still doing goes on without the hands, and this one has them.
+            finish.letGoOfIt();
+            finish = null;
+        }
         if (finish == null) {
-            finish = new FinishService(wielder, striking, way);
+            finish = new FinishService(wielder, striking, way, way == Way.MAYHEM ? grip : null);
             BY_WIELDER.put(wielder.getUUID(), finish);
             KinesisService.start(finish);
-        } else if (finish.age > 0 || finish.striking != striking || finish.way != way || finish.bodies.size() >= MOST) {
+        } else if (finish.age > 0 || finish.striking != striking || finish.way != way || finish.mayhem != (way == Way.MAYHEM ? grip : null)
+                || finish.bodies.size() >= MOST) {
             return false;
         }
         FinishBody held = new FinishBody(wielder, body, source, isDead, way);
@@ -284,6 +318,13 @@ public final class FinishService implements KinesisService.Job {
         if (way == Way.HOST) {
             grip = Grip.HOST;
             total = grip.total();
+            return;
+        }
+        if (way == Way.MAYHEM) {
+            grip = mayhem == null ? Grip.FIST : mayhem;
+            total = grip.total();
+            BrawlService.interrupt(wielder, hands);
+            ReadyHands.letFall(wielder, hands);
             return;
         }
         LivingEntity first = bodies.getFirst().victim;
@@ -310,7 +351,7 @@ public final class FinishService implements KinesisService.Job {
     private void show() {
         Finisher asked = ASKED.get(wielder.getUUID());
         int seed = asked != null ? asked.asking() : wielder.getRandom().nextInt() & Integer.MAX_VALUE;
-        if (grip.isSteel()) {
+        if (grip.standsThere()) {
             bodies.forEach(body -> body.stand(there(body.victim)));
         } else if (bodies.size() > 1) {
             fan();
@@ -339,10 +380,17 @@ public final class FinishService implements KinesisService.Job {
         }
     }
 
+    /** Another blow of Mayhem is here: this one ends on its own, with no hands at it, and is no longer what they are at. */
+    private void letGoOfIt() {
+        BY_WIELDER.remove(wielder.getUUID(), this);
+        hands = 0;
+    }
+
     /** The wielder's button again: no more waiting. */
     static boolean hurry(ServerPlayer player, int side) {
         FinishService now = BY_WIELDER.get(player.getUUID());
-        if (now == null || (now.hands & side) == 0) {
+        if (now == null || (now.hands & side) == 0 || now.way == Way.MAYHEM) {
+            // Mayhem is not hurried: the press is the next blow.
             return false;
         }
         if (now.age >= HURRY_FROM && now.isWaiting()) {
@@ -371,6 +419,9 @@ public final class FinishService implements KinesisService.Job {
         boolean isGone = !wielder.isAlive() || wielder.hasDisconnected();
         boolean isTime = age >= grip.climax() || isGone || wielder.serverLevel() != level;
         boolean isLive = bodies.stream().anyMatch(body -> !body.isDead);
+        if (way == Way.MAYHEM && age >= grip.climax() + MAYHEM_FREES) {
+            hands = 0;
+        }
         for (FinishBody body : List.copyOf(bodies)) {
             body.tick(age, isTime);
         }

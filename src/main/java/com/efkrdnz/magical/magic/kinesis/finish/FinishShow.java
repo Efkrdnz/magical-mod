@@ -41,6 +41,10 @@ public final class FinishShow {
     final Sliced sliced;
     /** Null for one no swords are in. */
     final Hedgehog hedgehog;
+    /** Null for one that is no blow of Mayhem's, and for the fist through something broad, which is {@link #pierced}. */
+    final Mayhem mayhem;
+    /** The hands that dealt it ({@code HandPair}), which a blow of Mayhem goes the way of. */
+    int hands;
     private final Vec3 pull;
     /** Where all of them meet, and the wielder's eyes, on this one's stage at the moment. */
     Vec3 meet;
@@ -57,6 +61,12 @@ public final class FinishShow {
 
     /** {@code severed} is what a wire did to it, null for what no wire did. */
     public FinishShow(Finisher finisher, Anatomy body, Grip grip, Among among, Severed severed) {
+        this(finisher, body, grip, among, severed, 0);
+    }
+
+    /** {@code hands} are those that dealt the blow ({@code HandPair}); none is the right. */
+    public FinishShow(Finisher finisher, Anatomy body, Grip grip, Among among, Severed severed, int hands) {
+        this.hands = hands;
         this.finisher = finisher;
         this.body = body;
         this.grip = grip;
@@ -67,7 +77,8 @@ public final class FinishShow {
         this.viewer = meet.subtract(0.0D, 0.0D, 3.0D);
         this.torn = finisher.end() == End.LIMBS ? new Torn(this) : null;
         this.together = Together.of(this);
-        this.pierced = finisher == Finisher.PIERCE ? new Pierced(this) : null;
+        this.pierced = finisher == Finisher.PIERCE || finisher == Finisher.BORE ? new Pierced(this) : null;
+        this.mayhem = finisher.isMayhem() && finisher != Finisher.BORE ? new Mayhem(this) : null;
         this.sliced = finisher.end() == End.SLICES ? new Sliced(this, severed) : null;
         this.hedgehog = finisher == Finisher.HEDGEHOG ? new Hedgehog(this) : null;
         this.pull = pull();
@@ -112,7 +123,7 @@ public final class FinishShow {
     // ---- the clock ----
 
     double grab() {
-        return grip == Grip.WIRE || grip == Grip.STRUNG || grip == Grip.WEB ? 0.0D : grip == Grip.ONE ? 4.0D : grip.isSteel() ? 5.0D : 7.0D;
+        return grip == Grip.WIRE || grip == Grip.STRUNG || grip == Grip.WEB ? 0.0D : grip.isMayhem() ? 1.0D : grip == Grip.ONE ? 4.0D : grip.isSteel() ? 5.0D : 7.0D;
     }
 
     /** 0 as the hands have closed, 1 at the death. */
@@ -124,6 +135,9 @@ public final class FinishShow {
     public double released(int piece) {
         if (torn != null) {
             return torn.released(piece);
+        }
+        if (mayhem != null) {
+            return grip.climax() + mayhem.released(piece);
         }
         if (together != null) {
             return grip.climax() + together.released(piece);
@@ -145,7 +159,10 @@ public final class FinishShow {
     }
 
     /** When the hands start back. */
-    double leave() {
+    public double leave() {
+        if (mayhem != null) {
+            return grip.climax() + mayhem.leave();
+        }
         if (together != null) {
             return grip.climax() + together.leave();
         }
@@ -217,6 +234,9 @@ public final class FinishShow {
     /** The middle of the body, wherever it has been brought. */
     public Vec3 middle(double t) {
         Vec3 middle = body.core().getCenter();
+        if (mayhem != null) {
+            return mayhem.bend(middle, false, t);
+        }
         return torn != null ? torn.middle(t) : together != null ? together.bend(middle, false, t) : hedgehog != null ? middle.add(hedgehog.jolt(t)) : middle;
     }
 
@@ -255,15 +275,43 @@ public final class FinishShow {
 
     /** The middle of a hole, half of it across and how deep it is. */
     public Vec3 hole() {
-        return pierced == null ? middle(0.0D) : pierced.middle();
+        return pierced != null ? pierced.middle() : mayhem != null && finisher == Finisher.SPEAR ? mayhem.hole() : middle(0.0D);
     }
 
     public double holeRadius() {
-        return pierced == null ? 0.0D : pierced.radius();
+        return pierced != null ? pierced.radius() : mayhem != null && finisher == Finisher.SPEAR ? mayhem.holeRadius() : 0.0D;
     }
 
     public double holeDepth() {
-        return pierced == null ? 0.0D : pierced.deep();
+        return pierced != null ? pierced.deep() : mayhem != null && finisher == Finisher.SPEAR ? mayhem.holeDepth() : 0.0D;
+    }
+
+    /** Whether it is a blow of Mayhem, but for the fist through something broad. */
+    public boolean isMayhem() {
+        return mayhem != null;
+    }
+
+    /** What a piece of a blow of Mayhem is let go with, a tick, and how fast it turns. */
+    public Vec3 loosed(int piece) {
+        return mayhem == null ? Vec3.ZERO : mayhem.thrown(piece);
+    }
+
+    public float spin(int piece) {
+        return mayhem == null ? 0.05F : mayhem.spin(piece);
+    }
+
+    /** The middle of the round bite a punch has taken out of it, and its radius: nothing, of one with none. */
+    public Vec3 crater() {
+        return mayhem == null ? middle(0.0D) : mayhem.crater();
+    }
+
+    public double craterRadius() {
+        return mayhem == null ? 0.0D : mayhem.craterRadius();
+    }
+
+    /** How far up it has been carried, on the fingers through it. */
+    public double carried(double t) {
+        return mayhem == null ? 0.0D : mayhem.lift(t);
     }
 
     public boolean isTorn() {
@@ -292,11 +340,17 @@ public final class FinishShow {
 
     /** The way it goes. */
     public Vec3 way(int piece, double t) {
+        if (mayhem != null) {
+            return finisher == Finisher.SPEAR || finisher == Finisher.BLOWOUT || finisher == Finisher.KNOCKOFF ? FRONT : finisher == Finisher.CHOP ? SIDE.scale(mayhem.hands()) : pull;
+        }
         return torn != null ? torn.way(piece, t) : sliced != null ? sliced.cuts().getFirst().normal() : pierced != null ? pierced.way(new Vec3(0.0D, 0.0D, 1.0D), t) : pull;
     }
 
     /** And what with, a tick. */
     public Vec3 thrown(int piece, double t) {
+        if (mayhem != null) {
+            return mayhem.thrown(piece);
+        }
         return torn != null ? torn.thrown(piece, t) : sliced != null ? sliced.thrown(piece, t) : Vec3.ZERO;
     }
 
@@ -307,6 +361,9 @@ public final class FinishShow {
 
     /** Which piece a point of the body goes with; {@code limb} is which limb it is of, -1 for none. */
     public int piece(Vec3 anchor, boolean isHead, int limb) {
+        if (mayhem != null) {
+            return mayhem.piece(anchor, isHead);
+        }
         if (pierced != null) {
             return !isHead && limb < 0 && pierced.isPlug(anchor) ? 1 : 0;
         }
@@ -318,7 +375,8 @@ public final class FinishShow {
 
     /** {@link #bend(Vec3, Vec3, boolean, double)} of a point that may be of a limb. */
     public Vec3 bend(Vec3 point, Vec3 anchor, boolean isHead, int limb, double t) {
-        return torn != null ? torn.bend(point, limb, isHead, t) : pierced != null ? pierced.bend(point, isHead, limb, t) : bend(point, anchor, isHead, t);
+        return torn != null ? torn.bend(point, limb, isHead, t) : pierced != null ? pierced.bend(point, isHead, limb, t)
+                : mayhem != null ? mayhem.bend(point, isHead, t) : bend(point, anchor, isHead, t);
     }
 
     // ---- the body ----
@@ -355,6 +413,9 @@ public final class FinishShow {
 
     /** Where a wound opens, at a moment before it is let go: the stump of {@code piece}. */
     public Vec3 wound(int piece, double t) {
+        if (mayhem != null) {
+            return mayhem.wound(piece, t);
+        }
         if (torn != null) {
             return torn.root(piece, t);
         }
@@ -421,7 +482,8 @@ public final class FinishShow {
             case FLATTEN -> flattened(point, t);
             case REND, CLICK, WHIRL, UNSTRUNG -> torn.bend(point, -1, isHead, t);
             case CLASH, KNOCK, MASH, STACK, CLUB -> together.bend(point, isHead, t);
-            case PIERCE -> pierced.bend(point, isHead, -1, t);
+            case PIERCE, BORE -> pierced.bend(point, isHead, -1, t);
+            case CHOP, KNOCKOFF, BLOWOUT, SPEAR, CLAP, CRUSH -> mayhem.bend(point, isHead, t);
             case SHEATHE, QUARTER, SEVER, DICE -> sliced.bend(point, anchor, t);
             case HEDGEHOG -> point.add(hedgehog.jolt(t));
         };
@@ -432,7 +494,7 @@ public final class FinishShow {
         double work = work(t);
         double alive = smooth(t / grab()) * (1.0D - smooth((work - 0.85D) / 0.15D));
         // What has been cut does not know it yet, and stands.
-        if (alive <= 0.0D || finisher == Finisher.FLATTEN || sliced != null) {
+        if (alive <= 0.0D || finisher == Finisher.FLATTEN || sliced != null || grip.isMayhem()) {
             return point;
         }
         double angle = Math.sin(t * 0.85D + limb * 2.1D) * KICK * alive;

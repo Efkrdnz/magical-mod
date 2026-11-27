@@ -59,6 +59,9 @@ public final class FinisherCommands {
             });
             return bodies.size();
         }
+        if (finisher != null && finisher.isMayhem()) {
+            return FinishService.stage(player, bodies, FinishService.Way.MAYHEM, finisher.mayhemGrip());
+        }
         return FinishService.stage(player, bodies, finisher == Finisher.HEDGEHOG ? FinishService.Way.HOST
                 : finisher != null && finisher.isSteel() ? FinishService.Way.EDGE : FinishService.Way.HANDS);
     }

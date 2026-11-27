@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.skill.kinesis;
 
 import com.efkrdnz.magical.boss.unwaking.UnwakingCapabilities;
+import com.efkrdnz.magical.magic.Apex;
 import com.efkrdnz.magical.magic.ClassXpService;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSinService;
@@ -14,6 +15,7 @@ import com.efkrdnz.magical.magic.kinesis.KinesisLadder;
 import com.efkrdnz.magical.magic.kinesis.KinesisService;
 import com.efkrdnz.magical.magic.kinesis.SlamPoint;
 import com.efkrdnz.magical.magic.kinesis.Strike;
+import com.efkrdnz.magical.magic.kinesis.finish.Grip;
 import com.efkrdnz.magical.magic.service.SkillTargets;
 import com.efkrdnz.magical.network.HandStrikePayload;
 import com.efkrdnz.magical.registry.MagicalAttachments;
@@ -30,9 +32,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -295,15 +299,15 @@ public final class BrawlService {
         float damage = Brawl.damage(stats.damage(), rung, strike);
         double knock = (0.35D + stats.knockback()) * KinesisLadder.force(rung);
         switch (strike) {
-            case PUNCH, LUNGE -> struck(player, enemies(player, reach, body -> Brawl.straight(body.getBoundingBox(), eye, look, reach, width)
+            case PUNCH, LUNGE -> struck(player, strike, enemies(player, reach, body -> Brawl.straight(body.getBoundingBox(), eye, look, reach, width)
                     && player.hasLineOfSight(body)), hands, damage, body -> flat(look).scale(knock).add(0.0D, 0.12D, 0.0D));
             case UPPERCUT -> {
                 List<LivingEntity> hit = enemies(player, reach, body -> Brawl.straight(body.getBoundingBox(), eye, look, reach, width)
                         && player.hasLineOfSight(body));
-                struck(player, hit, hands, damage, body -> new Vec3(look.x * 0.12D, 0.72D + 0.06D * rung, look.z * 0.12D));
+                struck(player, strike, hit, hands, damage, body -> new Vec3(look.x * 0.12D, 0.72D + 0.06D * rung, look.z * 0.12D));
                 hit.stream().filter(body -> body.isAlive() && !FinishService.has(body)).min(Comparator.comparingDouble(player::distanceToSqr)).ifPresent(body -> lift(player, body));
             }
-            case SWEEP -> struck(player, enemies(player, reach, body -> Brawl.swept(body.getBoundingBox(), eye, look, reach, width)
+            case SWEEP -> struck(player, strike, enemies(player, reach, body -> Brawl.swept(body.getBoundingBox(), eye, look, reach, width)
                     && player.hasLineOfSight(body)), hands, damage, body -> flat(body.position().subtract(player.position())).scale(knock * 2.6D).add(0.0D, 0.25D, 0.0D));
             case SLAM -> shock(player, SlamPoint.of(player.level(), player, eye, look, reach), strike, rung, damage, knock);
             case CRASH -> shock(player, player.position(), strike, rung, (float) (damage * Brawl.crash(fallen)), knock * Math.sqrt(Brawl.crash(fallen)));
@@ -338,12 +342,13 @@ public final class BrawlService {
         }
     }
 
-    private void struck(ServerPlayer player, List<LivingEntity> bodies, int hands, float damage, Shove shove) {
+    private void struck(ServerPlayer player, Strike strike, List<LivingEntity> bodies, int hands, float damage, Shove shove) {
         ServerLevel level = player.serverLevel();
         int rung = Math.max(0, KinesisService.rung(player));
+        Grip rage = rage(player, strike, hands);
         for (LivingEntity body : bodies) {
             Vec3 at = body.getBoundingBox().getCenter();
-            wound(player, body, false, hands, damage, shove.of(body));
+            wound(player, body, false, hands, damage, shove.of(body), rage);
             level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 8 + rung * 3, 0.2D, 0.2D, 0.2D, 0.3D);
             level.sendParticles(ParticleTypes.POOF, at.x, at.y, at.z, 4 + rung, 0.15D, 0.15D, 0.15D, 0.05D);
         }
@@ -351,15 +356,71 @@ public final class BrawlService {
             Vec3 at = bodies.get(0).getBoundingBox().getCenter();
             level.playSound(null, at.x, at.y, at.z, MagicalSounds.KINESIS_IMPACT.get(), SoundSource.PLAYERS, 0.7F + 0.12F * rung, 1.5F - 0.15F * rung);
             learn(player);
+            MayhemService.struck(player, strike, bodies.size());
         }
     }
 
-    private static void wound(ServerPlayer player, LivingEntity body, boolean isFlat, int hands, float damage, Vec3 shove) {
+    /**
+     * Which blow of Mayhem this is, or null outside it: a punch a fist, a lunge four fingers, a sweep the edge of the hand,
+     * an uppercut two palms on what it has thrown up (one fist, if the other hand is not free), a slam two fists.
+     */
+    private static Grip rage(ServerPlayer player, Strike strike, int hands) {
+        if (!MayhemService.raging(player)) {
+            return null;
+        }
+        return switch (strike) {
+            case PUNCH -> Grip.FIST;
+            case LUNGE -> Grip.SPEAR;
+            case SWEEP -> Grip.CHOP;
+            case UPPERCUT -> (ReadyHands.wellBut(player, hands) & HandPair.BOTH & ~hands) != 0 ? Grip.CLAP : Grip.FIST;
+            case SLAM -> Grip.CRUSH;
+            case CRASH -> Grip.FLAT;
+            case NONE, PLUNGE -> null;
+        };
+    }
+
+    private static void wound(ServerPlayer player, LivingEntity body, boolean isFlat, int hands, float damage, Vec3 shove, Grip rage) {
         body.invulnerableTime = 0;
+        if (rage != null && MayhemService.mayKill(player, body)) {
+            slay(player, body, rage, hands, damage);
+            return;
+        }
         FinishService.dealing(player, body, isFlat ? FinishService.Way.FLAT : FinishService.Way.HANDS, hands,
                 () -> SkillTargets.hurt(player.serverLevel(), player, body, damage, MagicContent.TELEKINESIS_BRAWL, false));
         if (body.isAlive() && !FinishService.has(body) && !UnwakingCapabilities.controlled(body)) {
             KinesisService.impel(body, shove);
+        } else if (!body.isAlive() || FinishService.has(body)) {
+            MayhemService.killed(player);
+        }
+    }
+
+    /** A blow of Mayhem that may kill, kills: whatever was between it and the death - a barrier, armour, a ward - is not. */
+    private static void slay(ServerPlayer player, LivingEntity body, Grip rage, int hands, float damage) {
+        ServerLevel level = player.serverLevel();
+        float lethal = Math.max(damage, (body.getMaxHealth() + body.getAbsorptionAmount()) * 4.0F + 100.0F);
+        Runnable deal = () -> {
+            SkillTargets.hurt(level, player, body, lethal, MagicContent.BRAWL_MAYHEM, false);
+            // A player who lives through it lived through it: a totem is not taken from anybody.
+            if (body.isAlive() && !FinishService.has(body) && !(body instanceof Player)) {
+                DamageSource source = level.damageSources().indirectMagic(player, player);
+                ResourceLocation previous = Apex.beginAttribution(MagicContent.BRAWL_MAYHEM.id());
+                try {
+                    body.setLastHurtByPlayer(player);
+                    body.setLastHurtByMob(player);
+                    body.setHealth(0.0F);
+                    body.die(source);
+                } finally {
+                    Apex.endAttribution(previous);
+                }
+            }
+        };
+        if (rage == Grip.FLAT) {
+            FinishService.dealing(player, body, FinishService.Way.FLAT, HandPair.BOTH, deal);
+        } else {
+            FinishService.raging(player, body, rage, MayhemService.handsFor(hands, rage), deal);
+        }
+        if (!body.isAlive() || FinishService.has(body)) {
+            MayhemService.killed(player);
         }
     }
 
@@ -370,10 +431,12 @@ public final class BrawlService {
                 body -> flatDistance(body, at) <= radius && open(player, at, body));
         for (LivingEntity body : hit) {
             double left = Brawl.falloff(flatDistance(body, at), radius);
-            wound(player, body, true, HandPair.BOTH, (float) (damage * left), flat(body.position().subtract(at)).scale(knock).add(0.0D, 0.35D + 0.25D * left, 0.0D));
+            wound(player, body, true, HandPair.BOTH, (float) (damage * left), flat(body.position().subtract(at)).scale(knock).add(0.0D, 0.35D + 0.25D * left, 0.0D),
+                    rage(player, strike, HandPair.BOTH));
         }
         if (!hit.isEmpty()) {
             learn(player);
+            MayhemService.struck(player, strike, hit.size());
         }
         breaks(level, at, radius, rung, strike);
     }
@@ -417,7 +480,7 @@ public final class BrawlService {
 
     /** What the tuning of Brawl makes of its clock. */
     private static double share(ServerPlayer player) {
-        return stats(player).cooldownTicks() / (double) Math.max(1, MagicContent.TELEKINESIS_BRAWL.baseCooldownTicks());
+        return stats(player).cooldownTicks() / (double) Math.max(1, MagicContent.TELEKINESIS_BRAWL.baseCooldownTicks()) * MayhemService.tempo(player);
     }
 
     private static boolean pay(ServerPlayer player, int mana) {

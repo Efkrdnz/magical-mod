@@ -44,6 +44,7 @@ final class FinishCores {
             case HEAD, POP -> neck(piece, t);
             case LUMP -> ball(t);
             case HOLE -> piece == 0 ? tunnel(t) : List.of();
+            case CRATER -> piece == 0 ? crater() : List.of();
             default -> List.of();
         };
     }
@@ -142,6 +143,24 @@ final class FinishCores {
                 cores.add(new Core(Blocks.BONE_BLOCK.defaultBlockState(), heart.add(way.scale(radius)), way.add(0.3D, 0.0D, 0.2D).normalize(),
                         new Vec3(size * 0.22D, size * 1.1D, size * 0.22D)));
             }
+        }
+        return cores;
+    }
+
+    /** The floor of a bite out of a body: what is left of the trunk is closed over with what was in it, and the spine stands up out of it. */
+    private List<Core> crater() {
+        List<Core> cores = new ArrayList<>();
+        AABB torso = body.torso();
+        Vec3 bite = show.crater();
+        double radius = show.craterRadius();
+        double floor = Math.max(torso.minY + 0.02D, bite.y - radius * 0.97D);
+        Vec3 up = new Vec3(0.0D, 1.0D, 0.0D);
+        cores.add(new Core(matter.core(), new Vec3(bite.x, floor + 0.03D, torso.getCenter().z), up,
+                new Vec3(torso.getXsize() * 0.86D, 0.06D, torso.getZsize() * 0.86D)));
+        if (matter.hasSpine()) {
+            double length = Math.min(radius * 0.5D, torso.getYsize() * 0.45D);
+            cores.add(new Core(Blocks.BONE_BLOCK.defaultBlockState(), new Vec3(bite.x, floor + length * 0.5D, torso.getCenter().z + torso.getZsize() * 0.2D), up,
+                    new Vec3(0.07D, length, 0.07D)));
         }
         return cores;
     }

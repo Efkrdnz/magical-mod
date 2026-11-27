@@ -55,7 +55,12 @@ final class Pierced {
     }
 
     private double stays() {
-        return show.grip == Grip.ONE ? 1.6D : 3.2D;
+        return isOne() ? 1.6D : 3.2D;
+    }
+
+    /** One fist and no other hand on it: a hand alone, or a punch of Mayhem's. */
+    private boolean isOne() {
+        return show.grip == Grip.ONE || show.grip == Grip.FIST;
     }
 
     private Vec3 about(Vec3 point, double angle) {
@@ -74,11 +79,11 @@ final class Pierced {
     }
 
     double released(int piece) {
-        return piece == 1 ? 0.0D : show.grip == Grip.ONE ? 6.5D : 10.5D;
+        return piece == 1 ? 0.0D : isOne() ? 6.5D : 10.5D;
     }
 
     double leave() {
-        return show.grip == Grip.ONE ? 6.0D : 10.0D;
+        return isOne() ? 6.0D : 10.0D;
     }
 
     /** How far it has been driven back. */
@@ -104,7 +109,7 @@ final class Pierced {
     }
 
     Hand hand(boolean isRight, double t) {
-        boolean isFist = isRight || show.grip == Grip.ONE;
+        boolean isFist = isRight || isOne();
         Hand hand = isFist ? fist(t) : held(t);
         // The fist goes out the way it came in, whichever way the body is turned after.
         double angle = isFist ? aside(t) : turned(t);

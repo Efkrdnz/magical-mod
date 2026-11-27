@@ -44,6 +44,8 @@ final class FinishScene {
     private static final double BEFORE = 0.01D;
     private static final int FLASH = 46;
     private static final int SPARKS = 9;
+    /** Ticks after the death that the hands of a blow of Mayhem are still at it. */
+    private static final int MAYHEM_HOME = 4;
 
     private final FinishGroup group;
     private final FinisherPayload.Body payload;
@@ -84,7 +86,7 @@ final class FinishScene {
         this.grip = group.grip;
         this.staging = group.staging(at, corpse);
         this.mesh = corpse.staged(group.finisher, staging, group.size());
-        this.show = new FinishShow(group.finisher, mesh.anatomy, grip, group.among(at), severed(victim, corpse.yaw + staging.yaw()));
+        this.show = new FinishShow(group.finisher, mesh.anatomy, grip, group.among(at), severed(victim, corpse.yaw + staging.yaw()), group.hands);
         show.armed(group.swordsOf(at), group.swords(), group.swordLength());
         this.beats = show.beats();
         this.at = at;
@@ -126,7 +128,7 @@ final class FinishScene {
         if (show.isSliced()) {
             return CorpseSlicer.piece(mesh, show.sides(which), matter, show.seat(which));
         }
-        return mesh.only(face -> show.piece(isHoled() ? face.middle() : isSplit() ? face.sided() : face.judged(), face.isHead(), face.limb()) == which);
+        return mesh.only(face -> show.piece(isHoled() || show.finisher().end() == End.CRATER ? face.middle() : isSplit() ? face.sided() : face.judged(), face.isHead(), face.limb()) == which);
     }
 
     private boolean isSplit() {
@@ -146,6 +148,10 @@ final class FinishScene {
     }
 
     int hands() {
+        if (grip.isMayhem() && age > show.leave() + MAYHEM_HOME) {
+            // Mayhem does not wait: the hands are the wielder's again as soon as the blow is home.
+            return 0;
+        }
         return isLetGo || grip.isShown() ? 0 : owned;
     }
 
@@ -392,7 +398,9 @@ final class FinishScene {
             case RIP, DRAW -> show.pullWay().scale(0.16D);
             case FLICK -> show.flickWay().scale(0.22D);
             case POP, KNOCK -> new Vec3(0.0D, 0.2D, 0.0D);
-            case PIERCE -> show.way(0, t).scale(0.42D).add(0.0D, 0.08D, 0.0D);
+            case PIERCE, BORE, SPEAR -> show.way(0, t).scale(0.42D).add(0.0D, 0.08D, 0.0D);
+            case CHOP -> show.way(1, t).scale(0.3D).add(0.0D, 0.15D, 0.0D);
+            case KNOCKOFF, BLOWOUT -> new Vec3(0.0D, 0.08D, 0.4D);
             case WRING, PULL -> new Vec3(0.0D, 0.05D, -0.06D);
             default -> new Vec3(0.0D, 0.1D, 0.0D);
         }, yaw(0.0F));
@@ -415,6 +423,11 @@ final class FinishScene {
                 matter.burst(level, wound.subtract(half), way.scale(-0.35D), show.holeRadius() * 1.5D, 24);
             }
             case PULP -> matter.burst(level, wound.add(0.0D, 0.1D, 0.0D), way, size * 0.7D, 50);
+            case CRATER -> {
+                Vec3 bite = world(show.crater(), 0.0F);
+                matter.burst(level, bite, way, show.craterRadius() * 2.2D, 110);
+                matter.burst(level, bite.add(outward(new Vec3(0.0D, 0.0D, show.craterRadius()))), way.scale(1.6D), show.craterRadius(), 40);
+            }
             case LIMBS -> {
                 if (mesh.anatomy.isBare()) {
                     matter.burst(level, wound, way, spread * 1.4D, 70);
@@ -472,6 +485,17 @@ final class FinishScene {
         Vec3 middle = world(show.middle(t), 0.0F);
         if (show.finisher().end() == End.POP && piece == 1) {
             born.addAll(Debris.shatter(faces.stream().map(Face::loose).toList(), matter, world(show.headMiddle(t), 0.0F), Vec3.ZERO, 0.2D, level.random));
+            return;
+        }
+        if (show.isMayhem() && piece == 1 && show.finisher().end() == End.CRATER) {
+            // Gone: what was in the way of the fist goes on with it, in bits.
+            Vec3 out = Anatomy.turned(show.loosed(1), yaw(0.0F));
+            born.addAll(Debris.shatter(faces.stream().map(Face::loose).toList(), matter, world(show.crater(), 0.0F), out, 0.32D, level.random));
+            return;
+        }
+        if (show.isMayhem() && !(isHoled() && piece == 1) && (show.finisher().end() == End.HEAD || show.finisher().end() == End.HOLE
+                || show.finisher().end() == End.CRATER)) {
+            born.add(Debris.piece(faces, cores(piece, t), matter, Anatomy.turned(show.loosed(piece), yaw(0.0F)), show.spin(piece), FLASH + 14, 0, level.random));
             return;
         }
         if (isHoled() && piece == 1) {

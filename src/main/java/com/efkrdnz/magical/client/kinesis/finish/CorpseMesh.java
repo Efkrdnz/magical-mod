@@ -106,21 +106,23 @@ final class CorpseMesh {
         List<Face> staged = new ArrayList<>();
         boolean isBent = switch (finisher) {
             // Flattening is the same all over, so it needs no grain.
-            case RIP, DRAW, FLICK, TOSS, FLATTEN, SNAP, CLUB, SHEATHE, QUARTER, SEVER, DICE -> false;
+            case RIP, DRAW, FLICK, TOSS, FLATTEN, SNAP, CLUB, SHEATHE, QUARTER, SEVER, DICE, CHOP, KNOCKOFF, CRUSH -> false;
             // And of one that is taken apart the pieces are there already, unless it has none.
             case REND, CLICK, WHIRL, UNSTRUNG -> anatomy.isBare();
             default -> true;
         };
         boolean isHeads = finisher == Finisher.POP || finisher == Finisher.KNOCK;
-        boolean isHoled = finisher == Finisher.PIERCE;
-        double grain = isHoled ? FINE : count > CROWDED ? GRAIN * CROWD : GRAIN;
+        boolean isHoled = finisher == Finisher.PIERCE || finisher == Finisher.BORE || finisher == Finisher.SPEAR;
+        // A bite is out of all of it, the head and the arms as well: everything is cut fine, so its edge is round.
+        boolean isBitten = finisher == Finisher.BLOWOUT;
+        double grain = isHoled || isBitten ? FINE : count > CROWDED ? GRAIN * CROWD : GRAIN;
         int most = Math.min(FACE_LIMIT, GROUP_LIMIT / Math.max(1, count));
         for (int i = 0; i < faces.size(); i++) {
             Face face = faces.get(i).staged(staging);
             // Of one that only loses its head, only the head, and of one with a hole only what the hole may be in.
             boolean isCut = isBent && (!isHeads || face.isHead) && (!isHoled || !face.isHead && face.limb < 0);
             if (isCut && staged.size() + (faces.size() - i) < most) {
-                cut(face, staged, grain, isHoled ? FINE_LIMIT : GRAIN_LIMIT);
+                cut(face, staged, grain, isHoled || isBitten ? FINE_LIMIT : GRAIN_LIMIT);
             } else {
                 staged.add(face);
             }

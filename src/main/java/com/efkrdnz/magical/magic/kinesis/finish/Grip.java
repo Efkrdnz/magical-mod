@@ -16,7 +16,18 @@ public enum Grip {
     /** On strings: jerked up, and it is dead already, but the strings come out of it one by one. */
     STRUNG(14, 50),
     /** A web of wire went through it: dead already, in nine pieces. */
-    WEB(3, 34);
+    WEB(3, 34),
+    // Mayhem: a blow that kills is the finisher, where it was struck, and over almost as soon as it lands.
+    /** A punch. */
+    FIST(4, 30),
+    /** The edge of an open hand, across. */
+    CHOP(4, 30),
+    /** Four fingers, straight, driven through. */
+    SPEAR(5, 38),
+    /** Both palms, together. */
+    CLAP(6, 32),
+    /** Both fists, down, on what stands on the ground. */
+    CRUSH(7, 44);
 
     private static final Grip[] VALUES = values();
 
@@ -31,6 +42,16 @@ public enum Grip {
     /** Where it was struck, as it stood. */
     public boolean isSteel() {
         return this == EDGE || this == EDGES || this == HOST || this == WIRE || this == STRUNG || this == WEB;
+    }
+
+    /** A blow of Mayhem: it is done where it landed, at once, by the hand that dealt it. */
+    public boolean isMayhem() {
+        return this == FIST || this == CHOP || this == SPEAR || this == CLAP || this == CRUSH;
+    }
+
+    /** It is done to the body where it stood, turned as it stood. */
+    public boolean standsThere() {
+        return isSteel() || isMayhem();
     }
 
     /** Nobody's hands are at it: it is shown, and no more. */

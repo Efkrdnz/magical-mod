@@ -2,7 +2,7 @@
 
 2026-11-25. Ideas approved by the user for Space, Soul, Sound, Mind and Chaos. Causality was proposed and not
 commented on: kept as a draft, to be confirmed before it is specced. Mana is left out on purpose (its
-Authority is blank). Space (Rend, all three phases), Soul (Reap) and Sound (Resound) are built; nothing else is. Each Authority gets its own spec, plan and build.
+Authority is blank). Space (Rend, all three phases), Soul (Reap), Sound (Resound), Mind (Puppeteer) and Chaos (Mayhem) are built. Each Authority gets its own spec, plan and build.
 
 ## The frame
 
@@ -21,7 +21,7 @@ that Authority owns. A player holds one Authority at a time, so a player only ev
 | **Soul** | Pull out | Pull out | Leave your body | Animate, Exchange |
 | **Sound** | left hand plays | right hand plays | Clap (tap), Feedback (hold) | Tuning fork, Resonate |
 | **Mind** (Puppeteer) | String (hold: work a puppet) | String (hold: work a puppet) | Cat's Cradle (tap), The Great Puppet (hold) | Hang, Knot |
-| **Chaos** | Butterfly | Pandemonium | Coin toss | Mash, Shuffle |
+| **Chaos** (Mayhem) | Brawl's blow | Brawl's blow | Mayhem (hold, with a full Chaos meter) | none |
 | **Causality** (draft) | Debt | Debt | land every Debt | Pull the string, Knot |
 
 ## Space
@@ -60,6 +60,11 @@ bodies worked as puppets; Cat's Cradle; The Great Puppet; Hang and Knot. Shadow 
 the Curtain are dropped.
 
 ## Chaos
+Replaced 2026-11-27: the user did not want a new hand category. It is **Mayhem**, specced and built in
+`2026-11-27-chaos-brawl-mayhem-design.md`: a Chaos meter that Brawl fills, and with it full, both buttons held turns
+every blow into an instant, brutal finisher (chop, a head knocked off, a fist through, a bite out of the body, four
+fingers through, palms, fists). What follows was the first idea and is dropped.
+
 - **Pandemonium** (main): a hundred hands burst from the ground and riot, the wielder included.
 - **Coin toss** (huge): a disc of land 40 to 50 blocks across is flipped upside down.
 - **Butterfly**: the longer it flies untouched the bigger the storm it becomes; it can be killed early.

@@ -26,7 +26,7 @@ public final class MagicalNetwork {
     private MagicalNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("39")
+        event.registrar("40")
                 .playToClient(InscriptionExamplesPayload.TYPE, InscriptionExamplesPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(OpenInscriptionTablePayload.TYPE, OpenInscriptionTablePayload.STREAM_CODEC, (payload, context) ->
@@ -132,6 +132,8 @@ public final class MagicalNetwork {
                 .playToClient(FinisherPayload.TYPE, FinisherPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(FinisherEndPayload.TYPE, FinisherEndPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(ChaosMeterPayload.TYPE, ChaosMeterPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToServer(KinesisStancePayload.TYPE, KinesisStancePayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> {

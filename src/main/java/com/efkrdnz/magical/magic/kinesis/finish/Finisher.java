@@ -63,13 +63,29 @@ public enum Finisher {
     /** Jerked up on its strings, turned over, and its limbs drawn off up them one by one, the head last. */
     UNSTRUNG(Grip.STRUNG, End.LIMBS),
     /** Through a web of wire: two cuts each way at once, and nine pieces. */
-    DICE(Grip.WEB, End.SLICES);
+    DICE(Grip.WEB, End.SLICES),
+    // Mayhem: the blow is the finisher, done where it landed.
+    /** The edge of an open hand through the neck, and the head goes on the way the hand did. */
+    CHOP(Grip.CHOP, End.HEAD),
+    /** A fist an inch from the face, and the head is knocked clean off the body. */
+    KNOCKOFF(Grip.FIST, End.HEAD),
+    /** A fist through the chest of something big, at a punch's speed. */
+    BORE(Grip.FIST, End.HOLE),
+    /** A punch too big for what it hits: a round bite out of the top of it, and what is left stands a moment. */
+    BLOWOUT(Grip.FIST, End.CRATER),
+    /** Four fingers driven through the chest, the body lifted on them and thrown off. */
+    SPEAR(Grip.SPEAR, End.HOLE),
+    /** Both palms, and nothing between them after. */
+    CLAP(null, End.BURST),
+    /** Both fists brought down on it, and it is pressed into the ground. */
+    CRUSH(Grip.CRUSH, End.PULP);
 
     /**
      * What is left: a head and a body, two halves, bits, all of it to come apart later, pulp, a body without
-     * its head, all of it limp, limbs, one lump of all of them, something flat, a body with a hole in it, what swords have cut.
+     * its head, all of it limp, limbs, one lump of all of them, something flat, a body with a hole in it, what swords have cut,
+     * and a body with a round bite gone out of it.
      */
-    public enum End { HEAD, HALVES, BURST, WHOLE, PULP, POP, LIMP, LIMBS, LUMP, FLAT, HOLE, SLICES }
+    public enum End { HEAD, HALVES, BURST, WHOLE, PULP, POP, LIMP, LIMBS, LUMP, FLAT, HOLE, SLICES, CRATER }
 
     private static final Finisher[] VALUES = values();
     private static final int LIMBS = 2;
@@ -103,6 +119,40 @@ public enum Finisher {
         return this == SHEATHE || this == QUARTER || this == HEDGEHOG || this == SEVER || this == UNSTRUNG || this == DICE;
     }
 
+    /** Whether it is a blow of Mayhem that does it. */
+    public boolean isMayhem() {
+        return this == CHOP || this == KNOCKOFF || this == BORE || this == BLOWOUT || this == SPEAR || this == CLAP || this == CRUSH;
+    }
+
+    /** The blow of Mayhem it is of, for the debug command; null for one that is of none. */
+    public Grip mayhemGrip() {
+        return switch (this) {
+            case CHOP -> Grip.CHOP;
+            case KNOCKOFF, BORE, BLOWOUT -> Grip.FIST;
+            case SPEAR -> Grip.SPEAR;
+            case CLAP -> Grip.CLAP;
+            case CRUSH -> Grip.CRUSH;
+            default -> null;
+        };
+    }
+
+    /**
+     * A punch takes the head off what has one, a fist through what is broad, or a bite out of what is not; a chop takes the
+     * head, or the bite where there is none; four fingers go through anything; palms clap anything, and fists crush it too.
+     */
+    private boolean suitsMayhem(Grip hands, Anatomy body, boolean isGroup) {
+        return switch (this) {
+            case CHOP -> hands == Grip.CHOP && body.hasHead();
+            case KNOCKOFF -> hands == Grip.FIST && body.hasHead();
+            case BORE -> hands == Grip.FIST && isBroad(body);
+            case BLOWOUT -> hands == Grip.FIST && (isGroup || !isBroad(body)) || hands == Grip.CHOP && !body.hasHead();
+            case SPEAR -> hands == Grip.SPEAR;
+            case CLAP -> hands == Grip.CLAP || hands == Grip.CRUSH;
+            case CRUSH -> hands == Grip.CRUSH;
+            default -> false;
+        };
+    }
+
     private boolean suitsSteel(Grip hands, int count) {
         return switch (this) {
             case SHEATHE -> hands == Grip.EDGE || hands == Grip.EDGES;
@@ -116,6 +166,9 @@ public enum Finisher {
     }
 
     public boolean suits(Grip hands, Anatomy body) {
+        if (hands.isMayhem() || isMayhem()) {
+            return hands.isMayhem() && isMayhem() && suitsMayhem(hands, body, false);
+        }
         if (hands.isSteel() || isSteel()) {
             return suitsSteel(hands, 1);
         }
@@ -136,7 +189,8 @@ public enum Finisher {
             case REND, CLICK, WHIRL -> body.hasHead() && body.limbs().size() >= LIMBS;
             case MASH -> true;
             case PIERCE -> isBroad(body);
-            case CLASH, KNOCK, STACK, CLUB, FLATTEN, SHEATHE, QUARTER, HEDGEHOG, SEVER, UNSTRUNG, DICE -> false;
+            case CLASH, KNOCK, STACK, CLUB, FLATTEN, SHEATHE, QUARTER, HEDGEHOG, SEVER, UNSTRUNG, DICE,
+                    CHOP, KNOCKOFF, BORE, BLOWOUT, SPEAR, CLAP, CRUSH -> false;
         };
     }
 
@@ -151,6 +205,9 @@ public enum Finisher {
     public boolean suits(Grip hands, List<Anatomy> bodies) {
         if (bodies.size() == 1) {
             return suits(hands, bodies.getFirst());
+        }
+        if (hands.isMayhem() || isMayhem()) {
+            return hands.isMayhem() && isMayhem() && bodies.stream().allMatch(body -> suitsMayhem(hands, body, true));
         }
         if (hands.isSteel() || isSteel()) {
             return suitsSteel(hands, bodies.size());
@@ -185,7 +242,7 @@ public enum Finisher {
         return switch (this) {
             // One hand's work, where there are two.
             case CLICK -> bodies.size() > 1 && hands == Grip.BOTH ? 0 : 1;
-            case CLASH, PIERCE -> FAVOURED;
+            case CLASH, PIERCE, BORE -> FAVOURED;
             case MASH -> bodies.size() > 2 ? FAVOURED : 1;
             default -> 1;
         };
@@ -209,6 +266,10 @@ public enum Finisher {
         }
         List<Finisher> others = chances.stream().filter(finisher -> finisher != last).toList();
         List<Finisher> from = others.isEmpty() ? chances : others;
+        if (from.isEmpty()) {
+            // Nothing is meant to suit nothing, but a death is never to be without a show for it.
+            return hands.isMayhem() ? BLOWOUT : TOSS;
+        }
         return from.get(Math.floorMod(seed, from.size()));
     }
 

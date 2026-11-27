@@ -144,7 +144,7 @@ public final class ReadyHands {
         return standing(player, HandStance.PUPPETEER);
     }
 
-    private static boolean standing(ServerPlayer player, HandStance stance) {
+    static boolean standing(ServerPlayer player, HandStance stance) {
         return out(player) && stance(player) == stance && !SovereignAegisEntity.isSealed(player)
                 && MagicStatusService.castBlocker(player) == null && !TowerGuard.forbidsMagic(player);
     }
@@ -240,6 +240,7 @@ public final class ReadyHands {
         SwordhandService.clear();
         StringService.clear();
         FinishService.clear();
+        MayhemService.clear();
     }
 
     // ---- what a palm holds ----
@@ -281,6 +282,7 @@ public final class ReadyHands {
 
     /** A button with nothing in the main hand: the palm on that side throws back what it caught, else the hand strikes. */
     public static void gesture(ServerPlayer player, KinesisGesture gesture) {
+        MayhemService.heard(player, gesture);
         if (TearService.gesture(player, gesture) || ReapService.gesture(player, gesture) || ResoundService.gesture(player, gesture)
                 || SwordhandService.gesture(player, gesture) || StringService.gesture(player, gesture)) {
             return;

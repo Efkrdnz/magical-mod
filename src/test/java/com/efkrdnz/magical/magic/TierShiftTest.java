@@ -52,7 +52,7 @@ class TierShiftTest {
         shift(4, 4, "telekinesis_5", "telekinesis_ascension", "rend_crack", "rend_tear", "rend_shut", "rend_stow", "rend_fold",
                 "reap_pull", "reap_leave", "reap_animate", "reap_exchange",
                 "resound_snap", "resound_perform", "resound_clap", "resound_feedback", "resound_fork", "resound_shatter", "swordhand_long_cut",
-                "puppet_string", "puppet_work", "puppet_hang", "puppet_knot", "puppet_cradle", "puppet_giant");
+                "puppet_string", "puppet_work", "puppet_hang", "puppet_knot", "puppet_cradle", "puppet_giant", "brawl_mayhem");
         shift(3, 3, "telekinesis_4", "telekinesis_uproot", "telekinesis_stillness", "telekinesis_bulwark");
         shift(2, 2, "telekinesis_3", "telekinesis_clap", "telekinesis_repulse", "telekinesis_guard",
                 "telekinesis_pour", "telekinesis_knock", "telekinesis_batter", "swordhand_host", "swordhand_pincushion");

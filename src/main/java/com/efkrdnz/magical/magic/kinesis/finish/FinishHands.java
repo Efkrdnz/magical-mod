@@ -37,7 +37,7 @@ public final class FinishHands {
 
     Hand hand(boolean isRight, boolean isOnly, double t, Vec3 home, double homeSize) {
         // One hand alone does the right one's part, whichever it is.
-        boolean isPlaced = show.together != null && !show.isRemote() || show.pierced != null;
+        boolean isPlaced = show.together != null && !show.isRemote() || show.pierced != null || show.mayhem != null;
         Hand at = isOnly && !isRight && !isPlaced ? mirrored(part(true, t, mirrored(home), homeSize)) : part(isRight, t, home, homeSize);
         if (at == null) {
             return null;
@@ -62,7 +62,8 @@ public final class FinishHands {
             case CLICK -> isRight ? snapping(t, home, homeSize) : null;
             case WHIRL -> isRight ? stirring(t, home, homeSize) : null;
             case CLASH, KNOCK, MASH, STACK, CLUB -> show.together.hand(isRight, t, home, homeSize);
-            case PIERCE -> show.pierced.hand(isRight, t);
+            case PIERCE, BORE -> show.pierced.hand(isRight, t);
+            case CHOP, KNOCKOFF, BLOWOUT, SPEAR, CLAP, CRUSH -> show.mayhem.hand(isRight, t);
             // No hand is on what swords do.
             case FLATTEN, SHEATHE, QUARTER, HEDGEHOG, SEVER, DICE -> null;
             // The strings do it, from the wielder's own hand.

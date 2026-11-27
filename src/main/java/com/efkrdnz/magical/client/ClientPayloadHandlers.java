@@ -147,6 +147,10 @@ public final class ClientPayloadHandlers {
         com.efkrdnz.magical.client.kinesis.finish.ClientFinishers.receive(payload);
     }
 
+    public static void handle(com.efkrdnz.magical.network.ChaosMeterPayload payload) {
+        com.efkrdnz.magical.client.kinesis.ClientChaos.receive(payload);
+    }
+
     public static void handle(com.efkrdnz.magical.network.HandStrikePayload payload) {
         com.efkrdnz.magical.client.kinesis.ClientReadyHands.receive(payload);
     }

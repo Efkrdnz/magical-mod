@@ -25,7 +25,7 @@ final class FinishSounds {
     static void strain(ClientLevel level, Vec3 at, Finisher finisher, double work, double size) {
         boolean isSudden = finisher == Finisher.FLICK || finisher == Finisher.TOSS || finisher == Finisher.POP || finisher == Finisher.SNAP
                 || finisher == Finisher.CLICK || finisher == Finisher.WHIRL || finisher == Finisher.CLUB || finisher == Finisher.PIERCE
-                || finisher == Finisher.KNOCK || finisher.isSteel();
+                || finisher == Finisher.KNOCK || finisher.isSteel() || finisher.isMayhem();
         if (!isSudden) {
             play(level, at, MagicalSounds.KINESIS_CRUNCH.get(), 0.35F + 0.35F * (float) work, pitch(size) * (0.85F + 0.35F * (float) work));
         }
@@ -62,6 +62,23 @@ final class FinishSounds {
             case REND, WHIRL, CLUB -> { }
             case UNSTRUNG -> play(level, at, MagicalSounds.PUPPET_SNAP.get(), 1.0F, pitch * 0.8F);
             case CLICK -> play(level, at, matter.isWet() ? MagicalSounds.KINESIS_RIP.get() : MagicalSounds.KINESIS_SNAP.get(), 0.9F, pitch * 1.1F);
+            // Mayhem: the blow is heard, and what it does is heard over it.
+            case CHOP, KNOCKOFF -> {
+                blow(level, at, size, 0.9F);
+                play(level, at, matter.isWet() ? MagicalSounds.KINESIS_RIP.get() : MagicalSounds.KINESIS_SNAP.get(), 1.0F, pitch * 1.05F);
+            }
+            case BORE, SPEAR -> {
+                blow(level, at, size, 1.0F);
+                play(level, at, MagicalSounds.KINESIS_CRUNCH.get(), 1.0F, pitch * (finisher == Finisher.SPEAR ? 1.15F : 0.9F));
+                burst(level, at, matter);
+            }
+            case BLOWOUT, CLAP, CRUSH -> {
+                blow(level, at, size, 1.2F);
+                burst(level, at, matter);
+                if (finisher != Finisher.CLAP) {
+                    play(level, at, MagicalSounds.KINESIS_CRUNCH.get(), 1.0F, pitch * 0.75F);
+                }
+            }
         }
     }
 

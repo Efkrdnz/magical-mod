@@ -425,6 +425,10 @@ public final class MagicContent {
     // the duration how long it stands.
     public static final MagicSkillDefinition PUPPET_GIANT = kinesis("puppet_giant", 4, 38, 1, 1, 180, 3600, 400, 1);
 
+    // Brawl with the Authority of Chaos (MayhemService): the price is to go into Mayhem, the clock the wait after it ends,
+    // the duration how long a full Chaos meter burns in it, the speed how much quicker every blow is while it does.
+    public static final MagicSkillDefinition BRAWL_MAYHEM = kinesis("brawl_mayhem", 4, 0, 1, 1, 30, 200, 240, 0);
+
     private static MagicSkillDefinition kinesis(String path, int tier, float damage, float speed, float size,
             int mana, int cooldown, int duration, float knockback) {
         return registerGraded(path, MagicSchool.KINESIS, MagicSkillType.BURST, tier, tier, 0,

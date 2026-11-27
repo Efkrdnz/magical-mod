@@ -231,7 +231,11 @@ public final class SwordhandFeatsGameTests {
         }
         theirs.set(0, 5);
         double[] speed = new double[1];
+        // What is about before it: the box reaches past this test's own floor, and the tests beside it leave things there.
+        int[] before = new int[2];
         helper.runAtTickTime(14, () -> {
+            before[0] = loose(helper, player, Blocks.GOLD_BLOCK);
+            before[1] = loose(helper, player, Blocks.DIRT);
             speed[0] = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
             helper.assertTrue(SwordhandService.wield(player, states, theirs), "it would not be taken");
         });
@@ -250,19 +254,24 @@ public final class SwordhandFeatsGameTests {
         });
         helper.runAtTickTime(120, () -> {
             helper.assertTrue(right(player).isEmpty() && player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed[0], "it was not let go of");
-            AABB near = player.getBoundingBox().inflate(20.0D);
-            int gold = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(Blocks.GOLD_BLOCK.asItem())).stream()
-                    .mapToInt(item -> item.getItem().getCount()).sum();
-            gold += helper.getLevel().getEntitiesOfClass(FallingBlockEntity.class, near, block -> block.getBlockState().is(Blocks.GOLD_BLOCK)).size();
-            int dirt = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(Blocks.DIRT.asItem())).size();
-            for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-12, 0, -8)), helper.absolutePos(new BlockPos(16, 12, 24)))) {
-                gold += helper.getLevel().getBlockState(pos).is(Blocks.GOLD_BLOCK) ? 1 : 0;
-                dirt += helper.getLevel().getBlockState(pos).is(Blocks.DIRT) ? 1 : 0;
-            }
+            int gold = loose(helper, player, Blocks.GOLD_BLOCK) - before[0];
+            int dirt = loose(helper, player, Blocks.DIRT) - before[1];
             helper.assertTrue(gold == 5, "five blocks of gold were theirs and " + gold + " came of them");
             helper.assertTrue(dirt == 0, "ground that was only lent came back as " + dirt);
             done(helper, player);
         });
+    }
+
+    /** Of a block, every one standing round the stage and every one lying or falling near the wielder. */
+    private static int loose(GameTestHelper helper, ServerPlayer player, net.minecraft.world.level.block.Block block) {
+        AABB near = player.getBoundingBox().inflate(20.0D);
+        int count = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(block.asItem())).stream()
+                .mapToInt(item -> item.getItem().getCount()).sum();
+        count += helper.getLevel().getEntitiesOfClass(FallingBlockEntity.class, near, falling -> falling.getBlockState().is(block)).size();
+        for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-12, 0, -8)), helper.absolutePos(new BlockPos(16, 12, 24)))) {
+            count += helper.getLevel().getBlockState(pos).is(block) ? 1 : 0;
+        }
+        return count;
     }
 
     private static int gold(GameTestHelper helper, ServerPlayer player) {
