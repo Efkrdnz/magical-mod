@@ -70,6 +70,108 @@ Each beast is one Blockbench model whose parts are named by the rank that shows 
 attribute, so the hitbox, reach and step height grow with the picture (a status that resizes a body
 is a modifier on top and keeps working). Twelve models, not sixty.
 
+## Ages
+
+Draft, 2026-11-27. **Rank is how strong a beast is; age is how it fights.** A second, smaller axis
+beside the rank: a young beast leans on its body (fast, hard-hitting, quick to strike again, weaker
+magic), an old one on its rule (slow, softer blows, stronger and more frequent magic). Every beast
+has the three ages; the rank tables above are untouched by them.
+
+| | **Yearling** | **Prime** | **Grizzled** |
+|---|---|---|---|
+| In one line | All body | The rank as written | All rule |
+| Move speed | ×1.15 | ×1 | ×0.85 |
+| Physical hits (bite, charge, dash, swipe) | ×1.15 | ×1 | ×0.85 |
+| Physical clocks (bite, dash, streak, dodge, charge) | ×0.9 | ×1 | ×1.1 |
+| Spell hits (bolts, strikes, arcs, trails, signature) | ×0.85 | ×1 | ×1.15 |
+| Spell clocks (cast cooldowns, gauge refill) | ×1.1 | ×1 | ×0.9 |
+| Health | balances the trade (below) | ×1 | balances the trade |
+| Size, on top of the rank's | ×0.92 | ×1 | ×1.05 |
+| Name | "Yearling Elder Thunderhorn Wolf" | no word | "Grizzled Elder Thunderhorn Wolf" |
+
+### Four rules
+
+1. **An age never adds or removes a move.** The moveset is the rank's (rule 3 of the list above:
+   someone who knows the Dire can tell in five seconds that they face an Ancient). Age moves numbers
+   and habits only.
+2. **An age never touches what the rank owns**: the warning before a heavy hit, resistance to the
+   element, how long a hold lasts, whether its spells go through wards, its level for Telekinesis's
+   kill check. A Grizzled Feral is still a Feral.
+3. **An age is a trade, not a buff.** Its threat stays the Prime's (below), so rank stays the one
+   difficulty dial and floors keep choosing ranks, not ages.
+4. **The age is on the body** (rule 2), on channels the rank and the gauge do not use: size within
+   the rank, coat, posture and pace. The gauge stays the gauge.
+
+### Health balances the trade
+
+Each beast declares its **physical share** `s`, 0..1: how much of its damage is body rather than rule.
+Its threat is health times damage rate, and an age's damage rate is
+
+`rate = s × (physical hit / physical clock) + (1 − s) × (spell hit / spell clock)`
+
+so its health factor is `1 / rate`, and the threat of every age is exactly the Prime's. Health
+therefore moves with the beast's nature: an old **bear** (body-heavy, `s` = 0.75) has lost its blows
+and keeps more hide (×1.11), while an old **wolf** (rule-heavy, `s` = 0.35) has more magic than ever
+and is frailer for it (×0.91). Move speed and size are outside the formula: they are how it fights,
+and they make a Yearling harder to pin and a Grizzled easier to catch.
+
+For the Thunderhorn, `s` = 0.35 (the bite and the dash against bolts, strikes, arcs, trails and the
+Overcharge):
+
+| | Yearling | Prime | Grizzled |
+|---|---|---|---|
+| Physical rate | 1.278 | 1 | 0.773 |
+| Spell rate | 0.773 | 1 | 1.278 |
+| Damage rate (`s` = 0.35) | 0.949 | 1 | 1.101 |
+| Health factor | ×1.053 | ×1 | ×0.908 |
+| Elder health (75 at Prime) | 79.0 | 75 | 68.1 |
+
+### Habits
+
+Age also sets what the beast prefers to do, through its AI's choices rather than new moves:
+
+- **Yearling** closes in: it chases to bite range, prefers the bite, dash and streak whenever they are
+  ready, and casts mostly when it cannot reach.
+- **Prime** fights as it does now.
+- **Grizzled** keeps its distance: it holds at 8 to 14 blocks, backs off when something comes within
+  4 while its horns are lit, and prefers the call and the spit; it bites only what reaches it.
+
+So a pack reads at a glance: the grizzled one hangs back and calls the lightning, the yearlings run
+you down. That is also the order to answer them in.
+
+### The look
+
+- **Size**: ×0.92 and ×1.05 on the rank's scale (the hitbox follows). No two ranks overlap at any
+  age: the biggest Feral (0.84 shoulder) is smaller than the smallest Dire (1.01).
+- **Coat**: an age variant of the texture, same UV, one per beast:
+  `thunderhorn_wolf_yearling.png` (sleeker, brighter, no scars) and `thunderhorn_wolf_grizzled.png`
+  (grey muzzle and jaw, frosted back, scars across the hide). Until those are painted, a script
+  writes placeholders from the base texture (lightened fur for the yearling, greyed muzzle and back
+  for the grizzled), so the age reads in a capture from day one.
+- **Posture and pace**: the idle and walk play at ×1.2 for a Yearling and ×0.85 for a Grizzled, a
+  Yearling carries its head and tail higher and a Grizzled its head lower, all set in code over the
+  same keyframes, with no new animations.
+- **Glow**: brighter with the rule's strength: ×0.8 for a Yearling, ×1.15 (clamped) for a Grizzled.
+
+### Data and commands
+
+`BeastAge` in the pure core (`YEARLING`, `PRIME`, `GRIZZLED`: the table above and
+`healthFactor(s)`); each beast's rules name its `s`. The entity saves `Age` by name (default Prime,
+so every wolf saved before this loads as Prime) and syncs it. `/summon magical:thunderhorn_wolf ~ ~ ~
+{Rank:3,Age:"grizzled"}`. Tests: `BeastAgeTest` (the table, threat equal to the Prime's for every `s`
+from 0 to 1, no two ranks overlapping in size at any age), game tests for what an age sets.
+
+### Open questions
+
+1. **The words.** Yearling / Grizzled, or something else? "Grizzled Elder" reads old twice; the rank
+   names stay as they are.
+2. **The Apex at every age?** An old Apex that barely moves and fills the sky with lightning, or a
+   young one that is all streaks and bites. Proposal: yes, the Apex can be any age.
+3. **The coats.** Will you paint the two variants per beast, or should the generated placeholders
+   stay as the real thing for now?
+4. **Spawning.** When spawning is built, a pack mixes ages (Prime the most common). Proposal:
+   ages roll per beast, floors choose only ranks.
+
 ---
 
 # The list
@@ -272,10 +374,14 @@ the ground), Galestoop Falcon (dives from out of sight), Veil Fox (is not where 
   island by accident. Its ordinary dashes are not, so it can still be baited over an edge.
 - **Beast spells carry natures**, so Space laws work on them: a vacuum puts out a mane and deafens a
   serpent. An Apex signature still answers to laws; it is not MYTHIC.
+- **Age is a trade, not a tier.** Its health balances its damage so its threat is the Prime's, and
+  it touches nothing the rank owns, so a floor never has to price ages (section "Ages").
 
 ## Build order
 
 1. Ranks, resistance, size, rank-gated model parts. Pure tables, tested on exact numbers.
 2. **Thunderhorn Wolf**, all five ranks: the widest spread of moves, so it tests the rank idea.
-3. **Ironclad Bear**, all five: directional armour.
-4. The rest in any order, two or three at a time.
+3. **Ages** (section "Ages"): `BeastAge` in the pure core, then on the wolf - numbers, habits,
+   size, posture, glow, and placeholder coats until the painted ones arrive.
+4. **Ironclad Bear**, all five ranks and three ages: directional armour.
+5. The rest in any order, two or three at a time.
