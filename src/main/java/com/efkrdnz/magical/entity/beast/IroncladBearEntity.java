@@ -169,6 +169,8 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // As vanilla's zombies do: a golem is prey, and it will come for the beast anyway.
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.animal.IronGolem.class, true));
     }
 
     // ------------------------------------------------------------------ rank, age, plates
