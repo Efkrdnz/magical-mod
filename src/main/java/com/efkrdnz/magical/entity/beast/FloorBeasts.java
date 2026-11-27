@@ -80,6 +80,20 @@ public final class FloorBeasts {
         return direct != null && direct != source.getEntity() ? SpaceMagic.naturesOf(direct) : 0;
     }
 
+    /**
+     * Whether a hit is magic, as a beast's armour judges it: a skill's, a magic damage type, a beast's
+     * lightning, or something a spell body threw. A blade, an arrow, a fall or a blast is not.
+     */
+    public static boolean isMagic(DamageSource source) {
+        if (Apex.skillOf(source) != null || source.is(BeastDamageTypes.BEAST_LIGHTNING)
+                || source.is(net.neoforged.neoforge.common.Tags.DamageTypes.IS_MAGIC)) {
+            return true;
+        }
+        Entity direct = source.getDirectEntity();
+        return direct instanceof com.efkrdnz.magical.entity.fx.SpellEffectEntity
+                || direct instanceof BeastSpell && !(direct instanceof StoneRingEntity) && !(direct instanceof IronPlateEntity);
+    }
+
     private static MagicSchool schoolOf(DamageSource source) {
         ResourceLocation skill = Apex.skillOf(source);
         MagicSkillDefinition definition = skill == null ? null : MagicContent.get(skill);
@@ -100,13 +114,18 @@ public final class FloorBeasts {
             event.setCanceled(true);
             return;
         }
+        float armoured = beast.armour(event.getSource(), event.getAmount());
+        if (armoured <= 0.0F) {
+            event.setCanceled(true);
+            return;
+        }
         double factor = factor(beast, event.getSource());
         if (factor <= 0.0) {
             event.setCanceled(true);
             return;
         }
-        if (factor != 1.0) {
-            event.setAmount((float) (event.getAmount() * factor));
+        if (factor != 1.0 || armoured != event.getAmount()) {
+            event.setAmount((float) (armoured * factor));
         }
     }
 

@@ -213,6 +213,26 @@ plate. On all fours it cannot be pushed or thrown.
 
 Tier 4+ magic passes the plates at every rank (the mod's rule: the apex answers only to the apex).
 
+**Built 2026-11-27**, with these readings of the table (the user's defaults):
+- A hit lands on the plate facing where it came from: the rear 120 degrees, or anything from more than
+  50 degrees above, is the back; the sides are the flanks; the front is the head, or the belly while
+  rearing (an Apex only has a belly plate). A hit with nowhere it came from (fire, a fall) meets no plate.
+- The back plate stops all magic and lets a blow of the body through at half. The other plates turn a
+  hit under 6 away entirely and let a heavy one through at half. Three heavy blows (ten ticks apart at
+  least) take a plate off; the back counts only blows of the body, the others count heavy magic too.
+- Heat (a heat or fire hit) then cold within 5 seconds shatters the struck plate; the cold goes through whole.
+- From the Elder a broken plate left unhit 10 seconds grows back.
+- The stone ring changes no block: chunks of the ground drawn hopping along its front, hurting and
+  throwing what is on the ground (a jump clears it).
+- The Ancient keeps what its back stops, up to twice its heavy hit, and its next slam gives it all back
+  on the ring as magic. It turns its back for 1.5 seconds on a spell of its quarry's within 12 blocks.
+- The gauge: each plate's crack glows by its cracks, and a plate one blow from coming off is drawn twice.
+- The Apex throws its six moving plates (four back bands and both rib plates) out round its quarry;
+  they hang, then come home along a curve through wherever the quarry stands. Its back and flanks are
+  bare while they are away. The Ironfall drops the same plates edge-down in a ring round the landing
+  before the bear comes down jaws-first on its quarry.
+- Physical share 0.75 for the ages: a Yearling bear has 0.87 of the Prime's health, a Grizzled one 1.11.
+
 ## 3. Gravetusk Boar (brute)
 **The animal:** a boar that has started does not stop.
 **The rule:** every hit it takes makes it heavier: harder hitting, harder to move, slower to turn.
@@ -384,5 +404,5 @@ the ground), Galestoop Falcon (dives from out of sight), Veil Fox (is not where 
 2. **Thunderhorn Wolf**, all five ranks: the widest spread of moves, so it tests the rank idea.
 3. **Ages** (section "Ages"): `BeastAge` in the pure core, then on the wolf - numbers, habits,
    size, posture, glow, and placeholder coats until the painted ones arrive.
-4. **Ironclad Bear**, all five ranks and three ages: directional armour.
+4. **Ironclad Bear**, all five ranks and three ages: directional armour. Built 2026-11-27.
 5. The rest in any order, two or three at a time.

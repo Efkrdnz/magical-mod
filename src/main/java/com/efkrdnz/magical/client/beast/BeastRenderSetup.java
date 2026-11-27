@@ -20,6 +20,8 @@ public final class BeastRenderSetup {
     @SubscribeEvent
     public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(ThunderhornWolfModel.LAYER_LOCATION, ThunderhornWolfModel::createBodyLayer);
+        event.registerLayerDefinition(com.efkrdnz.magical.client.model.beast.IroncladBearModel.LAYER_LOCATION,
+                com.efkrdnz.magical.client.model.beast.IroncladBearModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -27,5 +29,8 @@ public final class BeastRenderSetup {
         event.registerEntityRenderer(MagicalEntities.THUNDERHORN_WOLF.get(), ThunderhornWolfRenderer::new);
         event.registerEntityRenderer(MagicalEntities.THUNDER_BOLT.get(), ThunderBoltRenderer::new);
         event.registerEntityRenderer(MagicalEntities.THUNDER_ARC.get(), ThunderArcRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.IRONCLAD_BEAR.get(), com.efkrdnz.magical.client.renderer.beast.IroncladBearRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.IRON_PLATE.get(), com.efkrdnz.magical.client.renderer.beast.IronPlateRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.STONE_RING.get(), com.efkrdnz.magical.client.renderer.beast.StoneRingRenderer::new);
     }
 }

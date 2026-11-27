@@ -49,6 +49,24 @@ BEASTS = {
         ],
         "scars": sides(0, 0, 12, 12, 10) + sides(88, 0, 10, 9, 7),
     },
+    "ironclad_bear": {
+        # Its plates are cool grey iron and its fur warm brown: only what is warm is fur, so the
+        # plates never age (warm_fur).
+        "warm_fur": True,
+        "grey": [
+            (whole(230, 89, 6, 4, 6), 0.85),   # the muzzle
+            (whole(0, 99, 5, 2, 6), 0.75),     # the jaw
+            (whole(70, 117, 11, 2, 3), 0.65),  # the brow
+            (whole(146, 26, 10, 9, 9), 0.40),  # the head
+        ],
+        "frost": [
+            (top(168, 49, 14, 5, 9), 0.60),    # the hump
+            (top(0, 0, 16, 14, 12), 0.55),     # the shoulders
+            (top(64, 26, 11, 11, 8), 0.50),    # the neck
+            (top(56, 0, 15, 15, 10), 0.45),    # the back
+        ],
+        "scars": sides(0, 0, 16, 14, 12) + sides(56, 0, 15, 15, 10) + sides(108, 0, 14, 13, 10),
+    },
 }
 
 SILVER = (176, 182, 190)
@@ -67,10 +85,15 @@ def grey_of(p):
     return (g, g + 4, g + 10)
 
 
+WARM_FUR = False
+
+
 def coat(p):
     """Fur, not a mouth (red) and not a crack or crystal (bright and saturated): only fur ages."""
     r, g, b, a = p
     if a == 0:
+        return False
+    if WARM_FUR and b >= r:
         return False
     if r > g + 25 and r > b + 25:
         return False
@@ -128,7 +151,9 @@ def grizzled(img, spec):
 
 
 def main():
+    global WARM_FUR
     for name, spec in BEASTS.items():
+        WARM_FUR = spec.get("warm_fur", False)
         base_path = os.path.join(ROOT, name + ".png")
         img = Image.open(base_path).convert("RGBA")
         yearling(img).save(os.path.join(ROOT, name + "_yearling.png"))

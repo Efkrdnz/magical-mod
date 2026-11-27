@@ -498,6 +498,29 @@ public final class MagicalEntities {
                     .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
                     .build(key("thunder_arc")));
 
+    /** The second floor beast. Base box at scale 1 (1.9 at the back); the rank's scale attribute grows it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IroncladBearEntity>> IRONCLAD_BEAR = ENTITY_TYPES.register(
+            "ironclad_bear",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IroncladBearEntity>of(com.efkrdnz.magical.entity.beast.IroncladBearEntity::new, MobCategory.MONSTER)
+                    .sized(1.5F, 1.9F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("ironclad_bear")));
+
+    /** An Ironclad's plate off its body: thrown, or fallen round an Ironfall. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IronPlateEntity>> IRON_PLATE = ENTITY_TYPES.register(
+            "iron_plate",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IronPlateEntity>of(com.efkrdnz.magical.entity.beast.IronPlateEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("iron_plate")));
+
+    /** The ring of stone an Ironclad's slam throws. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.StoneRingEntity>> STONE_RING = ENTITY_TYPES.register(
+            "stone_ring",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.StoneRingEntity>of(com.efkrdnz.magical.entity.beast.StoneRingEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("stone_ring")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummyEntity>> TRAINING_DUMMY = ENTITY_TYPES.register(
             "training_dummy",
             () -> EntityType.Builder.<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)

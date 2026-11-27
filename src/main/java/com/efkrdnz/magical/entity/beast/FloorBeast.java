@@ -22,6 +22,14 @@ public interface FloorBeast extends Leveled {
         return false;
     }
 
+    /**
+     * What is left of a hit once the beast's own armour has had its say (the Ironclad's plates):
+     * asked after {@link #evades} and before the element. 0 turns it away entirely.
+     */
+    default float armour(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return amount;
+    }
+
     @Override
     default int enemyLevel() {
         return beastRank().number();
