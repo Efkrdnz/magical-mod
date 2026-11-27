@@ -60,6 +60,9 @@ public final class SpaceMagic {
 
     /** The natures of something flying or standing in the world, or 0 if it is no spell. */
     public static int naturesOf(Entity body) {
+        if (body instanceof com.efkrdnz.magical.entity.beast.BeastSpell spell) {
+            return spell.beastNatures();
+        }
         if (body instanceof PrimordialEntity cast) {
             return natures(cast.skillId(), cast.perk());
         }
@@ -183,6 +186,9 @@ public final class SpaceMagic {
         Entity direct = source.getDirectEntity();
         int natures = direct instanceof PrimordialEntity cast ? naturesOf(cast)
                 : skillId != null ? natures(skillId, "") : direct != null ? naturesOf(direct) : 0;
+        if (natures == 0 && source.is(com.efkrdnz.magical.entity.beast.BeastDamageTypes.BEAST_LIGHTNING)) {
+            natures = com.efkrdnz.magical.entity.beast.BeastDamageTypes.LIGHTNING_NATURES;
+        }
         if (natures == 0 || SpellNature.MYTHIC.in(natures)) {
             return 1.0F;
         }

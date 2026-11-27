@@ -1,0 +1,28 @@
+package com.efkrdnz.magical.client.model.beast;
+
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.AnimationState;
+
+/**
+ * What {@link ThunderhornWolfModel} needs for one frame. The renderer's {@code extractRenderState}
+ * copies the entity's rank (1-5) and its {@link AnimationState}s here; the entity starts and stops
+ * those states on the server's word (an entity event or synced data), as vanilla's Warden and
+ * Breeze do.
+ */
+public class ThunderhornWolfRenderState extends LivingEntityRenderState {
+    public int rank = 1;
+    /** Lit levels of the horn gauge; the glow pass draws only those segments. */
+    public int charges;
+    public final AnimationState idle = new AnimationState();
+    public final AnimationState run = new AnimationState();
+    public final AnimationState bite = new AnimationState();
+    public final AnimationState spitBolt = new AnimationState();
+    public final AnimationState callStrike = new AnimationState();
+    public final AnimationState dashWindup = new AnimationState();
+    public final AnimationState dash = new AnimationState();
+    public final AnimationState dodgeLeft = new AnimationState();
+    public final AnimationState dodgeRight = new AnimationState();
+    public final AnimationState overcharge = new AnimationState();
+    public final AnimationState hurt = new AnimationState();
+    public final AnimationState death = new AnimationState();
+}

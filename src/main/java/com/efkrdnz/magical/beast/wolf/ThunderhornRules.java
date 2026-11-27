@@ -1,0 +1,229 @@
+package com.efkrdnz.magical.beast.wolf;
+
+import com.efkrdnz.magical.beast.BeastElement;
+import com.efkrdnz.magical.beast.BeastRank;
+import com.efkrdnz.magical.beast.BeastRole;
+import com.efkrdnz.magical.magic.physics.SpellNature;
+
+/**
+ * Every number of the Thunderhorn Wolf, indexed by rank (Feral first). Pure, pinned by
+ * ThunderhornRulesTest. The rule: lightning runs between wolves and along the path each one ran.
+ *
+ * <p>Every hit is written as a share of the rank's heavy hit (the rank's base times the pack role), so
+ * one change to {@link BeastRank} or {@link BeastRole} moves the whole kit together.
+ */
+public final class ThunderhornRules {
+    private ThunderhornRules() {
+    }
+
+    public static final BeastRole ROLE = BeastRole.PACK;
+
+    public static final BeastElement ELEMENT = BeastElement.of(
+            SpellNature.mask(SpellNature.PLASMA, SpellNature.COMBUSTION, SpellNature.HEAT),
+            SpellNature.GROUNDED.bit());
+
+    /** The model stands 24 px at the hump: 1.5 blocks at scale 1. */
+    public static final double MODEL_SHOULDER = 1.5;
+    /** The shoulder heights the design asks for, in blocks. */
+    private static final double[] SHOULDER = {0.8, 1.1, 1.6, 2.3, 3.2};
+
+    /** Blocks a wolf steps up without a jump, per rank (vanilla's mobs step 0.6). */
+    private static final double[] STEP = {0.6, 0.6, 1.0, 1.0, 1.5};
+
+    /** Knockback resistance: a bigger wolf is harder to shove. */
+    private static final double[] KNOCKBACK = {0.0, 0.0, 0.2, 0.4, 0.6};
+
+    /** Vanilla wolf pace; the rank's factor goes on top. */
+    public static final double BASE_SPEED = 0.3;
+
+    /** Levels of the horn gauge: the longest horn's segment count at that rank. */
+    private static final int[] HORN_LEVELS = {3, 4, 4, 5, 6};
+    /** Ticks for one dark level to relight; the clock restarts on every spend. */
+    private static final int[] RELIGHT_TICKS = {100, 90, 80, 70, 60};
+
+    /** Bolts spat at once: the Dire's forks in two. */
+    private static final int[] BOLTS = {1, 2, 2, 2, 2};
+    /** Degrees between the two forks. */
+    public static final float FORK_SPREAD = 14.0F;
+    /** Strikes called at once: from the Dire, three march in a line. */
+    private static final int[] STRIKES = {1, 3, 3, 3, 3};
+    /** Blocks between marching strikes, and ticks between one landing and the next. */
+    public static final double STRIKE_STEP = 2.5;
+    public static final int STRIKE_STAGGER = 5;
+    /** Radius a strike hurts in. */
+    public static final double STRIKE_RADIUS = 1.6;
+
+    /** Dash length in blocks; the Feral has none, the Apex steps as lightning instead. */
+    private static final double[] DASH = {0, 6, 10, 10, 0};
+    /** The windup a dash shows before it goes (the dash_windup animation is 10 ticks). */
+    public static final int DASH_WINDUP = 10;
+    /** The dash itself (the dash animation is 9 ticks). */
+    public static final int DASH_TICKS = 9;
+    /** How long a trail left by a dash or a step stays live: from the Elder. */
+    private static final int[] TRAIL_TICKS = {0, 0, 40, 60, 60};
+    /** How long struck ground stays charged: from the Elder. */
+    private static final int[] CHARGED_GROUND_TICKS = {0, 0, 60, 60, 60};
+
+    /** Pack arcs: from the Elder, lightning jumps between wolves within this many blocks. */
+    public static final double ARC_RANGE = 10.0;
+    public static final int ARC_INTERVAL = 20;
+    /** How near the line between two wolves a body must stand to be caught. */
+    public static final double ARC_WIDTH = 0.9;
+
+    /** Bodies a hit chains on to: from the Ancient. The Apex's chain comes back down it. */
+    private static final int[] CHAIN = {0, 0, 0, 3, 6};
+    public static final double CHAIN_REACH = 6.0;
+
+    /** The Ancient dodges once every 3 s; the Apex up to 4 in a row before the same wait. */
+    private static final int[] DODGES_IN_A_ROW = {0, 0, 0, 1, 4};
+    public static final int DODGE_COOLDOWN = 60;
+    public static final double DODGE_STEP = 4.0;
+
+    /** Apex steps: 3-5 instant zigzag legs in half a second. */
+    public static final int ZIGZAG_MIN = 3;
+    public static final int ZIGZAG_MAX = 5;
+    public static final int ZIGZAG_TICKS = 10;
+    public static final double ZIGZAG_LEG = 3.5;
+    /** Degrees each leg swings off the line to the target. */
+    public static final float ZIGZAG_SWING = 35.0F;
+
+    /** Overcharge: every trail still hanging detonates at once, 1.6 s into the 2.2 s animation. */
+    public static final int OVERCHARGE_TICKS = 44;
+    public static final int OVERCHARGE_DETONATE = 32;
+    public static final int OVERCHARGE_COOLDOWN = 400;
+    /** Trails it wants hanging before it bothers. */
+    public static final int OVERCHARGE_MIN_TRAILS = 2;
+
+    /** A lightning rod draws strikes within this many blocks; an Ancient's or Apex's melts it. */
+    public static final double ROD_REACH = 12.0;
+
+    /** The moment in each animation the effect lands, in ticks (the model's "Event at" column). */
+    public static final int BITE_HIT = 6;
+    public static final int BITE_TICKS = 12;
+    public static final int SPIT_RELEASE = 9;
+    public static final int SPIT_TICKS = 18;
+    public static final int CALL_TICKS = 32;
+
+    /** Shares of the heavy hit. */
+    public static final double BITE_SHARE = 0.5;
+    public static final double BOLT_SHARE = 0.6;
+    public static final double STRIKE_SHARE = 1.0;
+    public static final double DASH_SHARE = 0.5;
+    public static final double TRAIL_SHARE = 0.15;
+    public static final double GROUND_SHARE = 0.1;
+    public static final double ARC_SHARE = 0.2;
+    public static final double CHAIN_SHARE = 0.5;
+    public static final double OVERCHARGE_SHARE = 0.8;
+
+    /** A dead wolf lies this long before it goes (the death animation is 32 ticks). */
+    public static final int CORPSE_TICKS = 40;
+
+    private static int at(int[] table, BeastRank rank) {
+        return table[rank.ordinal()];
+    }
+
+    private static double at(double[] table, BeastRank rank) {
+        return table[rank.ordinal()];
+    }
+
+    public static double shoulder(BeastRank rank) {
+        return at(SHOULDER, rank);
+    }
+
+    /** The base of vanilla's scale attribute that puts the shoulder where the design says. */
+    public static double scale(BeastRank rank) {
+        return shoulder(rank) / MODEL_SHOULDER;
+    }
+
+    /**
+     * Step height: the scale attribute does not move it, so a rank sets it too, or a wolf three
+     * blocks at the shoulder is stopped by a single block.
+     */
+    public static double stepHeight(BeastRank rank) {
+        return at(STEP, rank);
+    }
+
+    public static double knockbackResistance(BeastRank rank) {
+        return at(KNOCKBACK, rank);
+    }
+
+    public static double maxHealth(BeastRank rank) {
+        return ROLE.health(rank);
+    }
+
+    public static double heavyHit(BeastRank rank) {
+        return ROLE.heavyHit(rank);
+    }
+
+    public static double hit(BeastRank rank, double share) {
+        return heavyHit(rank) * share;
+    }
+
+    public static double speed(BeastRank rank) {
+        return BASE_SPEED * rank.speed();
+    }
+
+    public static int hornLevels(BeastRank rank) {
+        return at(HORN_LEVELS, rank);
+    }
+
+    public static int relightTicks(BeastRank rank) {
+        return at(RELIGHT_TICKS, rank);
+    }
+
+    public static int bolts(BeastRank rank) {
+        return at(BOLTS, rank);
+    }
+
+    public static int strikes(BeastRank rank) {
+        return at(STRIKES, rank);
+    }
+
+    public static double dash(BeastRank rank) {
+        return at(DASH, rank);
+    }
+
+    public static boolean dashes(BeastRank rank) {
+        return dash(rank) > 0;
+    }
+
+    /** Only the Apex moves as lightning. */
+    public static boolean zigzags(BeastRank rank) {
+        return rank.isApex();
+    }
+
+    public static int trailTicks(BeastRank rank) {
+        return at(TRAIL_TICKS, rank);
+    }
+
+    public static int chargedGroundTicks(BeastRank rank) {
+        return at(CHARGED_GROUND_TICKS, rank);
+    }
+
+    public static boolean arcs(BeastRank rank) {
+        return rank.compareTo(BeastRank.ELDER) >= 0;
+    }
+
+    public static int chain(BeastRank rank) {
+        return at(CHAIN, rank);
+    }
+
+    /** The Apex's chain runs back down to where it began. */
+    public static boolean chainReturns(BeastRank rank) {
+        return rank.isApex();
+    }
+
+    public static int dodgesInARow(BeastRank rank) {
+        return at(DODGES_IN_A_ROW, rank);
+    }
+
+    /** From the Ancient, a strike drawn to a rod melts it (only with mobGriefing on). */
+    public static boolean meltsRods(BeastRank rank) {
+        return rank.compareTo(BeastRank.ANCIENT) >= 0;
+    }
+
+    /** How many zigzag legs a step takes, from a roll in [0, 1). */
+    public static int zigzagLegs(double roll) {
+        return ZIGZAG_MIN + (int) Math.floor(roll * (ZIGZAG_MAX - ZIGZAG_MIN + 1));
+    }
+}

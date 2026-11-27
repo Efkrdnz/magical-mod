@@ -140,6 +140,8 @@ public final class Apex {
      */
     public static boolean piercesProtection(DamageSource source) {
         if (source instanceof com.efkrdnz.magical.boss.unwaking.UnwakingDamageSource encounter) return encounter.attack().powerTier() >= APEX_TIER;
+        // An Apex floor beast's spells are its signature: they go through wards. Its bite does not.
+        if (com.efkrdnz.magical.entity.beast.FloorBeasts.pierces(source)) return true;
         return is(skillOf(source), boostOf(source == null ? null : source.getEntity()));
     }
 }

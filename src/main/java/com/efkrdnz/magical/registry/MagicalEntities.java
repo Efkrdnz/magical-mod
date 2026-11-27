@@ -475,6 +475,29 @@ public final class MagicalEntities {
             "unwaking_counter", () -> EntityType.Builder.<com.efkrdnz.magical.boss.unwaking.UnwakingCounterThreatEntity>of(com.efkrdnz.magical.boss.unwaking.UnwakingCounterThreatEntity::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F).clientTrackingRange(4).updateInterval(20).noSave().build(key("unwaking_counter")));
 
+    /** The first floor beast. Base box at scale 1; the rank's scale attribute grows it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity>> THUNDERHORN_WOLF = ENTITY_TYPES.register(
+            "thunderhorn_wolf",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity>of(com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 1.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("thunderhorn_wolf")));
+
+    /** A Thunderhorn's bolt. Lightning does not outlive a reload. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.ThunderBoltEntity>> THUNDER_BOLT = ENTITY_TYPES.register(
+            "thunder_bolt",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.ThunderBoltEntity>of(com.efkrdnz.magical.entity.beast.ThunderBoltEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("thunder_bolt")));
+
+    /** A Thunderhorn's trail, pack arc, chain link or charged ground. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.ThunderArcEntity>> THUNDER_ARC = ENTITY_TYPES.register(
+            "thunder_arc",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.ThunderArcEntity>of(com.efkrdnz.magical.entity.beast.ThunderArcEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("thunder_arc")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummyEntity>> TRAINING_DUMMY = ENTITY_TYPES.register(
             "training_dummy",
             () -> EntityType.Builder.<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)

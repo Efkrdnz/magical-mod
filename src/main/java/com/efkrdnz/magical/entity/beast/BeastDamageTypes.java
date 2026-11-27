@@ -1,0 +1,33 @@
+package com.efkrdnz.magical.entity.beast;
+
+import com.efkrdnz.magical.MagicalMod;
+import com.efkrdnz.magical.magic.physics.SpellNature;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * A beast's lightning. Vanilla lightning's death message and its {@code is_lightning} tag, so what
+ * resists lightning resists it; the causing entity is always the beast, so the kill and the ward
+ * check both know whose it was. Its nature is PLASMA, read by the Space laws and by another beast's
+ * resistance.
+ */
+public final class BeastDamageTypes {
+    public static final ResourceKey<DamageType> BEAST_LIGHTNING = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "beast_lightning"));
+
+    public static final int LIGHTNING_NATURES = SpellNature.PLASMA.bit();
+
+    private BeastDamageTypes() {
+    }
+
+    /** {@code direct} is the bolt, trail or arc that landed, or null when the beast struck itself. */
+    public static DamageSource lightning(ServerLevel level, Entity direct, Entity beast) {
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BEAST_LIGHTNING),
+                direct == null ? beast : direct, beast);
+    }
+}

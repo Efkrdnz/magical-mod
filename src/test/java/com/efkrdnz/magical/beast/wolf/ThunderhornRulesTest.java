@@ -1,0 +1,121 @@
+package com.efkrdnz.magical.beast.wolf;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.efkrdnz.magical.beast.BeastRank;
+import com.efkrdnz.magical.magic.MagicSchool;
+import com.efkrdnz.magical.magic.physics.SpellNature;
+import org.junit.jupiter.api.Test;
+
+class ThunderhornRulesTest {
+    private static final double EPS = 1e-9;
+
+    @Test
+    void theScaleStandsTheShoulderWhereTheDesignSays() {
+        double[] shoulder = {0.8, 1.1, 1.6, 2.3, 3.2};
+        for (BeastRank rank : BeastRank.values()) {
+            assertEquals(shoulder[rank.ordinal()], ThunderhornRules.scale(rank) * ThunderhornRules.MODEL_SHOULDER, EPS);
+        }
+        assertEquals(0.8 / 1.5, ThunderhornRules.scale(BeastRank.FERAL), EPS);
+        assertEquals(3.2 / 1.5, ThunderhornRules.scale(BeastRank.APEX), EPS);
+    }
+
+    @Test
+    void aPackWolfIsHalfTheHealthAndSevenTenthsTheHit() {
+        double[] health = {20, 40, 75, 140, 250};
+        double[] heavy = {4.2, 8.4, 14, 21, 31.5};
+        for (BeastRank rank : BeastRank.values()) {
+            assertEquals(health[rank.ordinal()], ThunderhornRules.maxHealth(rank), EPS);
+            assertEquals(heavy[rank.ordinal()], ThunderhornRules.heavyHit(rank), EPS);
+        }
+        assertEquals(31.5, ThunderhornRules.hit(BeastRank.APEX, ThunderhornRules.STRIKE_SHARE), EPS);
+    }
+
+    @Test
+    void itResistsLightningAndFireAndFallsToTheGround() {
+        int bolt = SpellNature.PLASMA.bit();
+        int fire = SpellNature.mask(SpellNature.COMBUSTION, SpellNature.HEAT);
+        assertEquals(1.0, ThunderhornRules.ELEMENT.factor(BeastRank.FERAL, bolt, null), EPS);
+        assertEquals(0.25, ThunderhornRules.ELEMENT.factor(BeastRank.ANCIENT, bolt, null), EPS);
+        assertTrue(ThunderhornRules.ELEMENT.immune(BeastRank.APEX, bolt, null));
+        assertTrue(ThunderhornRules.ELEMENT.immune(BeastRank.APEX, fire, MagicSchool.FIRE));
+        assertEquals(1.5, ThunderhornRules.ELEMENT.factor(BeastRank.APEX, SpellNature.GROUNDED.bit(), null), EPS);
+    }
+
+    @Test
+    void aRankAddsAMove() {
+        assertEquals(1, ThunderhornRules.bolts(BeastRank.FERAL));
+        assertEquals(2, ThunderhornRules.bolts(BeastRank.DIRE));
+        assertEquals(1, ThunderhornRules.strikes(BeastRank.FERAL));
+        assertEquals(3, ThunderhornRules.strikes(BeastRank.DIRE));
+        assertFalse(ThunderhornRules.dashes(BeastRank.FERAL));
+        assertEquals(6, ThunderhornRules.dash(BeastRank.DIRE), EPS);
+        assertEquals(10, ThunderhornRules.dash(BeastRank.ELDER), EPS);
+        assertEquals(0, ThunderhornRules.trailTicks(BeastRank.DIRE));
+        assertEquals(40, ThunderhornRules.trailTicks(BeastRank.ELDER));
+        assertEquals(60, ThunderhornRules.trailTicks(BeastRank.ANCIENT));
+        assertFalse(ThunderhornRules.arcs(BeastRank.DIRE));
+        assertTrue(ThunderhornRules.arcs(BeastRank.ELDER));
+        assertEquals(3, ThunderhornRules.chain(BeastRank.ANCIENT));
+        assertEquals(6, ThunderhornRules.chain(BeastRank.APEX));
+        assertTrue(ThunderhornRules.chainReturns(BeastRank.APEX));
+        assertEquals(1, ThunderhornRules.dodgesInARow(BeastRank.ANCIENT));
+        assertEquals(4, ThunderhornRules.dodgesInARow(BeastRank.APEX));
+        assertTrue(ThunderhornRules.zigzags(BeastRank.APEX));
+        assertFalse(ThunderhornRules.dashes(BeastRank.APEX), "the apex steps as lightning instead");
+        assertFalse(ThunderhornRules.meltsRods(BeastRank.ELDER));
+        assertTrue(ThunderhornRules.meltsRods(BeastRank.ANCIENT));
+    }
+
+    @Test
+    void theApexHasRoomForFourDodgesInARow() {
+        assertTrue(ThunderhornRules.hornLevels(BeastRank.APEX) >= ThunderhornRules.dodgesInARow(BeastRank.APEX));
+        for (BeastRank rank : BeastRank.values()) {
+            assertTrue(ThunderhornRules.hornLevels(rank) >= 1, "every rank has a gauge to spend");
+        }
+    }
+
+    @Test
+    void zigzagLegsRunThreeToFive() {
+        assertEquals(3, ThunderhornRules.zigzagLegs(0.0));
+        assertEquals(4, ThunderhornRules.zigzagLegs(0.5));
+        assertEquals(5, ThunderhornRules.zigzagLegs(0.999));
+    }
+
+    @Test
+    void stepHeightGrowsWithTheBody() {
+        assertEquals(0.6, ThunderhornRules.stepHeight(BeastRank.FERAL), EPS);
+        assertEquals(1.5, ThunderhornRules.stepHeight(BeastRank.APEX), EPS);
+    }
+
+    @Test
+    void theHornsGoDarkFromTheTip() {
+        // the Feral's one horn, three segments over three levels
+        assertEquals(3, HornGauge.litSegments(3, 3, 3));
+        assertEquals(1, HornGauge.litSegments(3, 1, 3));
+        assertTrue(HornGauge.lit(3, 1, 3, 1));
+        assertFalse(HornGauge.lit(3, 1, 3, 2));
+        assertEquals(0, HornGauge.litSegments(3, 0, 3));
+        // the Apex's centre horn keeps its share of six levels
+        int[] centre = new int[7];
+        for (int c = 0; c <= 6; c++) {
+            centre[c] = HornGauge.litSegments(6, c, 3);
+        }
+        assertArrayEquals(new int[]{0, 1, 1, 2, 2, 3, 3}, centre);
+        assertEquals(6, HornGauge.litSegments(6, 9, 6), "never more than the horn");
+    }
+
+    @Test
+    void hornBonesAreReadByName() {
+        assertArrayEquals(new int[]{5, 2}, HornGauge.parse("horn_5_left_2_tine"));
+        assertArrayEquals(new int[]{1, 3}, HornGauge.parse("horn_1_c_3"));
+        assertArrayEquals(new int[]{4, 5}, HornGauge.parse("horn_4_right_5"));
+        assertNull(HornGauge.parse("horns_4"));
+        assertNull(HornGauge.parse("head"));
+        assertNull(HornGauge.parse("horn_4_right_x"));
+    }
+}

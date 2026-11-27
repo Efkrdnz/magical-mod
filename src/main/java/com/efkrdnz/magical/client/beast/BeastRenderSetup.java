@@ -1,0 +1,31 @@
+package com.efkrdnz.magical.client.beast;
+
+import com.efkrdnz.magical.MagicalMod;
+import com.efkrdnz.magical.client.model.beast.ThunderhornWolfModel;
+import com.efkrdnz.magical.client.renderer.beast.ThunderArcRenderer;
+import com.efkrdnz.magical.client.renderer.beast.ThunderBoltRenderer;
+import com.efkrdnz.magical.client.renderer.beast.ThunderhornWolfRenderer;
+import com.efkrdnz.magical.registry.MagicalEntities;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+/** The floor beasts' models and renderers. */
+@EventBusSubscriber(modid = MagicalMod.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+public final class BeastRenderSetup {
+    private BeastRenderSetup() {
+    }
+
+    @SubscribeEvent
+    public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(ThunderhornWolfModel.LAYER_LOCATION, ThunderhornWolfModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(MagicalEntities.THUNDERHORN_WOLF.get(), ThunderhornWolfRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.THUNDER_BOLT.get(), ThunderBoltRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.THUNDER_ARC.get(), ThunderArcRenderer::new);
+    }
+}
