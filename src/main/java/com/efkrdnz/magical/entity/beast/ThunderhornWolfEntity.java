@@ -329,7 +329,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         fallDistance = 0;
     }
 
-    private static final int UNHIDE_TICKS = 3;
+    private static final int UNHIDE_TICKS = 8;
 
     /** Puts the bolt's middle at {@code mid}: the wolf's feet are below it. */
     private void boltTo(Vec3 mid) {
