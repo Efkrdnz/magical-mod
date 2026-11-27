@@ -13,6 +13,10 @@ public class ThunderhornWolfRenderState extends LivingEntityRenderState {
     public int rank = 1;
     /** Lit levels of the horn gauge; the glow pass draws only those segments. */
     public int charges;
+    /** The aura of arcs round the body, 0 to 1 ({@code ThunderhornRules.aura}). */
+    public float aura;
+    public int auraSeed;
+    public long auraTime;
     public final AnimationState idle = new AnimationState();
     public final AnimationState run = new AnimationState();
     public final AnimationState bite = new AnimationState();

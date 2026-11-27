@@ -39,8 +39,12 @@ final class JaggedLightning {
             points[i] = p;
         }
         Matrix4f matrix = pose.last().pose();
-        ribbon(matrix, out, points, eye, glowWidth, glow, alpha * 0.35F);
+        // Three layers, additive: a faint wide halo, a bright band in the glow colour, and a hot core
+        // twice drawn. A single wide translucent band read as glass, not as lightning.
+        ribbon(matrix, out, points, eye, glowWidth, glow, alpha * 0.18F);
+        ribbon(matrix, out, points, eye, Math.max(coreWidth * 2.2F, glowWidth * 0.38F), glow, alpha * 0.55F);
         ribbon(matrix, out, points, eye, coreWidth, core, alpha);
+        ribbon(matrix, out, points, eye, coreWidth * 0.5F, core, alpha);
     }
 
     private static void ribbon(Matrix4f matrix, VertexConsumer out, Vec3[] points, Vec3 eye, float width, int rgb, float alpha) {

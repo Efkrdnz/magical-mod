@@ -32,11 +32,14 @@ import java.util.List;
  * <li>{@link Kind#CHAIN}: the jump from one body to the next; harmless, the hit is the chain's.</li>
  * <li>{@link Kind#GROUND}: struck ground left charged (from the Elder): a disc of {@code radius}
  * about {@code from} that hurts what stands in it.</li>
+ * <li>{@link Kind#STREAK}: where a wolf crossed at lightning speed; bright, quick to fade, harmless,
+ * and not a trail the Overcharge can detonate.</li>
  * </ul>
  * Never saved: lightning does not outlive a reload.
  */
 public class ThunderArcEntity extends Entity implements BeastSpell {
-    public enum Kind { TRAIL, ARC, CHAIN, GROUND }
+    /** Appended only: the ordinal is synced. */
+    public enum Kind { TRAIL, ARC, CHAIN, GROUND, STREAK }
 
     /** Ticks between the hurts of a lingering trail or charged ground. */
     public static final int PULSE = 10;

@@ -4,7 +4,12 @@ import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.client.model.beast.ThunderhornWolfModel;
 import com.efkrdnz.magical.client.model.beast.ThunderhornWolfRenderState;
 import com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity;
+import com.efkrdnz.magical.beast.wolf.ThunderhornRules;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -40,6 +45,9 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
         super.extractRenderState(wolf, state, partialTick);
         state.rank = wolf.beastRank().number();
         state.charges = wolf.charges();
+        state.aura = (float) ThunderhornRules.aura(wolf.beastRank(), wolf.charges());
+        state.auraSeed = wolf.getId();
+        state.auraTime = wolf.level().getGameTime();
         state.idle.copyFrom(wolf.idle);
         state.run.copyFrom(wolf.run);
         state.bite.copyFrom(wolf.bite);
@@ -52,6 +60,66 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
         state.overcharge.copyFrom(wolf.overcharge);
         state.hurt.copyFrom(wolf.hurt);
         state.death.copyFrom(wolf.death);
+    }
+
+    @Override
+    public void render(ThunderhornWolfRenderState state, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.render(state, pose, buffers, light);
+        if (state.aura > 0.0F && state.deathTime <= 0.0F) {
+            aura(state, pose, buffers);
+        }
+    }
+
+    /**
+     * Arcs crackling between points on a shell round the body, their number, length and brightness
+     * all the rank's aura times how lit the horns are. Each arc lives a few ticks on its own clock, so
+     * the crackle never pulses in step; from the Apex some reach down to strike the ground.
+     */
+    private static void aura(ThunderhornWolfRenderState state, PoseStack pose, MultiBufferSource buffers) {
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 eye = camera.subtract(state.x, state.y, state.z);
+        VertexConsumer out = buffers.getBuffer(net.minecraft.client.renderer.RenderType.lightning());
+        float yaw = state.bodyRot * Mth.DEG_TO_RAD;
+        Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+        Vec3 side = new Vec3(forward.z, 0, -forward.x);
+        double length = state.boundingBoxWidth * 1.05;
+        double width = state.boundingBoxWidth * 0.45;
+        double height = state.boundingBoxHeight * 0.5;
+        Vec3 centre = new Vec3(0, state.boundingBoxHeight * 0.55, 0);
+        int arcs = Math.max(1, Math.round(state.aura * 7));
+        float size = state.boundingBoxHeight;
+        for (int i = 0; i < arcs; i++) {
+            int life = 3 + (i % 3);
+            long cycle = (state.auraTime + i * 7L) / life;
+            long seed = state.auraSeed * 7919L + i * 104729L + cycle * 31L;
+            // Not every arc is lit every cycle: the weaker the aura, the fewer.
+            if ((JaggedLightning.hash(seed, 99) * 0.5 + 0.5) > 0.35 + 0.65 * state.aura) {
+                continue;
+            }
+            Vec3 a = shell(seed, 0, centre, forward, side, length, width, height);
+            Vec3 b;
+            boolean grounded = state.aura >= 0.9F && i % 3 == 0;
+            if (grounded) {
+                double spread = state.boundingBoxWidth * 1.4;
+                b = new Vec3(JaggedLightning.hash(seed, 11) * spread, 0.02, JaggedLightning.hash(seed, 12) * spread);
+            } else {
+                b = a.lerp(shell(seed, 5, centre, forward, side, length, width, height), 0.55 + 0.45 * state.aura);
+            }
+            float alpha = (float) (0.7 + 0.3 * state.aura) * (0.85F + 0.15F * (float) JaggedLightning.hash(seed, 21));
+            JaggedLightning.draw(pose, out, a, b, eye, seed, 0.14 * size,
+                    0.16F * size, 0.035F * size, ThunderArcRenderer.GLOW, ThunderArcRenderer.CORE, alpha);
+        }
+    }
+
+    /** A point on an ellipsoid round the body: long along its facing, a hand clear of the hide. */
+    private static Vec3 shell(long seed, int salt, Vec3 centre, Vec3 forward, Vec3 side,
+                              double length, double width, double height) {
+        double u = JaggedLightning.hash(seed, salt) * Math.PI;
+        double v = JaggedLightning.hash(seed, salt + 1) * Math.PI * 0.5;
+        double c = Math.cos(v);
+        return centre.add(forward.scale(Math.cos(u) * c * length))
+                .add(side.scale(Math.sin(u) * c * width))
+                .add(0, Math.sin(v) * height, 0);
     }
 
     @Override

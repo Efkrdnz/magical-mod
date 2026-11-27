@@ -214,6 +214,39 @@ public final class ThunderhornWolfGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 20, batch = "thunderhorn_9")
+    public static void anApexStreaksAcrossTheGroundAndSpendsNothing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ThunderhornWolfEntity apex = wolf(helper, MIDDLE, BeastRank.APEX);
+        BlockPos feet = apex.blockPosition();
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 16; dz++) {
+                level.setBlockAndUpdate(feet.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+                for (int dy = 0; dy <= 4; dy++) {
+                    level.setBlockAndUpdate(feet.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        int horns = apex.charges();
+        Vec3 start = apex.position();
+        helper.assertTrue(apex.streakToward(level, start.add(0, 0, 30)), "an Apex with lit horns streaks");
+        double moved = apex.position().distanceTo(start);
+        helper.assertTrue(moved > 11.0 && moved <= ThunderhornRules.streak(BeastRank.APEX) + 1.0E-3,
+                "as far as its rank runs and no further: " + moved);
+        helper.assertTrue(apex.charges() == horns, "a streak spends no horn");
+        long streaks = level.getEntitiesOfClass(ThunderArcEntity.class, apex.getBoundingBox().inflate(16),
+                arc -> arc.kind() == ThunderArcEntity.Kind.STREAK).size();
+        helper.assertTrue(streaks >= 3, "every leg leaves a streak: " + streaks);
+        helper.assertTrue(apex.liveTrails() == 0, "a streak is not a trail the Overcharge detonates");
+
+        ThunderhornWolfEntity dark = wolf(helper, new BlockPos(0, 2, 2), BeastRank.APEX);
+        dark.setCharges(0);
+        helper.assertFalse(dark.streakToward(level, dark.position().add(0, 0, 10)), "dark horns, and it runs like a wolf");
+        ThunderhornWolfEntity elder = wolf(helper, new BlockPos(4, 2, 2), BeastRank.ELDER);
+        helper.assertFalse(elder.streakToward(level, elder.position().add(0, 0, 10)), "an Elder does not streak");
+        helper.succeed();
+    }
+
     private static Husk husk(GameTestHelper helper, BlockPos at) {
         Husk husk = new Husk(EntityType.HUSK, helper.getLevel());
         Vec3 stand = GameTestPlayers.onFloor(helper, at);

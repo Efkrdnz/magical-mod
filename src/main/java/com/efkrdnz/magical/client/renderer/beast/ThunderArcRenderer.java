@@ -14,8 +14,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** A Thunderhorn trail, pack arc, chain link or charged ground: jagged, flickering, fading out. */
 public class ThunderArcRenderer extends EntityRenderer<ThunderArcEntity, ThunderArcRenderer.State> {
-    static final int GLOW = 0x4FD8FF;
-    static final int CORE = 0xE8FBFF;
+    static final int GLOW = 0x5AA8FF;
+    static final int CORE = 0xF4FBFF;
 
     public static final class State extends EntityRenderState {
         Vec3 from = Vec3.ZERO;
@@ -73,6 +73,15 @@ public class ThunderArcRenderer extends EntityRenderer<ThunderArcEntity, Thunder
                 long seed = state.id * 7919L + flicker;
                 JaggedLightning.draw(pose, out, state.from, state.to, eye, seed, 0.22, 0.32F, 0.06F, GLOW, CORE, 0.85F * state.fade);
                 JaggedLightning.draw(pose, out, state.from, state.to, eye, seed + 17, 0.32, 0.2F, 0.035F, GLOW, CORE, 0.5F * state.fade);
+            }
+            case STREAK -> {
+                // Where the wolf crossed: a hot white core that thins and dims as it fades, with a
+                // second strand wandering round it.
+                long seed = state.id * 4099L + flicker;
+                float hot = state.fade * state.fade;
+                JaggedLightning.draw(pose, out, state.from, state.to, eye, seed, 0.3, 0.55F * (0.4F + 0.6F * hot), 0.1F * (0.3F + 0.7F * hot),
+                        GLOW, CORE, Math.min(1.0F, 0.4F + state.fade));
+                JaggedLightning.draw(pose, out, state.from, state.to, eye, seed + 29, 0.45, 0.25F, 0.04F, GLOW, CORE, 0.6F * state.fade);
             }
             case ARC, CHAIN -> JaggedLightning.draw(pose, out, state.from, state.to, eye, state.id * 31L + state.time,
                     0.45, 0.4F, 0.08F, GLOW, CORE, state.fade);

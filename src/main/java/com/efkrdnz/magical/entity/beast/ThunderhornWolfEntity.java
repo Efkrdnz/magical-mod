@@ -101,7 +101,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private final AnimationState[] oneShots = {bite, spitBolt, callStrike, dash, dodgeLeft, dodgeRight, overcharge, hurt};
     private final int[] oneShotEnds = new int[oneShots.length];
 
-    private enum Action { NONE, BITE, SPIT, CALL, DASH, ZIGZAG, OVERCHARGE }
+    private enum Action { NONE, BITE, SPIT, CALL, DASH, ZIGZAG, OVERCHARGE, STREAK }
 
     /** A strike called on the ground: where, and the tick of the action it lands on. */
     private record Mark(Vec3 at, int lands, boolean rod) {
@@ -125,6 +125,9 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private int nextCall;
     private int nextDash;
     private int nextOvercharge;
+    private int nextStreak;
+    private int streakSide = 1;
+    private Vec3 streakGoal = Vec3.ZERO;
     private int dodgesUsed;
     private int dodgeRowEnds;
     private int dodgeCooldownUntil;
@@ -319,6 +322,8 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         }
         if (rank.isApex() && tickCount >= nextOvercharge && liveTrails() >= ThunderhornRules.OVERCHARGE_MIN_TRAILS && gap <= 16) {
             begin(Action.OVERCHARGE, target);
+        } else if (ThunderhornRules.streaks(rank) && tickCount >= nextStreak && gap >= 4) {
+            begin(Action.STREAK, target);
         } else if (ThunderhornRules.zigzags(rank) && tickCount >= nextDash && gap >= 3 && gap <= 16) {
             begin(Action.ZIGZAG, target);
         } else if (ThunderhornRules.dashes(rank) && tickCount >= nextDash && gap >= 3 && gap <= ThunderhornRules.dash(rank) + 4) {
@@ -355,7 +360,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             end(10);
             return;
         }
-        if (!lost && action != Action.DASH && action != Action.ZIGZAG) {
+        if (!lost && action != Action.DASH && action != Action.ZIGZAG && action != Action.STREAK) {
             getLookControl().setLookAt(target, 60.0F, 60.0F);
             faceTowards(target.position());
         }
@@ -367,6 +372,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             case DASH -> tickDash(level, target, t);
             case ZIGZAG -> tickZigzag(level, target, t);
             case OVERCHARGE -> tickOvercharge(level, t);
+            case STREAK -> tickStreak(level, target, t);
             default -> end(0);
         }
     }
@@ -701,6 +707,84 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             }
         }
         return null;
+    }
+
+    /**
+     * From the Ancient: across the ground at lightning speed to a flank of the quarry - the relay
+     * that cuts off where you will run - one leg a tick, each checked for footing and each leaving a
+     * streak. Needs a lit horn and spends none.
+     */
+    private void tickStreak(ServerLevel level, LivingEntity target, int t) {
+        if (t == 0) {
+            if (charges() <= 0) {
+                end(0);
+                return;
+            }
+            streakSide = -streakSide;
+            streakGoal = flank(target, streakSide);
+            level.broadcastEntityEvent(this, EV_DASH);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 0.5F, 1.9F);
+        }
+        if (!streakLeg(level, streakGoal) || t >= 4) {
+            nextStreak = tickCount + ThunderhornRules.streakCooldown(beastRank());
+            faceTowards(target.position());
+            end(2);
+        }
+    }
+
+    /** Where a streak ends: to one side of where the quarry will be, never further than the rank runs. */
+    private Vec3 flank(LivingEntity target, int side) {
+        Vec3 toward = horizontal(target.position().subtract(position()));
+        Vec3 across = new Vec3(toward.z, 0, -toward.x).scale(side);
+        double radius = ThunderhornRules.STREAK_FLANK_MIN + random.nextDouble() * ThunderhornRules.STREAK_FLANK_SPREAD
+                + getBbWidth() * 0.5 + target.getBbWidth() * 0.5;
+        Vec3 goal = lead(target).add(across.scale(radius));
+        Vec3 path = goal.subtract(position());
+        double reach = ThunderhornRules.streak(beastRank());
+        return path.horizontalDistance() > reach ? position().add(horizontal(path).scale(reach)) : goal;
+    }
+
+    /** One leg toward {@code goal}; false once it has arrived or cannot find footing. */
+    private boolean streakLeg(ServerLevel level, Vec3 goal) {
+        Vec3 path = new Vec3(goal.x - getX(), 0, goal.z - getZ());
+        double left = path.length();
+        if (left < 0.5) {
+            return false;
+        }
+        double length = Math.min(ThunderhornRules.STREAK_LEG, left);
+        Vec3 dir = path.scale(1.0 / left);
+        Vec3 spot = standingSpot(level, position().add(dir.scale(length)));
+        if (spot == null) {
+            spot = standingSpot(level, position().add(dir.scale(length * 0.5)));
+        }
+        if (spot == null) {
+            return false;
+        }
+        Vec3 from = middle();
+        teleportTo(spot.x, spot.y, spot.z);
+        faceTowards(position().add(dir));
+        ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.STREAK, from, middle(),
+                ThunderhornRules.STREAK_TRAIL_TICKS, 0.0F, 0.0F);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, from.x, from.y, from.z, 6, 0.3, 0.3, 0.3, 0.25);
+        return left > length + 0.5;
+    }
+
+    /**
+     * A whole streak at once toward {@code goal}, for game tests and captures: false (and nothing
+     * moves) below the Ancient or with the horns dark.
+     */
+    public boolean streakToward(ServerLevel level, Vec3 goal) {
+        if (!ThunderhornRules.streaks(beastRank()) || charges() <= 0) {
+            return false;
+        }
+        Vec3 start = position();
+        double reach = ThunderhornRules.streak(beastRank());
+        Vec3 path = goal.subtract(start);
+        Vec3 capped = path.horizontalDistance() > reach ? start.add(horizontal(path).scale(reach)) : goal;
+        for (int leg = 0; leg < 5 && streakLeg(level, capped); leg++) {
+            // one leg a tick in play; all of them now
+        }
+        return position().distanceToSqr(start) > 0.25;
     }
 
     private void tickOvercharge(ServerLevel level, int t) {

@@ -94,6 +94,26 @@ public final class ThunderhornRules {
     /** Trails it wants hanging before it bothers. */
     public static final int OVERCHARGE_MIN_TRAILS = 2;
 
+    /**
+     * The aura of arcs crackling round the body, 0 to 1 at full horns: faint at the Elder, strong at
+     * the Ancient, constant at the Apex. It dims with the horns and is gone when they are dark, so
+     * the aura is the gauge read from a distance.
+     */
+    private static final double[] AURA = {0.0, 0.0, 0.35, 0.7, 1.0};
+
+    /**
+     * Streaks: from the Ancient a hunting wolf crosses ground at lightning speed, in legs of
+     * {@link #STREAK_LEG} blocks a tick, to a flank of its quarry, leaving a bright trail that hurts
+     * nobody. It needs a lit horn and spends none - dark horns, and it runs like a wolf.
+     */
+    private static final double[] STREAK = {0, 0, 0, 8, 12};
+    private static final int[] STREAK_COOLDOWN = {0, 0, 0, 50, 25};
+    public static final double STREAK_LEG = 4.5;
+    public static final int STREAK_TRAIL_TICKS = 14;
+    /** How far to the side of its quarry a streak ends, before its own half-width. */
+    public static final double STREAK_FLANK_MIN = 2.5;
+    public static final double STREAK_FLANK_SPREAD = 3.0;
+
     /** A lightning rod draws strikes within this many blocks; an Ancient's or Apex's melts it. */
     public static final double ROD_REACH = 12.0;
 
@@ -220,6 +240,28 @@ public final class ThunderhornRules {
     /** From the Ancient, a strike drawn to a rod melts it (only with mobGriefing on). */
     public static boolean meltsRods(BeastRank rank) {
         return rank.compareTo(BeastRank.ANCIENT) >= 0;
+    }
+
+    /** The aura at this rank with {@code charges} of the horns lit: 0 when they are dark. */
+    public static double aura(BeastRank rank, int charges) {
+        int levels = hornLevels(rank);
+        if (charges <= 0 || levels <= 0) {
+            return 0.0;
+        }
+        double lit = Math.min(1.0, charges / (double) levels);
+        return at(AURA, rank) * (0.25 + 0.75 * lit);
+    }
+
+    public static double streak(BeastRank rank) {
+        return at(STREAK, rank);
+    }
+
+    public static boolean streaks(BeastRank rank) {
+        return streak(rank) > 0;
+    }
+
+    public static int streakCooldown(BeastRank rank) {
+        return at(STREAK_COOLDOWN, rank);
     }
 
     /** How many zigzag legs a step takes, from a roll in [0, 1). */

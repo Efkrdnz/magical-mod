@@ -80,6 +80,30 @@ class ThunderhornRulesTest {
     }
 
     @Test
+    void theAuraGrowsWithRankAndIsTheGaugeFromAfar() {
+        assertEquals(0.0, ThunderhornRules.aura(BeastRank.DIRE, 4), EPS, "no aura below the Elder");
+        assertEquals(0.35, ThunderhornRules.aura(BeastRank.ELDER, 4), EPS);
+        assertEquals(0.7, ThunderhornRules.aura(BeastRank.ANCIENT, 5), EPS);
+        assertEquals(1.0, ThunderhornRules.aura(BeastRank.APEX, 6), EPS);
+        assertEquals(0.0, ThunderhornRules.aura(BeastRank.APEX, 0), EPS, "dark horns, no aura");
+        assertEquals(0.25 + 0.75 / 6.0, ThunderhornRules.aura(BeastRank.APEX, 1), EPS, "one level left: a quarter and its share");
+        for (BeastRank rank : BeastRank.values()) {
+            for (int c = 1; c <= ThunderhornRules.hornLevels(rank); c++) {
+                assertTrue(ThunderhornRules.aura(rank, c) >= ThunderhornRules.aura(rank, c - 1), "the aura never brightens as horns go out");
+            }
+        }
+    }
+
+    @Test
+    void onlyTheAncientAndApexStreakAndTheApexMoreOften() {
+        assertFalse(ThunderhornRules.streaks(BeastRank.ELDER));
+        assertEquals(8, ThunderhornRules.streak(BeastRank.ANCIENT), EPS);
+        assertEquals(12, ThunderhornRules.streak(BeastRank.APEX), EPS);
+        assertTrue(ThunderhornRules.streakCooldown(BeastRank.APEX) < ThunderhornRules.streakCooldown(BeastRank.ANCIENT));
+        assertTrue(ThunderhornRules.streak(BeastRank.APEX) / ThunderhornRules.STREAK_LEG <= 5, "a streak is over in five legs");
+    }
+
+    @Test
     void zigzagLegsRunThreeToFive() {
         assertEquals(3, ThunderhornRules.zigzagLegs(0.0));
         assertEquals(4, ThunderhornRules.zigzagLegs(0.5));
