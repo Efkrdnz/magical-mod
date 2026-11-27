@@ -267,3 +267,12 @@ Phase 1 left elements weapon-wide; this lifts that.
   or, when the blade's own core is cut off the line too, makes the first form's own core the blade's.
 - **The strike** burns with its press's own core; a payload with its own, else the blade's.
 - **Old weapons** keep their one element: they have no form cores to read.
+
+## As built (stacked fuses)
+
+- Fuse runes joined end to end after a form, with only conduit between them, are one fuse stacked: each
+  burns `RuneProgram.Event.fuseTicks(n)` after the strike is thrown, 8, 4, 2 or 1 ticks for one to four, as
+  the forge's own stacked fuse does, and every fuse of the run strikes at the same moment so the charge
+  passes the whole run together. Any other part between two fuses (a contact, a resistor, a trigger rune)
+  keeps them two fuses of 8 ticks each.
+

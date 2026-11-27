@@ -38,6 +38,18 @@ public final class RuneProgram {
         /** As the forge's own fuse burns: {@code Payload.BASE_TIMER_TICKS}. */
         public static final int FUSE_TICKS = 8;
 
+        /**
+         * How long a run of {@code fuses} fuse runes joined end to end burns: as the forge's own stacked fuse,
+         * twice as fast for each fuse past the first, down to a single tick (8, 4, 2, 1).
+         */
+        public static int fuseTicks(int fuses) {
+            int ticks = FUSE_TICKS;
+            for (int i = 1; i < fuses; i++) {
+                ticks = Math.max(1, ticks / 2);
+            }
+            return ticks;
+        }
+
         public static Event of(String operator) {
             return switch (operator) {
                 case "trigger" -> IMPACT;
@@ -50,9 +62,14 @@ public final class RuneProgram {
 
     /**
      * An event rune the line reaches: on {@code event} of the strike of form {@code step} (the step's place
-     * among the forms the line reaches, in the order it reaches them), part {@code part} passes charge.
+     * among the forms the line reaches, in the order it reaches them), part {@code part} passes charge,
+     * {@code ticks} after the strike is thrown for a fuse ({@link Event#fuseTicks}) and 0 otherwise.
      */
-    public record Output(int step, Event event, int part) {
+    public record Output(int step, Event event, int part, int ticks) {
+        /** An output as one rune of its kind alone strikes it: a lone fuse burns {@link Event#FUSE_TICKS}. */
+        public Output(int step, Event event, int part) {
+            this(step, event, part, event == Event.TIMER ? Event.FUSE_TICKS : 0);
+        }
     }
 
     /**
@@ -108,7 +125,23 @@ public final class RuneProgram {
         }
     }
 
-    private record Context(int owner, List<String> ops) {
+    /**
+     * The context the line carries on: the form behind it, the operators waiting for the next form, and the run
+     * of fuse runes it has just come through end to end, if it has (null once anything else is between).
+     */
+    private record Context(int owner, List<String> ops, FuseRun fuses) {
+        private Context(int owner, List<String> ops) {
+            this(owner, ops, null);
+        }
+
+        private Context unfused() {
+            return fuses == null ? this : new Context(owner, ops, null);
+        }
+    }
+
+    /** Fuse runes joined end to end, which burn together as one stacked fuse. */
+    private static final class FuseRun {
+        private int count;
     }
 
     private record Visit(Part part, Context context) {
@@ -155,6 +188,7 @@ public final class RuneProgram {
         List<String> tempers = new ArrayList<>();
         List<String> unbound = new ArrayList<>();
         List<Output> outputs = new ArrayList<>();
+        List<FuseRun> runs = new ArrayList<>();
         boolean[] seen = new boolean[circuit.parts().size()];
         ArrayDeque<Visit> open = new ArrayDeque<>();
         seen[hilt.index()] = true;
@@ -168,6 +202,9 @@ public final class RuneProgram {
                 RuneIndex.Kind kind = RuneIndex.kind(part.value());
                 if (kind == null || kind == RuneIndex.Kind.GRADE) {
                     continue; // nothing, or a second hilt: neither passes the line on
+                }
+                if (!(kind == RuneIndex.Kind.OPERATOR && circuit.event(part))) {
+                    context = context.unfused();
                 }
                 switch (kind) {
                     case FORM -> {
@@ -184,9 +221,18 @@ public final class RuneProgram {
                     case OPERATOR -> {
                         if (circuit.event(part)) {
                             // Not an operator on forms: a way out of the strike and into the circuit.
-                            if (context.owner() >= 0) {
-                                outputs.add(new Output(context.owner(), Event.of(id), part.index()));
+                            Event event = Event.of(id);
+                            FuseRun run = null;
+                            if (event == Event.TIMER) {
+                                // A fuse straight after a fuse is the same fuse stacked.
+                                run = context.fuses() != null ? context.fuses() : new FuseRun();
+                                run.count++;
                             }
+                            if (context.owner() >= 0) {
+                                outputs.add(new Output(context.owner(), event, part.index()));
+                                runs.add(run);
+                            }
+                            context = new Context(context.owner(), context.ops(), run);
                             break;
                         }
                         List<String> ops = new ArrayList<>(context.ops());
@@ -209,6 +255,8 @@ public final class RuneProgram {
                 reach(circuit, part.out(), context, seen, open);
                 continue;
             }
+            // A part between two fuses keeps them two fuses.
+            context = context.unfused();
             if (passes(part, state, shut)) {
                 reach(circuit, part.out(), context, seen, open);
             }
@@ -225,7 +273,14 @@ public final class RuneProgram {
             program.addAll(step.mods);
             program.add(step.form);
         }
-        return new Reading(RuneIndex.id(hilt.value()), elements, tempers, program, unbound, outputs);
+        List<Output> timed = new ArrayList<>(outputs.size());
+        for (int i = 0; i < outputs.size(); i++) {
+            Output output = outputs.get(i);
+            FuseRun run = runs.get(i);
+            timed.add(run == null ? output
+                    : new Output(output.step(), output.event(), output.part(), Event.fuseTicks(run.count)));
+        }
+        return new Reading(RuneIndex.id(hilt.value()), elements, tempers, program, unbound, timed);
     }
 
     /**

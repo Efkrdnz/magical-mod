@@ -277,6 +277,49 @@ class RuneProgramTest {
     }
 
     @Test
+    void fusesJoinedEndToEndBurnAsOneStackedFuse() {
+        for (int fuses = 1; fuses <= 4; fuses++) {
+            Mark[] marks = new Mark[fuses + 5];
+            marks[0] = rune("mythic");
+            marks[1] = rune("fire");
+            marks[2] = rune("slash");
+            for (int i = 0; i < fuses; i++) {
+                marks[3 + i] = rune("fuse");
+            }
+            marks[3 + fuses] = Mark.caster(0, VERSE, Facing.EAST);
+            marks[4 + fuses] = end();
+            RuneProgram.Reading reading = RuneProgram.at(Circuit.compile(line(PlateKind.BLADE, marks)));
+            assertEquals(fuses, reading.outputs().size(), fuses + " fuses");
+            int expected = new int[] {8, 4, 2, 1}[fuses - 1];
+            for (RuneProgram.Output output : reading.outputs()) {
+                assertEquals(RuneProgram.Event.TIMER, output.event());
+                assertEquals(expected, output.ticks(), "every fuse of a run of " + fuses + " burns together");
+            }
+        }
+    }
+
+    @Test
+    void aPartBetweenTwoFusesKeepsThemTwoFuses() {
+        Design design = line(PlateKind.BLADE, rune("mythic"), rune("fire"), rune("slash"), rune("fuse"),
+                Mark.contact(Trigger.SNEAK, false, Facing.EAST), rune("fuse"), Mark.caster(0, VERSE, Facing.EAST), end());
+        Circuit circuit = Circuit.compile(design);
+        List<RuneProgram.Output> outputs = RuneProgram.read(circuit, CircuitState.fresh(circuit), Trigger.SNEAK.bit()).outputs();
+        assertEquals(2, outputs.size());
+        for (RuneProgram.Output output : outputs) {
+            assertEquals(RuneProgram.Event.FUSE_TICKS, output.ticks());
+        }
+    }
+
+    @Test
+    void aTriggerAndAFuseAreNoStack() {
+        Design design = line(PlateKind.BLADE, rune("mythic"), rune("fire"), rune("slash"), rune("trigger"), rune("fuse"),
+                Mark.caster(0, VERSE, Facing.EAST), end());
+        List<RuneProgram.Output> outputs = RuneProgram.at(Circuit.compile(design)).outputs();
+        assertEquals(List.of(0, RuneProgram.Event.FUSE_TICKS),
+                outputs.stream().map(RuneProgram.Output::ticks).toList(), "a hit, then the fuse's own 8");
+    }
+
+    @Test
     void aTriggerBetweenTwoFormsIsStillTheForgesOperator() {
         Design design = line(PlateKind.BLADE, rune("mythic"), rune("fire"), rune("slash"), rune("trigger"), rune("thrust"),
                 rune("spin"), end());

@@ -214,8 +214,8 @@ public final class ForgeStrikeEntity extends Entity {
         if (ownerEntity() instanceof ServerPlayer owner) {
             for (com.efkrdnz.magical.inscription.core.RuneProgram.Output output : runes) {
                 if (output.event() == com.efkrdnz.magical.inscription.core.RuneProgram.Event.TIMER) {
-                    com.efkrdnz.magical.inscription.RuneFuses.light(owner, plate, output.part(),
-                            com.efkrdnz.magical.inscription.core.RuneProgram.Event.FUSE_TICKS);
+                    // A stacked fuse burns faster: the reading says how long this one has.
+                    com.efkrdnz.magical.inscription.RuneFuses.light(owner, plate, output.part(), output.ticks());
                 }
             }
         }
