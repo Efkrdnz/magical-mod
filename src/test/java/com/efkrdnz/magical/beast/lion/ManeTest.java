@@ -75,4 +75,13 @@ class ManeTest {
         assertEquals(1.25, Mane.fireScale(Mane.MAX), EPS);
         assertEquals(0.875, Mane.fireScale(6), EPS);
     }
+
+    @Test
+    void aRushSpendsOnlyWhatTheManeHas() {
+        Mane mane = new Mane(3.0);
+        assertTrue(mane.spend(2.0));
+        assertEquals(1.0, mane.value(), 1e-9);
+        assertFalse(mane.spend(2.0));
+        assertEquals(1.0, mane.value(), 1e-9);
+    }
 }

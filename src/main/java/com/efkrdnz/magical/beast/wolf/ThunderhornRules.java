@@ -128,6 +128,43 @@ public final class ThunderhornRules {
     public static final double STREAK_FLANK_MIN = 2.5;
     public static final double STREAK_FLANK_SPREAD = 3.0;
 
+    /**
+     * The Bolt Lance: from the Dire the wolf <b>becomes</b> its own lightning, runs straight through
+     * its quarry at {@link #LANCE_SPEED} blocks a tick and comes out {@link #LANCE_PIERCE} blocks the
+     * far side. It is lightning while it runs, so nothing touches it then. The Ancient comes straight
+     * back through (two passes), the Apex runs three passes that cross in the quarry like a star.
+     */
+    private static final int[] LANCE_PASSES = {0, 1, 1, 2, 3};
+    /** The most one pass runs, start to finish. */
+    private static final double[] LANCE_RANGE = {0, 12, 16, 20, 24};
+    public static final int LANCE_WINDUP = 12;
+    public static final double LANCE_SPEED = 3.0;
+    public static final double LANCE_PIERCE = 3.0;
+    /** Ticks it hangs, a ball of lightning, between one pass and the next. */
+    public static final int LANCE_HANG = 3;
+    /** How near the line a body must be to be run through. */
+    public static final double LANCE_WIDTH = 0.6;
+    public static final int LANCE_COOLDOWN = 100;
+    /** On the quarry, and on anything else the line runs through. */
+    public static final double LANCE_SHARE = 1.1;
+    public static final double LANCE_GRAZE_SHARE = 0.5;
+
+    /**
+     * Skyfall: from the Ancient the wolf goes up as lightning, hangs in the sky while the ground
+     * under its quarry crackles - the mark follows the quarry and stops {@link #SKYFALL_LOCK} ticks
+     * before it lands - and comes down as the strike.
+     */
+    public static final int SKYFALL_WINDUP = 10;
+    public static final double SKYFALL_HEIGHT = 22.0;
+    /** The least sky it needs over itself to go up at all. */
+    public static final double SKYFALL_MIN_ROOM = 6.0;
+    public static final int SKYFALL_LOCK = 8;
+    public static final double SKYFALL_RADIUS = 3.0;
+    public static final double SKYFALL_SHARE = 1.6;
+    /** Ticks it lies low after it lands: the opening. */
+    public static final int SKYFALL_RECOVER = 14;
+    public static final int SKYFALL_COOLDOWN = 240;
+
     /** A lightning rod draws strikes within this many blocks; an Ancient's or Apex's melts it. */
     public static final double ROD_REACH = 12.0;
 
@@ -314,6 +351,49 @@ public final class ThunderhornRules {
 
     public static int streakCooldown(BeastRank rank) {
         return at(STREAK_COOLDOWN, rank);
+    }
+
+    public static int lancePasses(BeastRank rank) {
+        return at(LANCE_PASSES, rank);
+    }
+
+    public static boolean lances(BeastRank rank) {
+        return lancePasses(rank) > 0;
+    }
+
+    public static double lanceRange(BeastRank rank) {
+        return at(LANCE_RANGE, rank);
+    }
+
+    /**
+     * Degrees each later pass turns from the first, about the quarry: the Ancient's comes straight
+     * back (180), the Apex's three cross at 120 apart, so the lines through the quarry are a star.
+     */
+    public static double lanceTurn(BeastRank rank) {
+        return lancePasses(rank) >= 3 ? 120.0 : 180.0;
+    }
+
+    /** Ticks a pass of this length takes, at the lance's speed. */
+    public static int lanceTicks(double length) {
+        return Math.max(1, (int) Math.ceil(length / LANCE_SPEED));
+    }
+
+    /** A pass starts this far back from the middle of the quarry and ends as far beyond it. */
+    public static double lanceReach(double wolfWidth, double quarryWidth) {
+        return (wolfWidth + quarryWidth) * 0.5 + LANCE_PIERCE;
+    }
+
+    public static boolean skyfalls(BeastRank rank) {
+        return rank.compareTo(BeastRank.ANCIENT) >= 0;
+    }
+
+    /** How long it hangs in the sky: the rank's warning, never under a strike's howl. */
+    public static int skyfallHang(BeastRank rank) {
+        return Math.max(16, rank.warningTicks());
+    }
+
+    public static double skyfallRadius(BeastRank rank, BeastAge age) {
+        return SKYFALL_RADIUS + 0.5 * scale(rank, age);
     }
 
     /** How many zigzag legs a step takes, from a roll in [0, 1). */

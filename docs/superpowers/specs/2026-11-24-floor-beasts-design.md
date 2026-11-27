@@ -415,3 +415,11 @@ the ground), Galestoop Falcon (dives from out of sight), Veil Fox (is not where 
    size, posture, glow, and placeholder coats until the painted ones arrive.
 4. **Ironclad Bear**, all five ranks and three ages: directional armour. Built 2026-11-27.
 5. The rest in any order, two or three at a time. The Ashmane Lion was built 2026-11-27.
+6. **The arena and the showpieces** (2026-11-27, asked for after the lion): two sides of any beast
+   (and golems) set on each other with a health bar a side and the winner said
+   (`/magical-debug beast versus`), and one big move each: the wolf's **Bolt Lance** (it becomes its
+   lightning and runs through its quarry - once, back again at the Ancient, a three-line star at
+   the Apex) and **Skyfall** (up as lightning, down as the strike, from the Ancient), the bear's
+   **Fault Line** (the ground split toward its quarry, spikes thrust up behind the front, from the
+   Elder) and the lion's **Blaze Rush** (a burning sprint through its quarry that costs the mane,
+   from the Dire). Details in CLAUDE.md, section "Floor beasts".

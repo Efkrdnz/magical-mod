@@ -521,6 +521,13 @@ public final class MagicalEntities {
                     .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
                     .build(key("stone_ring")));
 
+    /** The Ironclad Bear's Fault Line: the ground split toward its quarry, drawn as spikes; edits no block. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.FaultLineEntity>> FAULT_LINE = ENTITY_TYPES.register(
+            "fault_line",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.FaultLineEntity>of(com.efkrdnz.magical.entity.beast.FaultLineEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("fault_line")));
+
     /** The third floor beast. Base box at scale 1 (1.4 at the shoulder); the rank's scale attribute grows it. */
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.AshmaneLionEntity>> ASHMANE_LION = ENTITY_TYPES.register(
             "ashmane_lion",

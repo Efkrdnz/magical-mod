@@ -32,4 +32,21 @@ final class BeastTestChunks {
             }
         }
     }
+
+    /**
+     * Takes down the barrier box the framework builds round a test - its walls and its ceiling, never
+     * the floor - so a bolt can run on out of the template and a skyfall has sky. The framework
+     * clears the plot after the test, barriers and all.
+     */
+    static void openUp(net.minecraft.gametest.framework.GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        net.minecraft.world.phys.AABB bounds = helper.getBounds();
+        BlockPos min = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
+        BlockPos max = BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ);
+        for (BlockPos pos : BlockPos.betweenClosed(min.offset(-1, 0, -1), max.offset(1, 1, 1))) {
+            if (level.getBlockState(pos).is(net.minecraft.world.level.block.Blocks.BARRIER)) {
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
+    }
 }

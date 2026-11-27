@@ -34,12 +34,15 @@ import java.util.List;
  * about {@code from} that hurts what stands in it.</li>
  * <li>{@link Kind#STREAK}: where a wolf crossed at lightning speed; bright, quick to fade, harmless,
  * and not a trail the Overcharge can detonate.</li>
+ * <li>{@link Kind#LANCE}: a leg of a wolf that is its own lightning (the Bolt Lance, Skyfall), as
+ * thick as the wolf ({@code radius} carries its height), a ball of it at the far end while it is
+ * new; harmless, the hit is the wolf's.</li>
  * </ul>
  * Never saved: lightning does not outlive a reload.
  */
 public class ThunderArcEntity extends Entity implements BeastSpell {
     /** Appended only: the ordinal is synced. */
-    public enum Kind { TRAIL, ARC, CHAIN, GROUND, STREAK }
+    public enum Kind { TRAIL, ARC, CHAIN, GROUND, STREAK, LANCE }
 
     /** Ticks between the hurts of a lingering trail or charged ground. */
     public static final int PULSE = 10;

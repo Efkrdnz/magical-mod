@@ -10,6 +10,8 @@ import net.minecraft.world.entity.AnimationState;
  * Breeze do.
  */
 public class ThunderhornWolfRenderState extends LivingEntityRenderState {
+    /** 0 a wolf; 1 running as lightning; 2 hanging in the sky as it (ThunderhornWolfEntity.boltForm). */
+    public byte bolt;
     public int rank = 1;
     /** Lit levels of the horn gauge; the glow pass draws only those segments. */
     public int charges;

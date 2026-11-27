@@ -168,4 +168,37 @@ class ThunderhornRulesTest {
         assertNull(HornGauge.parse("head"));
         assertNull(HornGauge.parse("horn_4_right_x"));
     }
+
+    @Test
+    void theLanceRunsThroughOnceThenBackThenAsAStar() {
+        assertEquals(0, ThunderhornRules.lancePasses(BeastRank.FERAL));
+        assertFalse(ThunderhornRules.lances(BeastRank.FERAL));
+        assertEquals(1, ThunderhornRules.lancePasses(BeastRank.DIRE));
+        assertEquals(1, ThunderhornRules.lancePasses(BeastRank.ELDER));
+        assertEquals(2, ThunderhornRules.lancePasses(BeastRank.ANCIENT));
+        assertEquals(3, ThunderhornRules.lancePasses(BeastRank.APEX));
+        assertEquals(180.0, ThunderhornRules.lanceTurn(BeastRank.ANCIENT), 1e-9);
+        assertEquals(120.0, ThunderhornRules.lanceTurn(BeastRank.APEX), 1e-9);
+        // Every pass is quicker than a sprint of the same length could ever be: a few ticks.
+        assertEquals(4, ThunderhornRules.lanceTicks(12.0));
+        assertEquals(1, ThunderhornRules.lanceTicks(0.0));
+        assertEquals(1.0 + ThunderhornRules.LANCE_PIERCE, ThunderhornRules.lanceReach(1.2, 0.8), 1e-9);
+        for (BeastRank rank : BeastRank.values()) {
+            if (ThunderhornRules.lances(rank)) {
+                assertTrue(ThunderhornRules.lanceRange(rank) >= 12.0);
+            }
+        }
+    }
+
+    @Test
+    void onlyTheAncientAndTheApexFallFromTheSky() {
+        assertFalse(ThunderhornRules.skyfalls(BeastRank.ELDER));
+        assertTrue(ThunderhornRules.skyfalls(BeastRank.ANCIENT));
+        assertTrue(ThunderhornRules.skyfalls(BeastRank.APEX));
+        // It hangs at least as long as the rank warns, and the mark stops following before it lands.
+        assertEquals(16, ThunderhornRules.skyfallHang(BeastRank.APEX));
+        assertTrue(ThunderhornRules.skyfallHang(BeastRank.ANCIENT) > ThunderhornRules.SKYFALL_LOCK);
+        assertTrue(ThunderhornRules.skyfallRadius(BeastRank.APEX, com.efkrdnz.magical.beast.BeastAge.PRIME)
+                > ThunderhornRules.skyfallRadius(BeastRank.ANCIENT, com.efkrdnz.magical.beast.BeastAge.PRIME));
+    }
 }

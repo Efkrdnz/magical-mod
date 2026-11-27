@@ -77,6 +77,10 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private static final EntityDataAccessor<Integer> CHARGES = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RUNNING = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> AGE = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.BYTE);
+    /** 0 a wolf, {@link #BOLT_LANCE} running as lightning, {@link #BOLT_SKY} hanging in the sky as it. */
+    private static final EntityDataAccessor<Byte> BOLT = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.BYTE);
+    public static final byte BOLT_LANCE = 1;
+    public static final byte BOLT_SKY = 2;
 
     public static final byte EV_BITE = 100;
     public static final byte EV_SPIT = 101;
@@ -86,6 +90,8 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     public static final byte EV_DODGE_LEFT = 105;
     public static final byte EV_DODGE_RIGHT = 106;
     public static final byte EV_OVERCHARGE = 107;
+    /** Lightning becomes a wolf again: the lunge it lands in, and a burst of sparks. */
+    public static final byte EV_REFORM = 108;
 
     // Client: the model's animations, copied into the render state each frame.
     public final AnimationState idle = new AnimationState();
@@ -103,7 +109,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private final AnimationState[] oneShots = {bite, spitBolt, callStrike, dash, dodgeLeft, dodgeRight, overcharge, hurt};
     private final int[] oneShotEnds = new int[oneShots.length];
 
-    private enum Action { NONE, BITE, SPIT, CALL, DASH, ZIGZAG, OVERCHARGE, STREAK }
+    private enum Action { NONE, BITE, SPIT, CALL, DASH, ZIGZAG, OVERCHARGE, STREAK, LANCE, SKYFALL }
 
     /** A strike called on the ground: where, and the tick of the action it lands on. */
     private record Mark(Vec3 at, int lands, boolean rod) {
@@ -131,6 +137,24 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private int streakSide = 1;
     private Vec3 streakGoal = Vec3.ZERO;
     private int dodgesUsed;
+    private int nextLance;
+    private int nextSkyfall;
+    // The Bolt Lance: the pass under way, where along it the bolt is, and where the wolf stood.
+    private int lancePass;
+    private int lanceHang;
+    private Vec3 lanceAt = Vec3.ZERO;
+    private Vec3 lanceDir = Vec3.ZERO;
+    private Vec3 lanceStart = Vec3.ZERO;
+    private Vec3 lanceFirst = Vec3.ZERO;
+    private Vec3 boltOrigin = Vec3.ZERO;
+    /** True while it moves as lightning (no gravity, no walls); the drawn bolt may outlast it by a few ticks. */
+    private boolean boltPhysics;
+    private int unhideAt;
+    private double lanceLeft;
+    private double lanceReach;
+    // Skyfall: the mark on the ground and how high the sky over it lets the wolf go.
+    private Vec3 skyMark = Vec3.ZERO;
+    private double skyTop;
     private int dodgeRowEnds;
     private int dodgeCooldownUntil;
 
@@ -159,6 +183,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         builder.define(CHARGES, 0);
         builder.define(RUNNING, false);
         builder.define(AGE, (byte) BeastAge.PRIME.ordinal());
+        builder.define(BOLT, (byte) 0);
     }
 
     @Override
@@ -168,6 +193,8 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        // In the arena it hunts the other side first, whatever kind of body that is.
+        targetSelector.addGoal(0, BeastArena.foeGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this, ThunderhornWolfEntity.class).setAlertOthers());
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         // As vanilla's zombies do: a golem is prey, and it will come for the beast anyway.
@@ -261,6 +288,75 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         return entityData.get(RUNNING);
     }
 
+    /** 0 while it is a wolf; {@link #BOLT_LANCE} or {@link #BOLT_SKY} while it is its own lightning. */
+    public byte boltForm() {
+        return entityData.get(BOLT);
+    }
+
+    /** Lightning has no body to point at. */
+    @Override
+    public boolean isPickable() {
+        return boltForm() == 0 && super.isPickable();
+    }
+
+    /** Becomes lightning: no gravity, no walls, no body; {@link #leaveBolt} undoes it. */
+    private void becomeBolt(byte form) {
+        if (!boltPhysics) {
+            boltOrigin = position();
+        }
+        boltPhysics = true;
+        entityData.set(BOLT, form);
+        setNoGravity(true);
+        noPhysics = true;
+        setDeltaMovement(Vec3.ZERO);
+        getNavigation().stop();
+    }
+
+    /**
+     * A body again: gravity and walls at once, but still drawn as lightning for {@link #UNHIDE_TICKS}
+     * more ticks, because the teleport that put it on the ground reaches a client a little after the
+     * synced flag would, and between the two it would be seen as a wolf falling out of the sky.
+     */
+    private void leaveBolt() {
+        if (!boltPhysics) {
+            return;
+        }
+        boltPhysics = false;
+        unhideAt = tickCount + UNHIDE_TICKS;
+        setNoGravity(false);
+        noPhysics = false;
+        setDeltaMovement(Vec3.ZERO);
+        fallDistance = 0;
+    }
+
+    private static final int UNHIDE_TICKS = 3;
+
+    /** Puts the bolt's middle at {@code mid}: the wolf's feet are below it. */
+    private void boltTo(Vec3 mid) {
+        setPos(mid.x, mid.y - getBbHeight() * 0.45, mid.z);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /**
+     * Lightning becomes a wolf again where it is: on firm footing there, on the ground below, or back
+     * where it stood when it went up, so a bolt stopped by a wall never leaves a wolf inside it.
+     */
+    private void reform(ServerLevel level, Vec3 near) {
+        Vec3 spot = standingSpot(level, near);
+        if (spot == null) {
+            spot = standingSpot(level, ground(level, near));
+        }
+        if (spot == null) {
+            spot = boltOrigin;
+        }
+        leaveBolt();
+        teleportTo(spot.x, spot.y, spot.z);
+        Vec3 mid = middle();
+        level.broadcastEntityEvent(this, EV_REFORM);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mid.x, mid.y, mid.z, 24, getBbWidth() * 0.4, getBbHeight() * 0.4, getBbWidth() * 0.4, 0.35);
+        playSound(SoundEvents.TRIDENT_THUNDER.value(), 0.9F, 1.7F);
+    }
+
     @Override
     public boolean fireImmune() {
         return beastRank().isApex() || super.fireImmune();
@@ -302,6 +398,9 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         super.customServerAiStep(level);
         relight();
         trails.removeIf(Entity::isRemoved);
+        if (!boltPhysics && boltForm() != 0 && tickCount >= unhideAt) {
+            entityData.set(BOLT, (byte) 0);
+        }
         if (ThunderhornRules.arcs(beastRank()) && tickCount % ThunderhornRules.ARC_INTERVAL == 0 && getTarget() != null) {
             arcToPack(level);
         }
@@ -356,15 +455,20 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         boolean zigzag = ThunderhornRules.zigzags(rank) && tickCount >= nextDash && gap >= 3 && gap <= 16;
         boolean dash = ThunderhornRules.dashes(rank) && tickCount >= nextDash && gap >= 3 && gap <= ThunderhornRules.dash(rank) + 4;
         boolean streak = ThunderhornRules.streaks(rank) && tickCount >= nextStreak && gap >= 4;
+        boolean lance = ThunderhornRules.lances(rank) && tickCount >= nextLance && gap >= 3
+                && gap <= ThunderhornRules.lanceRange(rank) - ThunderhornRules.LANCE_PIERCE;
+        boolean skyfall = ThunderhornRules.skyfalls(rank) && tickCount >= nextSkyfall && gap >= 4 && gap <= 24;
         // Habits (the spec's "Ages"): the same moves, chosen in another order.
         switch (beastAge()) {
             case GRIZZLED -> {
                 // It casts first, and streaks only to get back to the range it holds.
                 boolean outOfRange = gap < ThunderhornRules.HOLD_NEAR || gap > ThunderhornRules.HOLD_FAR;
                 if (overcharge) begin(Action.OVERCHARGE, target);
+                else if (skyfall) begin(Action.SKYFALL, target);
                 else if (call) begin(Action.CALL, target);
                 else if (spit) begin(Action.SPIT, target);
                 else if (streak && outOfRange) begin(Action.STREAK, target);
+                else if (lance && gap > ThunderhornRules.HOLD_NEAR) begin(Action.LANCE, target);
                 else if (zigzag) begin(Action.ZIGZAG, target);
                 else if (dash) begin(Action.DASH, target);
             }
@@ -372,14 +476,18 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
                 // It runs you down, and casts only when it cannot close.
                 boolean far = gap >= ThunderhornRules.YEARLING_CASTS_FROM;
                 if (overcharge) begin(Action.OVERCHARGE, target);
+                else if (lance) begin(Action.LANCE, target);
                 else if (streak) begin(Action.STREAK, target);
                 else if (zigzag) begin(Action.ZIGZAG, target);
                 else if (dash) begin(Action.DASH, target);
+                else if (far && skyfall) begin(Action.SKYFALL, target);
                 else if (far && spit) begin(Action.SPIT, target);
                 else if (far && call) begin(Action.CALL, target);
             }
             default -> {
                 if (overcharge) begin(Action.OVERCHARGE, target);
+                else if (skyfall) begin(Action.SKYFALL, target);
+                else if (lance) begin(Action.LANCE, target);
                 else if (streak) begin(Action.STREAK, target);
                 else if (zigzag) begin(Action.ZIGZAG, target);
                 else if (dash) begin(Action.DASH, target);
@@ -400,6 +508,9 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     }
 
     private void end(int pause) {
+        if (boltPhysics && level() instanceof ServerLevel level) {
+            reform(level, middle());
+        }
         action = Action.NONE;
         actionTarget = null;
         marks.clear();
@@ -410,11 +521,12 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private void tickAction(ServerLevel level) {
         LivingEntity target = actionTarget;
         boolean lost = target == null || !target.isAlive() || target.isRemoved() || target.level() != level();
-        if (lost && action != Action.CALL && action != Action.OVERCHARGE) {
+        // Once it is lightning it finishes what it began: a lance runs out its pass, a skyfall comes down.
+        if (lost && action != Action.CALL && action != Action.OVERCHARGE && !boltPhysics) {
             end(10);
             return;
         }
-        if (!lost && action != Action.DASH && action != Action.ZIGZAG && action != Action.STREAK) {
+        if (!lost && action != Action.DASH && action != Action.ZIGZAG && action != Action.STREAK && !boltPhysics) {
             getLookControl().setLookAt(target, 60.0F, 60.0F);
             faceTowards(target.position());
         }
@@ -427,6 +539,8 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             case ZIGZAG -> tickZigzag(level, target, t);
             case OVERCHARGE -> tickOvercharge(level, t);
             case STREAK -> tickStreak(level, target, t);
+            case LANCE -> tickLance(level, lost ? null : target, t);
+            case SKYFALL -> tickSkyfall(level, lost ? null : target, t);
             default -> end(0);
         }
     }
@@ -844,6 +958,338 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         return position().distanceToSqr(start) > 0.25;
     }
 
+    // ------------------------------------------------------------------ the Bolt Lance
+
+    /**
+     * From the Dire: the wolf crouches while its horns blaze, then is its own lightning - straight
+     * through its quarry and out the far side, everything on the line struck once a pass. The
+     * Ancient's comes straight back through; the Apex's runs three passes that cross in the quarry.
+     * A wall stops a pass where it stands; the wolf comes back to itself at the end of the last one.
+     */
+    private void tickLance(ServerLevel level, LivingEntity target, int t) {
+        BeastRank rank = beastRank();
+        int windup = ThunderhornRules.LANCE_WINDUP;
+        if (t == 0) {
+            level.broadcastEntityEvent(this, EV_WINDUP);
+            playSound(SoundEvents.WOLF_GROWL, getSoundVolume(), getVoicePitch() * 0.7F);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.8F, 1.8F);
+        }
+        if (t < windup) {
+            if (target == null) {
+                end(10);
+                return;
+            }
+            getLookControl().setLookAt(target, 60.0F, 60.0F);
+            faceTowards(target.position());
+            // The horns gather it: more sparks every tick, drawn in toward the head.
+            Vec3 head = mouth().add(0, getBbHeight() * 0.3, 0);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, head.x, head.y, head.z, 2 + t / 2,
+                    getBbWidth() * 0.6, getBbHeight() * 0.4, getBbWidth() * 0.6, 0.02);
+            return;
+        }
+        if (t == windup) {
+            if (target == null || !spend()) {
+                end(10);
+                return;
+            }
+            Vec3 from = middle();
+            Vec3 to = mid(target);
+            Vec3 dir = to.subtract(from);
+            dir = dir.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, getYRot()) : dir.normalize();
+            lanceReach = ThunderhornRules.lanceReach(getBbWidth(), target.getBbWidth());
+            lanceFirst = horizontal(dir);
+            lancePass = 0;
+            lanceHang = 0;
+            becomeBolt(BOLT_LANCE);
+            startPass(from, dir, Math.min(from.distanceTo(to) + lanceReach, ThunderhornRules.lanceRange(rank)));
+            level.playSound(null, from.x, from.y, from.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.6F, 1.6F);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, from.x, from.y, from.z, 30, 0.4, 0.4, 0.4, 0.4);
+        }
+        runLance(level, target);
+    }
+
+    private void startPass(Vec3 from, Vec3 dir, double length) {
+        lanceStart = from;
+        lanceAt = from;
+        lanceDir = dir;
+        lanceLeft = length;
+        struck.clear();
+        boltTo(from);
+    }
+
+    private void runLance(ServerLevel level, LivingEntity target) {
+        BeastRank rank = beastRank();
+        if (lanceHang > 0) {
+            // A ball of lightning hanging where the pass came out, then a hop to where the next goes in.
+            boltTo(lanceAt);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, lanceAt.x, lanceAt.y, lanceAt.z, 6, 0.3, 0.3, 0.3, 0.2);
+            if (--lanceHang == 0) {
+                if (target == null) {
+                    finishLance(level);
+                    return;
+                }
+                Vec3 centre = mid(target);
+                double turn = ThunderhornRules.lanceTurn(rank) * lancePass;
+                Vec3 dir = lanceFirst.yRot((float) (-turn * Mth.DEG_TO_RAD));
+                Vec3 entry = centre.subtract(dir.scale(lanceReach));
+                Vec3 clear = clearTo(level, centre, entry);
+                ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.LANCE, lanceAt, clear, 10, getBbHeight() * 0.6F, 0.0F);
+                startPass(clear, centre.subtract(clear).normalize(), clear.distanceTo(centre) + lanceReach);
+                level.playSound(null, clear.x, clear.y, clear.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.0F, 1.8F);
+            }
+            return;
+        }
+        Vec3 from = lanceAt;
+        double step = Math.min(ThunderhornRules.LANCE_SPEED, lanceLeft);
+        Vec3 next = from.add(lanceDir.scale(step));
+        net.minecraft.world.phys.BlockHitResult wall = level.clip(new net.minecraft.world.level.ClipContext(from, next,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        boolean stopped = wall.getType() != net.minecraft.world.phys.HitResult.Type.MISS;
+        if (stopped) {
+            next = wall.getLocation().subtract(lanceDir.scale(0.4));
+        }
+        BeastAge age = beastAge();
+        for (LivingEntity body : lanceLine(level, from, next)) {
+            if (struck.contains(body)) {
+                continue;
+            }
+            struck.add(body);
+            boolean quarry = body == target;
+            double share = quarry ? ThunderhornRules.LANCE_SHARE : ThunderhornRules.LANCE_GRAZE_SHARE;
+            zap(level, this, null, body, ThunderhornRules.physicalHit(rank, age, share), true);
+            body.push(lanceDir.x * 0.6, 0.35, lanceDir.z * 0.6);
+            body.hurtMarked = true;
+            Vec3 at = mid(body);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 40, body.getBbWidth() * 0.5, body.getBbHeight() * 0.4,
+                    body.getBbWidth() * 0.5, 0.6);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.6F, 1.3F);
+            if (quarry && lancePass == 0) {
+                chainFrom(level, body);
+            }
+        }
+        ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.LANCE, from, next, 12, getBbHeight() * 0.6F, 0.0F);
+        lanceAt = next;
+        lanceLeft -= step;
+        boltTo(next);
+        if (stopped || lanceLeft <= 1.0E-3) {
+            leaveTrail(level, lanceStart, lanceAt);
+            lancePass++;
+            if (lancePass < ThunderhornRules.lancePasses(rank) && target != null && target.isAlive()) {
+                lanceHang = ThunderhornRules.LANCE_HANG;
+            } else {
+                finishLance(level);
+            }
+        }
+    }
+
+    private void finishLance(ServerLevel level) {
+        reform(level, lanceAt.subtract(0, getBbHeight() * 0.45, 0));
+        nextLance = tickCount + BeastAge.ticks(ThunderhornRules.LANCE_COOLDOWN, beastAge().physicalClock());
+        end(8);
+    }
+
+    /** The bodies a bolt from {@code a} to {@code b} runs through: its own width round the line. */
+    private List<LivingEntity> lanceLine(ServerLevel level, Vec3 a, Vec3 b) {
+        double width = ThunderhornRules.LANCE_WIDTH + getBbWidth() * 0.3;
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, new AABB(a, b).inflate(width + 1.0), e -> FloorBeasts.mayHurt(this, e))) {
+            AABB hit = body.getBoundingBox().inflate(width);
+            if (hit.contains(a) || hit.contains(b) || hit.clip(a, b).isPresent()) {
+                out.add(body);
+            }
+        }
+        return out;
+    }
+
+    /** As far from {@code from} toward {@code to} as the bolt goes before a wall: where a pass may start. */
+    private Vec3 clearTo(ServerLevel level, Vec3 from, Vec3 to) {
+        net.minecraft.world.phys.BlockHitResult wall = level.clip(new net.minecraft.world.level.ClipContext(from, to,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        if (wall.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+            return to;
+        }
+        Vec3 back = from.subtract(to);
+        return wall.getLocation().add(back.lengthSqr() < 1.0E-6 ? Vec3.ZERO : back.normalize().scale(0.4));
+    }
+
+    // ------------------------------------------------------------------ Skyfall
+
+    /**
+     * From the Ancient: up as lightning, a hang in the sky while the ground under the quarry crackles
+     * (the mark follows it until {@link ThunderhornRules#SKYFALL_LOCK} ticks before it lands), then
+     * down as the strike itself, and a wolf again where it landed, lying low a moment.
+     */
+    private void tickSkyfall(ServerLevel level, LivingEntity target, int t) {
+        BeastRank rank = beastRank();
+        int windup = ThunderhornRules.SKYFALL_WINDUP;
+        int lands = windup + ThunderhornRules.skyfallHang(rank);
+        if (t == 0) {
+            level.broadcastEntityEvent(this, EV_CALL);
+            playSound(SoundEvents.WOLF_HOWL, getSoundVolume(), getVoicePitch() * 0.8F);
+        }
+        if (t < windup) {
+            if (target == null) {
+                end(10);
+                return;
+            }
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + getBbHeight(), getZ(), 4,
+                    getBbWidth() * 0.4, 0.6, getBbWidth() * 0.4, 0.15);
+            return;
+        }
+        if (t == windup) {
+            Vec3 from = middle();
+            double room = skyRoom(level, from);
+            if (target == null || room < ThunderhornRules.SKYFALL_MIN_ROOM || !spend()) {
+                // No sky over it (a roof, a cave): it does something else, and does not try again soon.
+                nextSkyfall = tickCount + 60;
+                end(4);
+                return;
+            }
+            skyTop = from.y + room;
+            skyMark = ground(level, lead(target));
+            Vec3 top = new Vec3(from.x, skyTop, from.z);
+            becomeBolt(BOLT_SKY);
+            ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.LANCE, from, top, 16, getBbHeight() * 0.7F, 0.0F);
+            boltTo(top);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, from.x, getY() + 0.1, from.z, 40, getBbWidth(), 0.1, getBbWidth(), 0.5);
+            level.playSound(null, from.x, from.y, from.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2.0F, 1.4F);
+            return;
+        }
+        if (t < lands) {
+            if (target != null && t < lands - ThunderhornRules.SKYFALL_LOCK) {
+                skyMark = ground(level, lead(target));
+            }
+            if (t == lands - ThunderhornRules.SKYFALL_LOCK) {
+                level.playSound(null, skyMark.x, skyMark.y, skyMark.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.0F, 1.9F);
+            }
+            boltTo(new Vec3(skyMark.x, Math.max(skyTop, skyMark.y + ThunderhornRules.SKYFALL_MIN_ROOM), skyMark.z));
+            if (t % 2 == 0) {
+                skyWarning(level, t >= lands - ThunderhornRules.SKYFALL_LOCK);
+            }
+            return;
+        }
+        if (t == lands) {
+            skyStrike(level);
+            return;
+        }
+        if (t >= lands + ThunderhornRules.SKYFALL_RECOVER) {
+            nextSkyfall = tickCount + BeastAge.ticks(ThunderhornRules.SKYFALL_COOLDOWN, beastAge().spellClock());
+            end(10);
+        }
+    }
+
+    /** How much open sky there is over a point, up to the skyfall's height. */
+    private double skyRoom(ServerLevel level, Vec3 from) {
+        Vec3 up = from.add(0, ThunderhornRules.SKYFALL_HEIGHT, 0);
+        net.minecraft.world.phys.BlockHitResult roof = level.clip(new net.minecraft.world.level.ClipContext(from, up,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        double room = roof.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? ThunderhornRules.SKYFALL_HEIGHT
+                : roof.getLocation().y - from.y - 1.0;
+        return Math.min(room, level.getMaxY() - from.y - 2.0);
+    }
+
+    /** The ring the strike will fill, crackling; brighter and tighter once it has stopped following. */
+    private void skyWarning(ServerLevel level, boolean locked) {
+        double r = ThunderhornRules.skyfallRadius(beastRank(), beastAge());
+        Vec3 at = skyMark;
+        int ring = locked ? 20 : 12;
+        for (int i = 0; i < ring; i++) {
+            double angle = i / (double) ring * Math.PI * 2 + level.getGameTime() * 0.1;
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x + Math.cos(angle) * r, at.y + 0.05, at.z + Math.sin(angle) * r,
+                    1, 0.0, locked ? 0.3 : 0.0, 0.0, 0.0);
+        }
+        for (int i = 0; i < (locked ? 8 : 3); i++) {
+            double d = r * Math.sqrt(random.nextDouble());
+            double angle = random.nextDouble() * Math.PI * 2;
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x + Math.cos(angle) * d, at.y + 0.1, at.z + Math.sin(angle) * d,
+                    1, 0.0, 0.4, 0.0, 0.1);
+        }
+    }
+
+    private void skyStrike(ServerLevel level) {
+        BeastRank rank = beastRank();
+        Vec3 at = skyMark;
+        Vec3 top = new Vec3(at.x, Math.max(skyTop, at.y + ThunderhornRules.SKYFALL_MIN_ROOM), at.z);
+        Vec3 start = clearTo(level, at.add(0, 0.2, 0), top);
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
+        if (bolt != null) {
+            bolt.setVisualOnly(true);
+            bolt.moveTo(at.x, at.y, at.z);
+            level.addFreshEntity(bolt);
+        }
+        ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.LANCE, start, at, 18, getBbHeight() * 0.9F, 0.0F);
+        double r = ThunderhornRules.skyfallRadius(rank, beastAge());
+        AABB box = new AABB(at.x - r, at.y - 0.5, at.z - r, at.x + r, at.y + 3.5, at.z + r);
+        LivingEntity first = null;
+        float damage = (float) ThunderhornRules.spellHit(rank, beastAge(), ThunderhornRules.SKYFALL_SHARE);
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, box, e -> FloorBeasts.mayHurt(this, e))) {
+            double dx = body.getX() - at.x;
+            double dz = body.getZ() - at.z;
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d > r + body.getBbWidth() * 0.5) {
+                continue;
+            }
+            zap(level, this, null, body, damage, true);
+            Vec3 out = d < 1.0E-3 ? Vec3.ZERO : new Vec3(dx / d, 0, dz / d);
+            body.push(out.x * 0.9, 0.6, out.z * 0.9);
+            body.hurtMarked = true;
+            if (first == null) {
+                first = body;
+            }
+        }
+        if (first != null) {
+            chainFrom(level, first);
+        }
+        int charged = ThunderhornRules.chargedGroundTicks(rank);
+        if (charged > 0) {
+            ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.GROUND, at, at, charged, (float) r,
+                    (float) ThunderhornRules.spellHit(rank, beastAge(), ThunderhornRules.GROUND_SHARE));
+        }
+        // A ring of sparks running out over the ground, and the crack of it.
+        for (int i = 0; i < 32; i++) {
+            double angle = i / 32.0 * Math.PI * 2;
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.2, at.z, 0, Math.cos(angle), 0.05, Math.sin(angle), 0.9);
+        }
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 4.0F, 0.9F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 2.0F, 1.0F);
+        reform(level, at);
+    }
+
+    // ------------------------------------------------------------------ commands
+
+    /** Hunts only this body from now on: for tests and captures, where a stray quarry spoils the run. */
+    public void fixQuarry(LivingEntity quarry) {
+        targetSelector.removeAllGoals(goal -> true);
+        setTarget(quarry);
+    }
+
+    /** Begins a move now, whatever the wolf was doing: for commands, tests and captures. */
+    public void force(String move, LivingEntity target) {
+        Action next = switch (move) {
+            case "bite" -> Action.BITE;
+            case "spit" -> Action.SPIT;
+            case "call" -> Action.CALL;
+            case "dash" -> Action.DASH;
+            case "streak" -> Action.STREAK;
+            case "zigzag" -> Action.ZIGZAG;
+            case "overcharge" -> Action.OVERCHARGE;
+            case "lance" -> Action.LANCE;
+            case "skyfall" -> Action.SKYFALL;
+            default -> Action.NONE;
+        };
+        if (next == Action.NONE || !(level() instanceof ServerLevel)) {
+            return;
+        }
+        if (action != Action.NONE) {
+            end(0);
+        }
+        if (charges() <= 0) {
+            setCharges(ThunderhornRules.hornLevels(beastRank()));
+        }
+        setTarget(target);
+        begin(next, target);
+    }
+
     private void tickOvercharge(ServerLevel level, int t) {
         if (t == 0) {
             if (!spend()) {
@@ -897,7 +1343,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private void arcToPack(ServerLevel level) {
         double reach = ThunderhornRules.ARC_RANGE;
         for (ThunderhornWolfEntity other : Bodies.of(level, ThunderhornWolfEntity.class, getBoundingBox().inflate(reach),
-                w -> w != this && w.isAlive())) {
+                w -> w != this && w.isAlive() && !BeastArena.foes(this, w))) {
             if (other.distanceTo(this) > reach) {
                 continue;
             }
@@ -983,6 +1429,10 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
      */
     @Override
     public boolean evades(DamageSource source) {
+        // Lightning has no hide to hit: while it runs or hangs as a bolt only what ends anything lands.
+        if (boltPhysics && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return true;
+        }
         BeastRank rank = beastRank();
         int row = ThunderhornRules.dodgesInARow(rank);
         if (row <= 0 || charges() <= 0 || !(level() instanceof ServerLevel level) || isDeadOrDying()) {
@@ -1129,6 +1579,10 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             case EV_DODGE_LEFT -> play(dodgeLeft, 0.35);
             case EV_DODGE_RIGHT -> play(dodgeRight, 0.35);
             case EV_OVERCHARGE -> play(overcharge, 2.2);
+            case EV_REFORM -> {
+                dashWindup.stop();
+                play(dash, 0.45);
+            }
             default -> super.handleEntityEvent(id);
         }
     }

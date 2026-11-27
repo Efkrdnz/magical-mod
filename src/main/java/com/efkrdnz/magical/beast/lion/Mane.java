@@ -78,6 +78,16 @@ public final class Mane {
         return true;
     }
 
+    /** Spends {@code amount} if it has it (the Blaze Rush); nothing and false if it does not. */
+    public boolean spend(double amount) {
+        if (value < amount) {
+            return false;
+        }
+        value = clamp(value - amount);
+        regrowClock = 0;
+        return true;
+    }
+
     /** The Sun Roar: spends everything, returns what it spent; the level it was at sets the gap. */
     public double spendAll(long now) {
         double out = value;

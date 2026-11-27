@@ -88,4 +88,13 @@ class AshmaneRulesTest {
             assertTrue(AshmaneRules.shoulder(ranks[r - 1], BeastAge.GRIZZLED) < AshmaneRules.shoulder(ranks[r], BeastAge.YEARLING));
         }
     }
+
+    @Test
+    void theRushRunsFromTheDireThroughAndPastTheQuarry() {
+        assertFalse(AshmaneRules.rushes(BeastRank.FERAL));
+        assertTrue(AshmaneRules.rushes(BeastRank.DIRE));
+        assertEquals(16.0, AshmaneRules.rush(BeastRank.APEX), 1e-9);
+        assertEquals(5.0 + AshmaneRules.RUSH_PIERCE, AshmaneRules.rushLength(BeastRank.ELDER, 5.0), 1e-9);
+        assertEquals(12.0, AshmaneRules.rushLength(BeastRank.ELDER, 30.0), 1e-9);
+    }
 }

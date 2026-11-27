@@ -102,6 +102,23 @@ public final class AshmaneRules {
     public static final int LEAP_COOLDOWN = 80;
     public static final int SUN_COOLDOWN = 400;
 
+    /**
+     * The Blaze Rush: from the Dire the lion sprints straight through its quarry wreathed in its own
+     * fire, bowling aside and setting alight everything on the line, and leaves a line of burning
+     * ground behind it. It costs {@link #RUSH_MANE} of the mane, so a spent lion cannot rush.
+     */
+    private static final double[] RUSH = {0, 10, 12, 14, 16};
+    public static final int RUSH_WINDUP = 8;
+    public static final double RUSH_SPEED = 1.2;
+    /** Blocks it runs on past the quarry. */
+    public static final double RUSH_PIERCE = 3.0;
+    public static final double RUSH_SHARE = 0.7;
+    public static final double RUSH_MANE = 2.0;
+    /** A burning patch every this many blocks of the run. */
+    public static final double RUSH_PATCH_EVERY = 3.0;
+    public static final int RUSH_BURN = 100;
+    public static final int RUSH_COOLDOWN = 120;
+
     /** The death animation is 2.0 s and does its own fall. */
     public static final int CORPSE_TICKS = 45;
 
@@ -170,6 +187,19 @@ public final class AshmaneRules {
 
     public static double roarRange(BeastRank rank) {
         return ROAR_RANGE[i(rank)];
+    }
+
+    public static double rush(BeastRank rank) {
+        return RUSH[i(rank)];
+    }
+
+    public static boolean rushes(BeastRank rank) {
+        return rush(rank) > 0;
+    }
+
+    /** The longest a rush may run: through a quarry {@code gap} away and on past it, never past the rank's length. */
+    public static double rushLength(BeastRank rank, double gap) {
+        return Math.min(rush(rank), gap + RUSH_PIERCE);
     }
 
     public static boolean leaps(BeastRank rank) {

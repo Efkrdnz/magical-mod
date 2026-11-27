@@ -105,7 +105,7 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
     private final AnimationState[] oneShots = {swipeLeft, swipeRight, rearSlam, rearSlamQuick, stagger, shakeOff, ironfall, hurt};
     private final int[] oneShotEnds = new int[oneShots.length];
 
-    private enum Action { NONE, SWIPE, SLAM, CHARGE, STAGGER, BRACE, SHAKE, IRONFALL }
+    private enum Action { NONE, SWIPE, SLAM, CHARGE, STAGGER, BRACE, SHAKE, IRONFALL, FAULT }
 
     // Server: what the bear is doing.
     private final PlateArmour armour = new PlateArmour();
@@ -127,6 +127,7 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
     private int nextMove;
     private int nextSwipe;
     private int nextSlam;
+    private int nextFault;
     private int nextCharge;
     private int nextBrace;
     private int nextThrow;
@@ -167,6 +168,8 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        // In the arena it hunts the other side first, whatever kind of body that is.
+        targetSelector.addGoal(0, BeastArena.foeGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         // As vanilla's zombies do: a golem is prey, and it will come for the beast anyway.
@@ -540,6 +543,8 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
         boolean charge = IroncladRules.charges(rank) && sees && tickCount >= nextCharge
                 && gap >= 4 && gap <= IroncladRules.charge(rank) + 3;
         boolean throwPlates = IroncladRules.throwsPlates(rank) && sees && whole && tickCount >= nextThrow && gap >= 4 && gap <= 20;
+        boolean fault = IroncladRules.faults(rank) && sees && tickCount >= nextFault
+                && gap >= 4 && gap <= IroncladRules.fault(rank) - 2;
         boolean fall = IroncladRules.ironfalls(rank) && sees && whole && tickCount >= nextIronfall
                 && gap >= IroncladRules.IRONFALL_NEAR && gap <= IroncladRules.IRONFALL_FAR;
         // Habits (the spec's "Ages"): the same moves, chosen in another order.
@@ -547,6 +552,7 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
             case GRIZZLED -> {
                 // It leans on its plates: the Ironfall, the throw and the slam first, a charge only from afar.
                 if (fall) begin(Action.IRONFALL, target);
+                else if (fault) begin(Action.FAULT, target);
                 else if (throwPlates) begin(Action.SHAKE, target);
                 else if (slam) begin(Action.SLAM, target);
                 else if (swipe) begin(Action.SWIPE, target);
@@ -558,11 +564,13 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
                 else if (swipe) begin(Action.SWIPE, target);
                 else if (fall) begin(Action.IRONFALL, target);
                 else if (throwPlates) begin(Action.SHAKE, target);
+                else if (fault && gap > 8) begin(Action.FAULT, target);
                 else if (slam) begin(Action.SLAM, target);
             }
             default -> {
                 if (fall) begin(Action.IRONFALL, target);
                 else if (throwPlates) begin(Action.SHAKE, target);
+                else if (fault && gap > 6) begin(Action.FAULT, target);
                 else if (slam) begin(Action.SLAM, target);
                 else if (swipe) begin(Action.SWIPE, target);
                 else if (charge) begin(Action.CHARGE, target);
@@ -616,6 +624,7 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
             case "brace" -> Action.BRACE;
             case "throw" -> Action.SHAKE;
             case "ironfall" -> Action.IRONFALL;
+            case "fault" -> Action.FAULT;
             default -> Action.NONE;
         };
         if (next == Action.NONE || !(level() instanceof ServerLevel)) {
@@ -655,6 +664,7 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
             case BRACE -> tickBrace(level, t);
             case SHAKE -> tickShake(level, target, t);
             case IRONFALL -> tickIronfall(level, target, t);
+            case FAULT -> tickFault(level, lost ? null : target, t);
             default -> end(0);
         }
     }
@@ -700,6 +710,36 @@ public class IroncladBearEntity extends Monster implements FloorBeast {
         if (t >= IroncladRules.slamTicks(rank)) {
             nextSlam = tickCount + BeastAge.ticks(IroncladRules.SLAM_COOLDOWN, beastAge().physicalClock());
             end(6);
+        }
+    }
+
+    /**
+     * The Fault Line: the rear-slam, but driven into the ground toward the quarry, so the earth splits
+     * in a line from the bear's forepaws to past where it stands ({@link FaultLineEntity}).
+     */
+    private void tickFault(ServerLevel level, LivingEntity target, int t) {
+        BeastRank rank = beastRank();
+        if (t == 0) {
+            level.broadcastEntityEvent(this, IroncladRules.quickSlam(rank) ? EV_SLAM_QUICK : EV_SLAM);
+            playSound(SoundEvents.RAVAGER_ROAR, getSoundVolume() * 0.8F, getVoicePitch() * 0.7F);
+        }
+        if (t == IroncladRules.slamAt(rank)) {
+            Vec3 dir = target != null ? target.position().subtract(position()) : forward();
+            Vec3 at = position().add(forward().scale(getBbWidth() * 0.6));
+            BeastAge age = beastAge();
+            float damage = (float) IroncladRules.physicalHit(rank, age, IroncladRules.FAULT_SHARE);
+            float burst = IroncladRules.faultBursts(rank) ? (float) IroncladRules.physicalHit(rank, age, IroncladRules.FAULT_BURST_SHARE) : 0.0F;
+            FaultLineEntity.split(level, this, new Vec3(at.x, getY(), at.z), dir, IroncladRules.fault(rank) * age.size(),
+                    getScale(), damage, burst);
+            // The slam itself still lands where the paws come down.
+            crush(level, at, IroncladRules.slamRadius(rank) * 0.6,
+                    (float) IroncladRules.physicalHit(rank, age, IroncladRules.SLAM_SHARE * 0.5), 0.3);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.2F, 0.5F);
+        }
+        if (t >= IroncladRules.slamTicks(rank)) {
+            nextFault = tickCount + BeastAge.ticks(IroncladRules.FAULT_COOLDOWN, beastAge().physicalClock());
+            nextSlam = tickCount + BeastAge.ticks(IroncladRules.SLAM_COOLDOWN / 2, beastAge().physicalClock());
+            end(8);
         }
     }
 

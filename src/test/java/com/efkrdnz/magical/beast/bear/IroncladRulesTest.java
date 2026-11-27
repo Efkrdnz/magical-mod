@@ -107,4 +107,24 @@ class IroncladRulesTest {
             assertEquals(step[rank.ordinal()], IroncladRules.stepHeight(rank), EPS);
         }
     }
+
+    @Test
+    void theFaultLineOpensFromTheElderAndBurstsFromTheAncient() {
+        assertFalse(IroncladRules.faults(BeastRank.DIRE));
+        assertEquals(14.0, IroncladRules.fault(BeastRank.ELDER), EPS);
+        assertEquals(24.0, IroncladRules.fault(BeastRank.APEX), EPS);
+        assertFalse(IroncladRules.faultBursts(BeastRank.ELDER));
+        assertTrue(IroncladRules.faultBursts(BeastRank.ANCIENT));
+        assertEquals(14, IroncladRules.faultTicks(14.0));
+    }
+
+    @Test
+    void aSpikeRisesHoldsAndSinks() {
+        assertEquals(0.0, IroncladRules.spike(-1), EPS);
+        assertEquals(0.0, IroncladRules.spike(0), EPS);
+        assertEquals(1.0, IroncladRules.spike(3), EPS);
+        assertEquals(1.0, IroncladRules.spike(3 + IroncladRules.FAULT_HOLD - 0.5), EPS);
+        assertEquals(0.5, IroncladRules.spike(3 + IroncladRules.FAULT_HOLD + IroncladRules.FAULT_SINK * 0.5), EPS);
+        assertEquals(0.0, IroncladRules.spike(100), EPS);
+    }
 }

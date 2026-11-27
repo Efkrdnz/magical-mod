@@ -69,6 +69,25 @@ public final class IroncladRules {
     /** A body this far above the ground the ring runs on is jumped clear of it. */
     public static final double RING_CLEARANCE = 1.2;
 
+    /**
+     * The Fault Line: from the Elder a rear-slam splits the ground toward the quarry and on past it,
+     * the ground's own stone thrust up in spikes along a front that runs {@link #FAULT_SPEED} blocks a
+     * tick. A body on the ground the front passes is struck and thrown up; one in the air is clear.
+     * From the Ancient the line ends in an eruption. It edits no block.
+     */
+    private static final double[] FAULT = {0, 0, 14, 18, 24};
+    public static final double FAULT_SPEED = 1.0;
+    /** How far either side of the line the spikes reach. */
+    public static final double FAULT_WIDTH = 1.3;
+    public static final double FAULT_SHARE = 0.9;
+    public static final double FAULT_LIFT = 0.8;
+    public static final double FAULT_BURST_SHARE = 0.7;
+    public static final double FAULT_BURST_RADIUS = 3.0;
+    /** The spikes stand this long after the front passes, then sink. */
+    public static final int FAULT_HOLD = 12;
+    public static final int FAULT_SINK = 8;
+    public static final int FAULT_COOLDOWN = 200;
+
     /** Charge length in blocks; the Feral does not charge. */
     private static final double[] CHARGE = {0, 8, 12, 12, 14};
     /** charge_windup is 0.6 s and holds; the charge goes when it ends. */
@@ -182,6 +201,42 @@ public final class IroncladRules {
     }
 
     /** Radius of the slam's stone ring; 0 below the Elder. */
+    public static double fault(BeastRank rank) {
+        return FAULT[i(rank)];
+    }
+
+    public static boolean faults(BeastRank rank) {
+        return fault(rank) > 0;
+    }
+
+    /** From the Ancient the line ends in an eruption. */
+    public static boolean faultBursts(BeastRank rank) {
+        return rank.compareTo(BeastRank.ANCIENT) >= 0;
+    }
+
+    /** Ticks the front takes to run a line this long. */
+    public static int faultTicks(double length) {
+        return Math.max(1, (int) Math.ceil(length / FAULT_SPEED));
+    }
+
+    /**
+     * How high a spike stands, 0 to 1 of its peak, {@code since} ticks after the front reached it:
+     * up in three ticks, held, then down over the sink.
+     */
+    public static double spike(double since) {
+        if (since < 0) {
+            return 0.0;
+        }
+        if (since < 3) {
+            double f = since / 3.0;
+            return 1.0 - (1.0 - f) * (1.0 - f);
+        }
+        if (since < 3 + FAULT_HOLD) {
+            return 1.0;
+        }
+        return Math.max(0.0, 1.0 - (since - 3 - FAULT_HOLD) / FAULT_SINK);
+    }
+
     public static double ring(BeastRank rank) {
         return RING[i(rank)];
     }

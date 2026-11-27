@@ -52,9 +52,12 @@ public final class FloorBeasts {
                 && source.getEntity() instanceof FloorBeast beast && beast.beastRank().isApex();
     }
 
-    /** Whether a beast's spell may touch this body: no beast hurts another, nor anything on its side. */
+    /**
+     * Whether a beast's spell may touch this body: no beast hurts another, nor anything on its side -
+     * except across the arena, where two sides fight whatever they are ({@link BeastArena#foes}).
+     */
     public static boolean mayHurt(Entity beast, Entity target) {
-        return target instanceof LivingEntity && !(target instanceof FloorBeast)
+        return target instanceof LivingEntity && (!(target instanceof FloorBeast) || BeastArena.foes(beast, target))
                 && com.efkrdnz.magical.magic.service.SkillTargets.isHostile(beast, target);
     }
 

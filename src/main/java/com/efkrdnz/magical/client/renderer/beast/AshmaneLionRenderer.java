@@ -46,6 +46,8 @@ public class AshmaneLionRenderer extends MobRenderer<AshmaneLionEntity, AshmaneL
     public void extractRenderState(AshmaneLionEntity lion, AshmaneLionRenderState state, float partialTick) {
         super.extractRenderState(lion, state, partialTick);
         state.rank = lion.beastRank().number();
+        // The Blaze Rush: the whole body in its own fire, as vanilla draws a burning one.
+        state.displayFireAnimation |= lion.isRushing();
         state.mane = lion.maneLevel();
         BeastAge age = lion.beastAge();
         state.age = age.ordinal();

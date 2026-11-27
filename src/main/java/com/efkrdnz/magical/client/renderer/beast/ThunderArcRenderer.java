@@ -25,6 +25,7 @@ public class ThunderArcRenderer extends EntityRenderer<ThunderArcEntity, Thunder
         float radius;
         int id;
         long time;
+        float age;
     }
 
     public ThunderArcRenderer(EntityRendererProvider.Context context) {
@@ -46,6 +47,7 @@ public class ThunderArcRenderer extends EntityRenderer<ThunderArcEntity, Thunder
         state.radius = arc.radius();
         state.id = arc.getId();
         state.time = arc.level().getGameTime();
+        state.age = arc.age() + partialTick;
         float left = arc.life() - (arc.age() + partialTick);
         float fadeTicks = switch (arc.kind()) {
             case TRAIL, GROUND -> 10.0F;
@@ -82,6 +84,30 @@ public class ThunderArcRenderer extends EntityRenderer<ThunderArcEntity, Thunder
                 JaggedLightning.draw(pose, out, state.from, state.to, eye, seed, 0.3, 0.55F * (0.4F + 0.6F * hot), 0.1F * (0.3F + 0.7F * hot),
                         GLOW, CORE, Math.min(1.0F, 0.4F + state.fade));
                 JaggedLightning.draw(pose, out, state.from, state.to, eye, seed + 29, 0.45, 0.25F, 0.04F, GLOW, CORE, 0.6F * state.fade);
+            }
+            case LANCE -> {
+                // A wolf gone to lightning: a bolt as thick as it was, white-hot while new, with a
+                // ball of it at the far end for the first ticks - that is where the wolf is now.
+                long seed = state.id * 2909L + flicker;
+                float size = Math.max(0.6F, state.radius);
+                float hot = state.fade * state.fade;
+                JaggedLightning.draw(pose, out, state.from, state.to, eye, seed, 0.22 * size, 0.5F * size * (0.6F + 0.4F * hot),
+                        0.14F * size * (0.4F + 0.6F * hot), GLOW, CORE, Math.min(1.0F, 0.35F + state.fade));
+                JaggedLightning.draw(pose, out, state.from, state.to, eye, seed + 41, 0.4 * size, 0.2F * size, 0.045F * size,
+                        GLOW, CORE, 0.75F * state.fade);
+                JaggedLightning.draw(pose, out, state.from, state.to, eye, seed + 83, 0.55 * size, 0.16F * size, 0.035F * size,
+                        GLOW, CORE, 0.55F * state.fade);
+                if (state.age < 3.0F) {
+                    float ball = 1.0F - state.age / 3.0F;
+                    for (int i = 0; i < 6; i++) {
+                        long s = seed * 31 + i;
+                        Vec3 d = new Vec3(JaggedLightning.hash(s, 1), JaggedLightning.hash(s, 2), JaggedLightning.hash(s, 3));
+                        if (d.lengthSqr() > 1.0E-4) {
+                            JaggedLightning.draw(pose, out, state.to, state.to.add(d.normalize().scale(0.7 * size)), eye, s,
+                                    0.12 * size, 0.18F * size, 0.05F * size, GLOW, CORE, ball);
+                        }
+                    }
+                }
             }
             case ARC, CHAIN -> JaggedLightning.draw(pose, out, state.from, state.to, eye, state.id * 31L + state.time,
                     0.45, 0.4F, 0.08F, GLOW, CORE, state.fade);

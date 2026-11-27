@@ -49,6 +49,7 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
     public void extractRenderState(ThunderhornWolfEntity wolf, ThunderhornWolfRenderState state, float partialTick) {
         super.extractRenderState(wolf, state, partialTick);
         state.rank = wolf.beastRank().number();
+        state.bolt = wolf.boltForm();
         state.charges = wolf.charges();
         com.efkrdnz.magical.beast.BeastAge age = wolf.beastAge();
         state.age = age.ordinal();
@@ -73,6 +74,15 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
 
     @Override
     public void render(ThunderhornWolfRenderState state, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (state.bolt != 0) {
+            // It is its own lightning: no hide, no shadow, a ball of it where the wolf is. A running
+            // bolt is drawn by its legs (ThunderArcRenderer's LANCE), which reach the client the tick
+            // they are made, where the wolf's own position comes a few ticks behind.
+            if (state.bolt == ThunderhornWolfEntity.BOLT_SKY) {
+                boltBall(state, pose, buffers, 1.0F);
+            }
+            return;
+        }
         super.render(state, pose, buffers, light);
         if (state.aura > 0.0F && state.deathTime <= 0.0F) {
             aura(state, pose, buffers);
@@ -120,6 +130,40 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
         }
     }
 
+    /**
+     * A ball of lightning the size of the wolf: arcs from its heart out to a shell, re-thrown every
+     * two ticks, and a few running round the shell between them.
+     */
+    static void boltBall(ThunderhornWolfRenderState state, PoseStack pose, MultiBufferSource buffers, float strength) {
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 eye = camera.subtract(state.x, state.y, state.z);
+        VertexConsumer out = buffers.getBuffer(RenderType.lightning());
+        float size = state.boundingBoxHeight;
+        Vec3 heart = new Vec3(0, size * 0.45, 0);
+        double radius = size * 0.75;
+        long tick = state.auraTime / 2;
+        for (int i = 0; i < 9; i++) {
+            long seed = state.auraSeed * 6151L + i * 7907L + tick * 131L;
+            Vec3 dir = new Vec3(JaggedLightning.hash(seed, 1), JaggedLightning.hash(seed, 2), JaggedLightning.hash(seed, 3));
+            if (dir.lengthSqr() < 1.0E-4) {
+                continue;
+            }
+            Vec3 tip = heart.add(dir.normalize().scale(radius * (0.7 + 0.3 * Math.abs(JaggedLightning.hash(seed, 4)))));
+            JaggedLightning.draw(pose, out, heart, tip, eye, seed, 0.16 * size, 0.18F * size, 0.05F * size,
+                    ThunderArcRenderer.GLOW, ThunderArcRenderer.CORE, strength);
+            if (i % 3 == 0) {
+                Vec3 other = new Vec3(JaggedLightning.hash(seed, 5), JaggedLightning.hash(seed, 6), JaggedLightning.hash(seed, 7));
+                if (other.lengthSqr() > 1.0E-4) {
+                    JaggedLightning.draw(pose, out, tip, heart.add(other.normalize().scale(radius)), eye, seed + 3, 0.2 * size,
+                            0.18F * size, 0.04F * size, ThunderArcRenderer.GLOW, ThunderArcRenderer.CORE, strength * 0.7F);
+                }
+            }
+        }
+        // The heart itself: a hot core drawn as a short cross of bolts, so it reads from far off.
+        JaggedLightning.draw(pose, out, heart.add(0, -size * 0.25, 0), heart.add(0, size * 0.25, 0), eye, tick, 0.05 * size,
+                0.45F * size, 0.16F * size, ThunderArcRenderer.GLOW, ThunderArcRenderer.CORE, strength);
+    }
+
     /** A point on an ellipsoid round the body: long along its facing, a hand clear of the hide. */
     private static Vec3 shell(long seed, int salt, Vec3 centre, Vec3 forward, Vec3 side,
                               double length, double width, double height) {
@@ -138,7 +182,7 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
 
     @Override
     protected float getShadowRadius(ThunderhornWolfRenderState state) {
-        return super.getShadowRadius(state) * state.scale;
+        return state.bolt != 0 ? 0.0F : super.getShadowRadius(state) * state.scale;
     }
 
     /** The death animation rolls the wolf onto its side by itself; vanilla's tilt would add to it. */

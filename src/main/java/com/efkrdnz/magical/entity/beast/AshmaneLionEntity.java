@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -70,6 +71,8 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     private static final EntityDataAccessor<Byte> AGE = SynchedEntityData.defineId(AshmaneLionEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> MANE = SynchedEntityData.defineId(AshmaneLionEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Byte> GAIT = SynchedEntityData.defineId(AshmaneLionEntity.class, EntityDataSerializers.BYTE);
+    /** True through a Blaze Rush: the renderer wreathes the whole body in fire. */
+    private static final EntityDataAccessor<Boolean> RUSHING = SynchedEntityData.defineId(AshmaneLionEntity.class, EntityDataSerializers.BOOLEAN);
 
     public static final byte GAIT_WALK = 0;
     public static final byte GAIT_STALK = 1;
@@ -103,7 +106,7 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     private final AnimationState[] oneShots = {swipeLeft, swipeRight, spitEmber, roar, leap, answerFire, doused, sunRoar, hurt};
     private final int[] oneShotEnds = new int[oneShots.length];
 
-    private enum Action { NONE, SWIPE, SPIT, ROAR, LEAP, ANSWER, DOUSED, SUN }
+    private enum Action { NONE, SWIPE, SPIT, ROAR, LEAP, ANSWER, DOUSED, SUN, RUSH }
 
     // Server: what the lion is doing.
     private final Mane mane = new Mane(Mane.MAX);
@@ -120,6 +123,11 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     private int nextSpit;
     private int nextRoar;
     private int nextLeap;
+    private int nextRush;
+    private Vec3 rushDir = Vec3.ZERO;
+    private double rushLeft;
+    private double rushRun;
+    private double rushPatched;
     private int nextSun;
     private int nextAnswer;
 
@@ -146,6 +154,7 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
         builder.define(AGE, (byte) BeastAge.PRIME.ordinal());
         builder.define(MANE, (float) Mane.MAX);
         builder.define(GAIT, GAIT_WALK);
+        builder.define(RUSHING, false);
     }
 
     @Override
@@ -155,6 +164,8 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 12.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        // In the arena it hunts the other side first, whatever kind of body that is.
+        targetSelector.addGoal(0, BeastArena.foeGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         // As vanilla's zombies do: a golem is prey, and it will come for the beast anyway.
@@ -403,12 +414,15 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
         boolean spit = sees && tickCount >= nextSpit && gap >= 3 && gap <= 18;
         boolean roarCone = AshmaneRules.roars(rank) && canRoar && tickCount >= nextRoar && gap <= AshmaneRules.roarRange(rank) - 1;
         boolean pounce = AshmaneRules.leaps(rank) && sees && tickCount >= nextLeap && gap >= 4 && gap <= AshmaneRules.leap(rank) + 2;
+        boolean rush = AshmaneRules.rushes(rank) && sees && tickCount >= nextRush && mane.value() >= AshmaneRules.RUSH_MANE
+                && gap >= 3 && gap <= AshmaneRules.rush(rank) - AshmaneRules.RUSH_PIERCE;
         boolean sun = AshmaneRules.sunRoars(rank) && canRoar && tickCount >= nextSun && gap <= SunRing.START_RADIUS - 2;
         // Habits (the spec's "Ages"): the same moves, chosen in another order.
         switch (beastAge()) {
             case YEARLING -> {
                 // It pounces and rakes; it spits and roars only when it cannot reach.
-                if (pounce) begin(Action.LEAP, target);
+                if (rush) begin(Action.RUSH, target);
+                else if (pounce) begin(Action.LEAP, target);
                 else if (swipe) begin(Action.SWIPE, target);
                 else if (sun) begin(Action.SUN, target);
                 else if (roarCone && gap > 3) begin(Action.ROAR, target);
@@ -421,10 +435,12 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
                 else if (spit) begin(Action.SPIT, target);
                 else if (swipe) begin(Action.SWIPE, target);
                 else if (pounce) begin(Action.LEAP, target);
+                else if (rush) begin(Action.RUSH, target);
             }
             default -> {
                 if (sun) begin(Action.SUN, target);
                 else if (pounce && gap > AshmaneRules.swipeReach(rank) + 2) begin(Action.LEAP, target);
+                else if (rush && gap > AshmaneRules.swipeReach(rank) + 1) begin(Action.RUSH, target);
                 else if (roarCone) begin(Action.ROAR, target);
                 else if (swipe) begin(Action.SWIPE, target);
                 else if (spit) begin(Action.SPIT, target);
@@ -443,6 +459,7 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     }
 
     private void end(int pause) {
+        entityData.set(RUSHING, false);
         action = Action.NONE;
         actionTarget = null;
         struck.clear();
@@ -465,6 +482,7 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
             case "leap" -> Action.LEAP;
             case "sun" -> Action.SUN;
             case "douse" -> Action.DOUSED;
+            case "rush" -> Action.RUSH;
             default -> Action.NONE;
         };
         if (next == Action.NONE || !(level() instanceof ServerLevel)) {
@@ -486,7 +504,8 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
             end(10);
             return;
         }
-        boolean airborne = action == Action.LEAP && actionTick > AshmaneRules.LEAP_WINDUP;
+        boolean airborne = action == Action.LEAP && actionTick > AshmaneRules.LEAP_WINDUP
+                || action == Action.RUSH && actionTick >= AshmaneRules.RUSH_WINDUP;
         if (!lost && !airborne && action != Action.DOUSED) {
             getLookControl().setLookAt(target, 30.0F, 30.0F);
             faceTowards(target.position());
@@ -509,6 +528,7 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
                 }
             }
             case SUN -> tickSun(level, t);
+            case RUSH -> tickRush(level, lost ? null : target, t);
             default -> end(0);
         }
     }
@@ -659,6 +679,92 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
         if (u >= AshmaneRules.LEAP_TICKS) {
             nextLeap = tickCount + BeastAge.ticks(AshmaneRules.LEAP_COOLDOWN, beastAge().physicalClock());
             end(6);
+        }
+    }
+
+    /** True through a Blaze Rush. */
+    public boolean isRushing() {
+        return entityData.get(RUSHING);
+    }
+
+    /**
+     * The Blaze Rush: a crouch while the mane flares, then a sprint straight through the quarry and
+     * on past it in its own fire, bowling aside and setting alight everything it meets, a burning
+     * patch left every few blocks of the run. A wall ends it where it stands.
+     */
+    private void tickRush(ServerLevel level, LivingEntity target, int t) {
+        BeastRank rank = beastRank();
+        int windup = AshmaneRules.RUSH_WINDUP;
+        if (t == 0) {
+            level.broadcastEntityEvent(this, EV_WINDUP);
+            playSound(SoundEvents.CAT_HISS, getSoundVolume(), getVoicePitch() * 0.5F);
+        }
+        if (t < windup) {
+            if (target == null) {
+                end(10);
+                return;
+            }
+            Vec3 c = middle();
+            level.sendParticles(ParticleTypes.FLAME, c.x, c.y + getBbHeight() * 0.3, c.z, 3 + t,
+                    getBbWidth() * 0.5, getBbHeight() * 0.3, getBbWidth() * 0.5, 0.02);
+            return;
+        }
+        if (t == windup) {
+            if (target == null || !mane.spend(AshmaneRules.RUSH_MANE)) {
+                end(10);
+                return;
+            }
+            syncMane();
+            Vec3 to = target.position().add(target.getDeltaMovement().multiply(6, 0, 6)).subtract(position());
+            Vec3 flat = new Vec3(to.x, 0, to.z);
+            rushDir = flat.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, getYRot()) : flat.normalize();
+            rushLeft = AshmaneRules.rushLength(rank, gap(target) + (getBbWidth() + target.getBbWidth()) * 0.5);
+            rushRun = 0;
+            rushPatched = 0;
+            entityData.set(RUSHING, true);
+            entityData.set(GAIT, GAIT_RUN);
+            playSound(SoundEvents.BLAZE_SHOOT, 2.0F, 0.6F);
+            playSound(SoundEvents.RAVAGER_ROAR, getSoundVolume() * 0.7F, 1.2F);
+        }
+        double speed = AshmaneRules.RUSH_SPEED * rank.speed() * beastAge().speed();
+        faceTowards(position().add(rushDir));
+        Vec3 before = position();
+        move(MoverType.SELF, rushDir.scale(speed));
+        Vec3 old = getDeltaMovement();
+        setDeltaMovement(new Vec3(0, old.y, 0));
+        double moved = position().subtract(before).horizontalDistance();
+        rushRun += moved;
+        BeastAge age = beastAge();
+        float damage = (float) AshmaneRules.fireHit(rank, age, AshmaneRules.RUSH_SHARE, mane.value());
+        Vec3 across = new Vec3(rushDir.z, 0, -rushDir.x);
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, getBoundingBox().inflate(0.5), e -> FloorBeasts.mayHurt(this, e))) {
+            if (!struck.add(body.getId())) {
+                continue;
+            }
+            burn(level, this, null, body, damage, AshmaneRules.RUSH_BURN);
+            // Bowled aside: off the line to whichever side it stood on, and up.
+            Vec3 off = body.position().subtract(position());
+            double side = off.x * across.x + off.z * across.z >= 0 ? 1 : -1;
+            body.push(across.x * side * 0.8 + rushDir.x * 0.3, 0.4, across.z * side * 0.8 + rushDir.z * 0.3);
+            body.hurtMarked = true;
+            Vec3 at = body.position().add(0, body.getBbHeight() * 0.5, 0);
+            level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 24, body.getBbWidth() * 0.4, body.getBbHeight() * 0.3,
+                    body.getBbWidth() * 0.4, 0.15);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.2F, 0.8F);
+        }
+        if (rushRun - rushPatched >= AshmaneRules.RUSH_PATCH_EVERY) {
+            rushPatched = rushRun;
+            LionFireEntity.patch(level, this, getX(), getY(), getZ(), AshmaneRules.groundRadius(rank) * 0.7,
+                    (float) AshmaneRules.fireHit(rank, age, AshmaneRules.GROUND_SHARE, mane.value()));
+        }
+        Vec3 c = middle();
+        level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 10, getBbWidth() * 0.5, getBbHeight() * 0.4, getBbWidth() * 0.5, 0.04);
+        level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 1, getBbWidth() * 0.3, getBbHeight() * 0.3, getBbWidth() * 0.3, 0.0);
+        boolean walled = horizontalCollision && moved < speed * 0.5;
+        if (walled || rushRun >= rushLeft || t > windup + 40) {
+            entityData.set(RUSHING, false);
+            nextRush = tickCount + BeastAge.ticks(AshmaneRules.RUSH_COOLDOWN, beastAge().physicalClock());
+            end(8);
         }
     }
 
@@ -894,7 +1000,9 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
                 return;
             }
             if (action != Action.NONE) {
-                entityData.set(GAIT, GAIT_WALK);
+                if (action != Action.RUSH) {
+                    entityData.set(GAIT, GAIT_WALK);
+                }
                 getNavigation().stop();
                 return;
             }
