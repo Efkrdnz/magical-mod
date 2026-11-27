@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.entity.beast;
 
+import com.efkrdnz.magical.beast.BeastAge;
 import com.efkrdnz.magical.beast.BeastElement;
 import com.efkrdnz.magical.beast.BeastRank;
 import com.efkrdnz.magical.beast.wolf.ThunderhornRules;
@@ -75,6 +76,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private static final EntityDataAccessor<Integer> RANK = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> CHARGES = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RUNNING = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> AGE = SynchedEntityData.defineId(ThunderhornWolfEntity.class, EntityDataSerializers.BYTE);
 
     public static final byte EV_BITE = 100;
     public static final byte EV_SPIT = 101;
@@ -135,7 +137,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     public ThunderhornWolfEntity(EntityType<? extends ThunderhornWolfEntity> type, Level level) {
         super(type, level);
         this.xpReward = 5;
-        applyRank(BeastRank.FERAL);
+        applyBody(BeastRank.FERAL, BeastAge.PRIME);
         setHealth(getMaxHealth());
         entityData.set(CHARGES, ThunderhornRules.hornLevels(BeastRank.FERAL));
     }
@@ -156,6 +158,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         builder.define(RANK, 1);
         builder.define(CHARGES, 0);
         builder.define(RUNNING, false);
+        builder.define(AGE, (byte) BeastAge.PRIME.ordinal());
     }
 
     @Override
@@ -184,7 +187,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     /** Sets the rank and every number it moves; {@code refill} heals to the new maximum and lights the horns. */
     public void setRank(BeastRank rank, boolean refill) {
         entityData.set(RANK, rank.number());
-        applyRank(rank);
+        applyBody(rank, beastAge());
         if (refill) {
             setHealth(getMaxHealth());
             entityData.set(CHARGES, ThunderhornRules.hornLevels(rank));
@@ -194,11 +197,27 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         }
     }
 
-    private void applyRank(BeastRank rank) {
-        base(Attributes.MAX_HEALTH, ThunderhornRules.maxHealth(rank));
-        base(Attributes.MOVEMENT_SPEED, ThunderhornRules.speed(rank));
-        base(Attributes.ATTACK_DAMAGE, ThunderhornRules.hit(rank, ThunderhornRules.BITE_SHARE));
-        base(Attributes.SCALE, ThunderhornRules.scale(rank));
+    /** A beast's age, which sets how it fights and never how strong it is (BeastAge). */
+    public BeastAge beastAge() {
+        return BeastAge.byId(entityData.get(AGE));
+    }
+
+    /**
+     * Sets the age and everything it moves; health keeps its share of the new maximum, so an aged
+     * wolf is as hurt as it was. {@code refill} heals it whole instead.
+     */
+    public void setAge(BeastAge age, boolean refill) {
+        float share = getMaxHealth() > 0 ? getHealth() / getMaxHealth() : 1.0F;
+        entityData.set(AGE, (byte) age.ordinal());
+        applyBody(beastRank(), age);
+        setHealth(refill ? getMaxHealth() : Math.max(1.0F, share * getMaxHealth()));
+    }
+
+    private void applyBody(BeastRank rank, BeastAge age) {
+        base(Attributes.MAX_HEALTH, ThunderhornRules.maxHealth(rank, age));
+        base(Attributes.MOVEMENT_SPEED, ThunderhornRules.speed(rank, age));
+        base(Attributes.ATTACK_DAMAGE, ThunderhornRules.physicalHit(rank, age, ThunderhornRules.BITE_SHARE));
+        base(Attributes.SCALE, ThunderhornRules.scale(rank, age));
         base(Attributes.STEP_HEIGHT, ThunderhornRules.stepHeight(rank));
         base(Attributes.KNOCKBACK_RESISTANCE, ThunderhornRules.knockbackResistance(rank));
         refreshDimensions();
@@ -231,6 +250,11 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         return true;
     }
 
+    /** A Grizzled wolf keeps its distance while it has horns to cast with; dark, it hunts like a wolf. */
+    public boolean keepsDistance() {
+        return beastAge() == BeastAge.GRIZZLED && charges() > 0;
+    }
+
     public boolean isRunning() {
         return entityData.get(RUNNING);
     }
@@ -242,7 +266,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
 
     @Override
     protected Component getTypeName() {
-        return FloorBeasts.name(beastRank(), super.getTypeName());
+        return FloorBeasts.name(beastRank(), beastAge(), super.getTypeName());
     }
 
     // ------------------------------------------------------------------ save
@@ -252,6 +276,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         super.addAdditionalSaveData(tag);
         tag.putInt("Rank", beastRank().number());
         tag.putInt("Horns", charges());
+        tag.putString("Age", beastAge().key());
     }
 
     @Override
@@ -260,6 +285,8 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         boolean fresh = !tag.contains("Health");
         super.readAdditionalSaveData(tag);
         BeastRank rank = tag.contains("Rank") ? BeastRank.of(tag.getInt("Rank")) : beastRank();
+        BeastAge age = tag.contains("Age") ? BeastAge.of(tag.getString("Age")) : beastAge();
+        entityData.set(AGE, (byte) age.ordinal());
         setRank(rank, fresh);
         if (tag.contains("Horns")) {
             setCharges(tag.getInt("Horns"));
@@ -293,7 +320,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             relightClock = 0;
             return;
         }
-        if (++relightClock >= ThunderhornRules.relightTicks(rank)) {
+        if (++relightClock >= ThunderhornRules.relightTicks(rank, beastAge())) {
             relightClock = 0;
             entityData.set(CHARGES, charges() + 1);
             playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.6F, 1.6F);
@@ -320,18 +347,43 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         if (charges() <= 0 || !sees) {
             return;
         }
-        if (rank.isApex() && tickCount >= nextOvercharge && liveTrails() >= ThunderhornRules.OVERCHARGE_MIN_TRAILS && gap <= 16) {
-            begin(Action.OVERCHARGE, target);
-        } else if (ThunderhornRules.streaks(rank) && tickCount >= nextStreak && gap >= 4) {
-            begin(Action.STREAK, target);
-        } else if (ThunderhornRules.zigzags(rank) && tickCount >= nextDash && gap >= 3 && gap <= 16) {
-            begin(Action.ZIGZAG, target);
-        } else if (ThunderhornRules.dashes(rank) && tickCount >= nextDash && gap >= 3 && gap <= ThunderhornRules.dash(rank) + 4) {
-            begin(Action.DASH, target);
-        } else if (tickCount >= nextCall && gap <= 24) {
-            begin(Action.CALL, target);
-        } else if (tickCount >= nextSpit && gap >= 2.5 && gap <= 20) {
-            begin(Action.SPIT, target);
+        boolean overcharge = rank.isApex() && tickCount >= nextOvercharge
+                && liveTrails() >= ThunderhornRules.OVERCHARGE_MIN_TRAILS && gap <= 16;
+        boolean call = tickCount >= nextCall && gap <= 24;
+        boolean spit = tickCount >= nextSpit && gap >= 2.5 && gap <= 20;
+        boolean zigzag = ThunderhornRules.zigzags(rank) && tickCount >= nextDash && gap >= 3 && gap <= 16;
+        boolean dash = ThunderhornRules.dashes(rank) && tickCount >= nextDash && gap >= 3 && gap <= ThunderhornRules.dash(rank) + 4;
+        boolean streak = ThunderhornRules.streaks(rank) && tickCount >= nextStreak && gap >= 4;
+        // Habits (the spec's "Ages"): the same moves, chosen in another order.
+        switch (beastAge()) {
+            case GRIZZLED -> {
+                // It casts first, and streaks only to get back to the range it holds.
+                boolean outOfRange = gap < ThunderhornRules.HOLD_NEAR || gap > ThunderhornRules.HOLD_FAR;
+                if (overcharge) begin(Action.OVERCHARGE, target);
+                else if (call) begin(Action.CALL, target);
+                else if (spit) begin(Action.SPIT, target);
+                else if (streak && outOfRange) begin(Action.STREAK, target);
+                else if (zigzag) begin(Action.ZIGZAG, target);
+                else if (dash) begin(Action.DASH, target);
+            }
+            case YEARLING -> {
+                // It runs you down, and casts only when it cannot close.
+                boolean far = gap >= ThunderhornRules.YEARLING_CASTS_FROM;
+                if (overcharge) begin(Action.OVERCHARGE, target);
+                else if (streak) begin(Action.STREAK, target);
+                else if (zigzag) begin(Action.ZIGZAG, target);
+                else if (dash) begin(Action.DASH, target);
+                else if (far && spit) begin(Action.SPIT, target);
+                else if (far && call) begin(Action.CALL, target);
+            }
+            default -> {
+                if (overcharge) begin(Action.OVERCHARGE, target);
+                else if (streak) begin(Action.STREAK, target);
+                else if (zigzag) begin(Action.ZIGZAG, target);
+                else if (dash) begin(Action.DASH, target);
+                else if (call) begin(Action.CALL, target);
+                else if (spit) begin(Action.SPIT, target);
+            }
         }
     }
 
@@ -386,7 +438,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             doHurtTarget(level, target);
         }
         if (t >= ThunderhornRules.BITE_TICKS) {
-            nextBite = tickCount + 20;
+            nextBite = tickCount + BeastAge.ticks(20, beastAge().physicalClock());
             end(4);
         }
     }
@@ -403,7 +455,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             Vec3 mouth = mouth();
             Vec3 aim = target.position().add(0, target.getBbHeight() * 0.55, 0).subtract(mouth);
             int bolts = ThunderhornRules.bolts(beastRank());
-            float damage = (float) ThunderhornRules.hit(beastRank(), ThunderhornRules.BOLT_SHARE);
+            float damage = (float) ThunderhornRules.spellHit(beastRank(), beastAge(), ThunderhornRules.BOLT_SHARE);
             for (int i = 0; i < bolts; i++) {
                 float turn = bolts == 1 ? 0.0F : (i == 0 ? -0.5F : 0.5F) * ThunderhornRules.FORK_SPREAD;
                 ThunderBoltEntity.spit(level, this, mouth, aim.yRot(turn * Mth.DEG_TO_RAD), damage);
@@ -411,7 +463,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             level.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 0.6F, 1.6F);
         }
         if (t >= ThunderhornRules.SPIT_TICKS) {
-            nextSpit = tickCount + 50;
+            nextSpit = tickCount + BeastAge.ticks(50, beastAge().spellClock());
             end(10);
         }
     }
@@ -455,7 +507,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         }
         int done = Math.max(ThunderhornRules.CALL_TICKS, lands + (strikes - 1) * ThunderhornRules.STRIKE_STAGGER + 1);
         if (t >= done) {
-            nextCall = tickCount + 120;
+            nextCall = tickCount + BeastAge.ticks(120, beastAge().spellClock());
             end(10);
         }
     }
@@ -560,7 +612,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             if (dx * dx + dz * dz > (r + body.getBbWidth() * 0.5) * (r + body.getBbWidth() * 0.5)) {
                 continue;
             }
-            zap(level, this, null, body, ThunderhornRules.hit(rank, ThunderhornRules.STRIKE_SHARE), true);
+            zap(level, this, null, body, ThunderhornRules.spellHit(rank, beastAge(), ThunderhornRules.STRIKE_SHARE), true);
             if (first == null) {
                 first = body;
             }
@@ -571,7 +623,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         int charged = ThunderhornRules.chargedGroundTicks(rank);
         if (charged > 0) {
             ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.GROUND, at, at, charged, (float) r,
-                    (float) ThunderhornRules.hit(rank, ThunderhornRules.GROUND_SHARE));
+                    (float) ThunderhornRules.spellHit(rank, beastAge(), ThunderhornRules.GROUND_SHARE));
         }
     }
 
@@ -609,12 +661,12 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             for (LivingEntity body : Bodies.of(level, LivingEntity.class, getBoundingBox().inflate(0.4),
                     e -> FloorBeasts.mayHurt(this, e) && !struck.contains(e))) {
                 struck.add(body);
-                zap(level, this, null, body, ThunderhornRules.hit(rank, ThunderhornRules.DASH_SHARE), true);
+                zap(level, this, null, body, ThunderhornRules.physicalHit(rank, beastAge(), ThunderhornRules.DASH_SHARE), true);
             }
             return;
         }
         leaveTrail(level, dashFrom, middle());
-        nextDash = tickCount + 70;
+        nextDash = tickCount + BeastAge.ticks(70, beastAge().physicalClock());
         end(8);
     }
 
@@ -643,7 +695,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     }
 
     private void finishZigzag() {
-        nextDash = tickCount + 70;
+        nextDash = tickCount + BeastAge.ticks(70, beastAge().physicalClock());
         end(6);
     }
 
@@ -668,7 +720,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
                 for (LivingEntity body : trail == null ? touchingLine(level, from, to) : trail.touching(ThunderhornRules.ARC_WIDTH)) {
                     if (!struck.contains(body)) {
                         struck.add(body);
-                        zap(level, this, trail, body, ThunderhornRules.hit(beastRank(), ThunderhornRules.DASH_SHARE), true);
+                        zap(level, this, trail, body, ThunderhornRules.physicalHit(beastRank(), beastAge(), ThunderhornRules.DASH_SHARE), true);
                     }
                 }
                 level.broadcastEntityEvent(this, EV_DASH);
@@ -726,7 +778,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 0.5F, 1.9F);
         }
         if (!streakLeg(level, streakGoal) || t >= 4) {
-            nextStreak = tickCount + ThunderhornRules.streakCooldown(beastRank());
+            nextStreak = tickCount + ThunderhornRules.streakCooldown(beastRank(), beastAge());
             faceTowards(target.position());
             end(2);
         }
@@ -736,7 +788,10 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
     private Vec3 flank(LivingEntity target, int side) {
         Vec3 toward = horizontal(target.position().subtract(position()));
         Vec3 across = new Vec3(toward.z, 0, -toward.x).scale(side);
-        double radius = ThunderhornRules.STREAK_FLANK_MIN + random.nextDouble() * ThunderhornRules.STREAK_FLANK_SPREAD
+        // A Grizzled wolf streaks out to the range it likes to hold; the others to the quarry's flank.
+        double radius = (beastAge() == BeastAge.GRIZZLED
+                ? ThunderhornRules.HOLD_NEAR + random.nextDouble() * (ThunderhornRules.HOLD_FAR - ThunderhornRules.HOLD_NEAR)
+                : ThunderhornRules.STREAK_FLANK_MIN + random.nextDouble() * ThunderhornRules.STREAK_FLANK_SPREAD)
                 + getBbWidth() * 0.5 + target.getBbWidth() * 0.5;
         Vec3 goal = lead(target).add(across.scale(radius));
         Vec3 path = goal.subtract(position());
@@ -803,7 +858,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             }
         }
         if (t == ThunderhornRules.OVERCHARGE_DETONATE) {
-            float damage = (float) ThunderhornRules.hit(beastRank(), ThunderhornRules.OVERCHARGE_SHARE);
+            float damage = (float) ThunderhornRules.spellHit(beastRank(), beastAge(), ThunderhornRules.OVERCHARGE_SHARE);
             for (ThunderArcEntity trail : List.copyOf(trails)) {
                 if (!trail.isRemoved()) {
                     trail.detonate(damage);
@@ -813,7 +868,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 3.0F, 1.1F);
         }
         if (t >= ThunderhornRules.OVERCHARGE_TICKS) {
-            nextOvercharge = tickCount + ThunderhornRules.OVERCHARGE_COOLDOWN;
+            nextOvercharge = tickCount + BeastAge.ticks(ThunderhornRules.OVERCHARGE_COOLDOWN, beastAge().spellClock());
             end(10);
         }
     }
@@ -831,7 +886,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             return null;
         }
         ThunderArcEntity trail = ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.TRAIL, from, to, life, 0.0F,
-                (float) ThunderhornRules.hit(rank, ThunderhornRules.TRAIL_SHARE));
+                (float) ThunderhornRules.spellHit(rank, beastAge(), ThunderhornRules.TRAIL_SHARE));
         trails.add(trail);
         return trail;
     }
@@ -849,7 +904,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
                 continue;
             }
             ThunderArcEntity arc = ThunderArcEntity.spawn(level, this, ThunderArcEntity.Kind.ARC, middle(), other.middle(), 6, 0.0F, 0.0F);
-            float damage = (float) ThunderhornRules.hit(beastRank(), ThunderhornRules.ARC_SHARE);
+            float damage = (float) ThunderhornRules.spellHit(beastRank(), beastAge(), ThunderhornRules.ARC_SHARE);
             for (LivingEntity body : arc.touching(ThunderhornRules.ARC_WIDTH)) {
                 zap(level, this, arc, body, damage, false);
             }
@@ -865,7 +920,7 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
         }
         List<LivingEntity> chain = new ArrayList<>();
         chain.add(first);
-        float damage = (float) ThunderhornRules.hit(rank, ThunderhornRules.CHAIN_SHARE);
+        float damage = (float) ThunderhornRules.spellHit(rank, beastAge(), ThunderhornRules.CHAIN_SHARE);
         LivingEntity current = first;
         for (int i = 0; i < links; i++) {
             LivingEntity next = nearestUnchained(level, current, chain);
@@ -959,10 +1014,10 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, before.x, before.y, before.z, 12, 0.3, 0.4, 0.3, 0.3);
             playSound(SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 2.0F);
             dodgesUsed++;
-            dodgeRowEnds = tickCount + ThunderhornRules.DODGE_COOLDOWN;
+            dodgeRowEnds = tickCount + BeastAge.ticks(ThunderhornRules.DODGE_COOLDOWN, beastAge().physicalClock());
             if (dodgesUsed >= row) {
                 dodgesUsed = 0;
-                dodgeCooldownUntil = tickCount + ThunderhornRules.DODGE_COOLDOWN;
+                dodgeCooldownUntil = tickCount + BeastAge.ticks(ThunderhornRules.DODGE_COOLDOWN, beastAge().physicalClock());
             }
             return true;
         }
@@ -1158,7 +1213,25 @@ public class ThunderhornWolfEntity extends Monster implements FloorBeast {
                 return;
             }
             getLookControl().setLookAt(target, 30.0F, 30.0F);
-            if (gap(target) <= biteReach() * 0.8) {
+            double gap = gap(target);
+            if (keepsDistance()) {
+                // A Grizzled wolf with lit horns holds its quarry at range and backs off what closes.
+                if (gap < ThunderhornRules.BACK_OFF) {
+                    if (--repath <= 0 || getNavigation().isDone()) {
+                        repath = 8;
+                        Vec3 away = net.minecraft.world.entity.ai.util.DefaultRandomPos.getPosAway(
+                                ThunderhornWolfEntity.this, 10, 4, target.position());
+                        if (away != null) {
+                            getNavigation().moveTo(away.x, away.y, away.z, 1.3);
+                        }
+                    }
+                } else if (gap <= ThunderhornRules.HOLD_FAR) {
+                    getNavigation().stop();
+                } else if (--repath <= 0 || getNavigation().isDone()) {
+                    repath = 8;
+                    getNavigation().moveTo(target, 1.1);
+                }
+            } else if (gap <= biteReach() * 0.8) {
                 getNavigation().stop();
             } else if (--repath <= 0 || getNavigation().isDone()) {
                 repath = 8;

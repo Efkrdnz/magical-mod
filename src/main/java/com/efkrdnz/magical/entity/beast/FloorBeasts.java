@@ -112,9 +112,23 @@ public final class FloorBeasts {
 
     /** A rank's name, coloured for the rank (the Apex's in bold gold). */
     public static net.minecraft.network.chat.Component name(BeastRank rank, net.minecraft.network.chat.Component base) {
+        return name(rank, com.efkrdnz.magical.beast.BeastAge.PRIME, base);
+    }
+
+    /**
+     * "Grizzled Elder Thunderhorn Wolf": the age's word (none for a Prime), the rank's, the beast's,
+     * all in the rank's colour, because the colour is the rank's reading.
+     */
+    public static net.minecraft.network.chat.Component name(BeastRank rank, com.efkrdnz.magical.beast.BeastAge age,
+                                                             net.minecraft.network.chat.Component base) {
         net.minecraft.network.chat.Style style = net.minecraft.network.chat.Style.EMPTY
                 .withColor(rank.nameColour()).withBold(rank.isApex());
-        return net.minecraft.network.chat.Component.translatable("beast.magical.named",
-                net.minecraft.network.chat.Component.translatable(rank.langKey()), base).withStyle(style);
+        net.minecraft.network.chat.Component named = net.minecraft.network.chat.Component.translatable("beast.magical.named",
+                net.minecraft.network.chat.Component.translatable(rank.langKey()), base);
+        if (age.langKey() != null) {
+            named = net.minecraft.network.chat.Component.translatable("beast.magical.named",
+                    net.minecraft.network.chat.Component.translatable(age.langKey()), named);
+        }
+        return named.copy().withStyle(style);
     }
 }

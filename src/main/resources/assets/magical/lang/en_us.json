@@ -2614,6 +2614,8 @@
   "beast.magical.rank.elder": "Elder",
   "beast.magical.rank.ancient": "Ancient",
   "beast.magical.rank.apex": "Apex",
+  "beast.magical.age.yearling": "Yearling",
+  "beast.magical.age.grizzled": "Grizzled",
   "item.magical.training_dummy": "Training Dummy",
   "item.magical.training_dummy.desc": "Place a practice target. It shows what you dealt, what it took and your DPS. Right-click to configure (give it armor to see reductions); sneak right-click to clear the meter.",
   "gui.magical.training_dummy": "Training Dummy",

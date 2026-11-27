@@ -72,7 +72,8 @@ is a modifier on top and keeps working). Twelve models, not sixty.
 
 ## Ages
 
-Draft, 2026-11-27. **Rank is how strong a beast is; age is how it fights.** A second, smaller axis
+Built for the Thunderhorn, 2026-11-27 (names as written, the Apex at every age, generated placeholder
+coats). **Rank is how strong a beast is; age is how it fights.** A second, smaller axis
 beside the rank: a young beast leans on its body (fast, hard-hitting, quick to strike again, weaker
 magic), an old one on its rule (slow, softer blows, stronger and more frequent magic). Every beast
 has the three ages; the rank tables above are untouched by them.

@@ -29,6 +29,11 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
             "textures/entity/beast/thunderhorn_wolf.png");
     public static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID,
             "textures/entity/beast/thunderhorn_wolf_glow.png");
+    /** One coat per age, on the same UV (BeastAge order); the Prime's is the base texture. */
+    private static final ResourceLocation[] COATS = {
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "textures/entity/beast/thunderhorn_wolf_yearling.png"),
+            TEXTURE,
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "textures/entity/beast/thunderhorn_wolf_grizzled.png")};
 
     public ThunderhornWolfRenderer(EntityRendererProvider.Context context) {
         super(context, new ThunderhornWolfModel(context.bakeLayer(ThunderhornWolfModel.LAYER_LOCATION)), 0.6F);
@@ -45,6 +50,10 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
         super.extractRenderState(wolf, state, partialTick);
         state.rank = wolf.beastRank().number();
         state.charges = wolf.charges();
+        com.efkrdnz.magical.beast.BeastAge age = wolf.beastAge();
+        state.age = age.ordinal();
+        state.pace = (float) age.pace();
+        state.glow = (float) age.glow();
         state.aura = (float) ThunderhornRules.aura(wolf.beastRank(), wolf.charges());
         state.auraSeed = wolf.getId();
         state.auraTime = wolf.level().getGameTime();
@@ -124,7 +133,7 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
 
     @Override
     public ResourceLocation getTextureLocation(ThunderhornWolfRenderState state) {
-        return TEXTURE;
+        return COATS[Math.floorMod(state.age, COATS.length)];
     }
 
     @Override
@@ -150,7 +159,18 @@ public class ThunderhornWolfRenderer extends MobRenderer<ThunderhornWolfEntity, 
             ThunderhornWolfModel model = getParentModel();
             model.lightHorns(state.rank, state.charges);
             try {
-                model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(GLOW)), light, OverlayTexture.NO_OVERLAY);
+                // The glow is as strong as the rule: a Yearling's fainter, a Grizzled's lit past full
+                // by a second, added pass.
+                float base = Math.min(1.0F, state.glow);
+                int alpha = Math.round(base * 255.0F);
+                model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(GLOW)), light, OverlayTexture.NO_OVERLAY,
+                        (alpha << 24) | 0xFFFFFF);
+                float extra = state.glow - 1.0F;
+                if (extra > 0.0F) {
+                    int grey = Math.round(Math.min(1.0F, extra) * 255.0F);
+                    model.renderToBuffer(pose, buffers.getBuffer(RenderType.EYES.apply(GLOW, net.minecraft.client.renderer.RenderStateShard.ADDITIVE_TRANSPARENCY)),
+                            light, OverlayTexture.NO_OVERLAY, 0xFF000000 | (grey << 16) | (grey << 8) | grey);
+                }
             } finally {
                 model.unlightHorns();
             }

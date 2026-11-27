@@ -247,6 +247,58 @@ public final class ThunderhornWolfGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TEMPLATE, timeoutTicks = 20, batch = "thunderhorn_10")
+    public static void anAgeTradesBodyForRuleAndIsSavedByName(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (com.efkrdnz.magical.beast.BeastAge age : com.efkrdnz.magical.beast.BeastAge.values()) {
+            ThunderhornWolfEntity elder = wolf(helper, MIDDLE, BeastRank.ELDER);
+            elder.setAge(age, true);
+            helper.assertTrue(Math.abs(elder.getMaxHealth() - ThunderhornRules.maxHealth(BeastRank.ELDER, age)) < 1.0E-3,
+                    age + " health " + elder.getMaxHealth());
+            helper.assertTrue(elder.getHealth() == elder.getMaxHealth(), age + " starts whole");
+            helper.assertTrue(Math.abs(elder.getScale() - ThunderhornRules.scale(BeastRank.ELDER, age)) < 1.0E-4, age + " scale");
+            helper.assertTrue(Math.abs(elder.getAttributeBaseValue(Attributes.MOVEMENT_SPEED)
+                    - ThunderhornRules.speed(BeastRank.ELDER, age)) < 1.0E-6, age + " speed");
+            helper.assertTrue(EnemyLevel.of(elder) == BeastRank.ELDER.number(), "an age never moves the level");
+
+            net.minecraft.nbt.CompoundTag saved = elder.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            ThunderhornWolfEntity loaded = new ThunderhornWolfEntity(MagicalEntities.THUNDERHORN_WOLF.get(), level);
+            loaded.load(saved);
+            helper.assertTrue(loaded.beastAge() == age && loaded.beastRank() == BeastRank.ELDER, age + " survives a save");
+            // The words depend on the server's language table; what must hold is that an age's name
+            // is the Prime's with a word in front.
+            String name = elder.getName().getString();
+            ThunderhornWolfEntity prime = wolf(helper, MIDDLE, BeastRank.ELDER);
+            String primeName = prime.getName().getString();
+            prime.discard();
+            helper.assertTrue(age == com.efkrdnz.magical.beast.BeastAge.PRIME
+                    ? name.equals(primeName) : name.endsWith(primeName) && name.length() > primeName.length() + 1,
+                    "name: " + name + " against " + primeName);
+            elder.discard();
+        }
+
+        // a wolf saved before ages loads as a Prime, and a summon names its age
+        ThunderhornWolfEntity old = new ThunderhornWolfEntity(MagicalEntities.THUNDERHORN_WOLF.get(), level);
+        net.minecraft.nbt.CompoundTag summon = new net.minecraft.nbt.CompoundTag();
+        summon.putInt("Rank", 3);
+        old.load(summon);
+        helper.assertTrue(old.beastAge() == com.efkrdnz.magical.beast.BeastAge.PRIME, "no Age is a Prime");
+        summon.putString("Age", "grizzled");
+        ThunderhornWolfEntity summoned = new ThunderhornWolfEntity(MagicalEntities.THUNDERHORN_WOLF.get(), level);
+        summoned.load(summon);
+        helper.assertTrue(summoned.beastAge() == com.efkrdnz.magical.beast.BeastAge.GRIZZLED
+                && summoned.getHealth() == summoned.getMaxHealth()
+                && Math.abs(summoned.getMaxHealth() - ThunderhornRules.maxHealth(BeastRank.ELDER, com.efkrdnz.magical.beast.BeastAge.GRIZZLED)) < 1.0E-3,
+                "a summon with {Rank:3,Age:\"grizzled\"} is a whole Grizzled Elder: " + summoned.getHealth() + "/" + summoned.getMaxHealth());
+
+        // aging a hurt wolf keeps how hurt it is
+        ThunderhornWolfEntity hurt = wolf(helper, MIDDLE, BeastRank.ELDER);
+        hurt.setHealth(hurt.getMaxHealth() * 0.5F);
+        hurt.setAge(com.efkrdnz.magical.beast.BeastAge.GRIZZLED, false);
+        helper.assertTrue(Math.abs(hurt.getHealth() / hurt.getMaxHealth() - 0.5F) < 1.0E-3, "a hurt wolf stays half hurt");
+        helper.succeed();
+    }
+
     private static Husk husk(GameTestHelper helper, BlockPos at) {
         Husk husk = new Husk(EntityType.HUSK, helper.getLevel());
         Vec3 stand = GameTestPlayers.onFloor(helper, at);

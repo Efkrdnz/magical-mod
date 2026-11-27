@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.beast.wolf;
 
+import com.efkrdnz.magical.beast.BeastAge;
 import com.efkrdnz.magical.beast.BeastElement;
 import com.efkrdnz.magical.beast.BeastRank;
 import com.efkrdnz.magical.beast.BeastRole;
@@ -17,6 +18,19 @@ public final class ThunderhornRules {
     }
 
     public static final BeastRole ROLE = BeastRole.PACK;
+
+    /**
+     * How much of a Thunderhorn's damage is body rather than rule: the bite and the dash against
+     * bolts, strikes, arcs, trails and the Overcharge. It is what an age's health balances against.
+     */
+    public static final double PHYSICAL_SHARE = 0.35;
+
+    /** A Grizzled wolf holds its quarry between these, and backs off inside BACK_OFF while its horns are lit. */
+    public static final double HOLD_NEAR = 8.0;
+    public static final double HOLD_FAR = 14.0;
+    public static final double BACK_OFF = 4.0;
+    /** A Yearling casts only past this: inside it, it would rather bite. */
+    public static final double YEARLING_CASTS_FROM = 6.0;
 
     public static final BeastElement ELEMENT = BeastElement.of(
             SpellNature.mask(SpellNature.PLASMA, SpellNature.COMBUSTION, SpellNature.HEAT),
@@ -166,6 +180,44 @@ public final class ThunderhornRules {
     public static double knockbackResistance(BeastRank rank) {
         return at(KNOCKBACK, rank);
     }
+
+    // ------------------------------------------------------------------ ages
+
+    public static double scale(BeastRank rank, BeastAge age) {
+        return scale(rank) * age.size();
+    }
+
+    public static double shoulder(BeastRank rank, BeastAge age) {
+        return shoulder(rank) * age.size();
+    }
+
+    public static double maxHealth(BeastRank rank, BeastAge age) {
+        return maxHealth(rank) * age.healthFactor(PHYSICAL_SHARE);
+    }
+
+    public static double speed(BeastRank rank, BeastAge age) {
+        return speed(rank) * age.speed();
+    }
+
+    /** A body hit (bite, dash) at its share of the heavy hit. */
+    public static double physicalHit(BeastRank rank, BeastAge age, double share) {
+        return hit(rank, share) * age.physicalHit();
+    }
+
+    /** A spell hit (bolt, strike, arc, trail, chain, Overcharge) at its share of the heavy hit. */
+    public static double spellHit(BeastRank rank, BeastAge age, double share) {
+        return hit(rank, share) * age.spellHit();
+    }
+
+    public static int relightTicks(BeastRank rank, BeastAge age) {
+        return BeastAge.ticks(relightTicks(rank), age.spellClock());
+    }
+
+    public static int streakCooldown(BeastRank rank, BeastAge age) {
+        return BeastAge.ticks(streakCooldown(rank), age.physicalClock());
+    }
+
+    // ------------------------------------------------------------------
 
     public static double maxHealth(BeastRank rank) {
         return ROLE.health(rank);

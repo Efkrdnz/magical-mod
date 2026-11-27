@@ -106,6 +106,30 @@ class ThunderhornRulesTest {
     }
 
     @Test
+    void noTwoRanksOverlapInSizeAtAnyAge() {
+        BeastRank[] ranks = BeastRank.values();
+        for (int i = 1; i < ranks.length; i++) {
+            double biggestBelow = ThunderhornRules.shoulder(ranks[i - 1], com.efkrdnz.magical.beast.BeastAge.GRIZZLED);
+            double smallestHere = ThunderhornRules.shoulder(ranks[i], com.efkrdnz.magical.beast.BeastAge.YEARLING);
+            assertTrue(smallestHere > biggestBelow, ranks[i] + " " + smallestHere + " vs " + biggestBelow);
+        }
+    }
+
+    @Test
+    void anAgeTradesBodyForRuleAtThePrimesThreat() {
+        var young = com.efkrdnz.magical.beast.BeastAge.YEARLING;
+        var old = com.efkrdnz.magical.beast.BeastAge.GRIZZLED;
+        assertEquals(79.0, ThunderhornRules.maxHealth(BeastRank.ELDER, young), 0.05);
+        assertEquals(68.1, ThunderhornRules.maxHealth(BeastRank.ELDER, old), 0.05);
+        assertEquals(75.0, ThunderhornRules.maxHealth(BeastRank.ELDER, com.efkrdnz.magical.beast.BeastAge.PRIME), EPS);
+        assertTrue(ThunderhornRules.physicalHit(BeastRank.ELDER, young, 0.5) > ThunderhornRules.physicalHit(BeastRank.ELDER, old, 0.5));
+        assertTrue(ThunderhornRules.spellHit(BeastRank.ELDER, old, 0.6) > ThunderhornRules.spellHit(BeastRank.ELDER, young, 0.6));
+        assertTrue(ThunderhornRules.relightTicks(BeastRank.ELDER, old) < ThunderhornRules.relightTicks(BeastRank.ELDER, young));
+        assertTrue(ThunderhornRules.streakCooldown(BeastRank.ELDER, young) < ThunderhornRules.streakCooldown(BeastRank.ELDER, old));
+        assertEquals(ThunderhornRules.BITE_SHARE, ThunderhornRules.physicalHit(BeastRank.FERAL, com.efkrdnz.magical.beast.BeastAge.PRIME, 0.5) / ThunderhornRules.heavyHit(BeastRank.FERAL), EPS);
+    }
+
+    @Test
     void zigzagLegsRunThreeToFive() {
         assertEquals(3, ThunderhornRules.zigzagLegs(0.0));
         assertEquals(4, ThunderhornRules.zigzagLegs(0.5));

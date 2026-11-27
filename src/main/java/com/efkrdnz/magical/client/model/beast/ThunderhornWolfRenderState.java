@@ -13,6 +13,12 @@ public class ThunderhornWolfRenderState extends LivingEntityRenderState {
     public int rank = 1;
     /** Lit levels of the horn gauge; the glow pass draws only those segments. */
     public int charges;
+    /** The age's ordinal (BeastAge): its coat, pace and posture. */
+    public int age = 1;
+    /** How fast the idle and the walk play: a Yearling quick, a Grizzled slow. */
+    public float pace = 1.0F;
+    /** The glow's strength by age (BeastAge.glow): over 1 adds a second pass. */
+    public float glow = 1.0F;
     /** The aura of arcs round the body, 0 to 1 ({@code ThunderhornRules.aura}). */
     public float aura;
     public int auraSeed;

@@ -580,9 +580,10 @@ public class ThunderhornWolfModel extends EntityModel<ThunderhornWolfRenderState
 		this.head.yRot += state.yRot * Mth.DEG_TO_RAD * 0.5F;
 		this.head.xRot += state.xRot * Mth.DEG_TO_RAD;
 		// The gallop replaces the walk rather than adding to it: both drive the same legs.
-		if (!state.run.isStarted()) this.animateWalk(ThunderhornWolfAnimations.walk, state.walkAnimationPos, state.walkAnimationSpeed, 2.0F, 2.5F);
-		this.animate(state.idle, ThunderhornWolfAnimations.idle, state.ageInTicks);
-		this.animate(state.run, ThunderhornWolfAnimations.run, state.ageInTicks);
+		if (!state.run.isStarted()) this.animateWalk(ThunderhornWolfAnimations.walk, state.walkAnimationPos, state.walkAnimationSpeed, 2.0F * state.pace, 2.5F);
+		// The age sets the pace of the body - the idle and the gaits - and nothing it does.
+		this.animate(state.idle, ThunderhornWolfAnimations.idle, state.ageInTicks, state.pace);
+		this.animate(state.run, ThunderhornWolfAnimations.run, state.ageInTicks, state.pace);
 		this.animate(state.bite, ThunderhornWolfAnimations.bite, state.ageInTicks);
 		this.animate(state.spitBolt, ThunderhornWolfAnimations.spit_bolt, state.ageInTicks);
 		this.animate(state.callStrike, ThunderhornWolfAnimations.call_strike, state.ageInTicks);
@@ -593,6 +594,22 @@ public class ThunderhornWolfModel extends EntityModel<ThunderhornWolfRenderState
 		this.animate(state.overcharge, ThunderhornWolfAnimations.overcharge, state.ageInTicks);
 		this.animate(state.hurt, ThunderhornWolfAnimations.hurt, state.ageInTicks);
 		this.animate(state.death, ThunderhornWolfAnimations.death, state.ageInTicks);
+		carriage(state.age);
+	}
+
+	/**
+	 * How an age carries itself, over whatever the animations did: a Yearling with its head and tail
+	 * up, a Grizzled with its head low and its tail hanging. A positive x turn lowers a part that
+	 * points forward and raises one that points back.
+	 */
+	private void carriage(int age) {
+		if (age == 0) {
+			this.neck.xRot -= 0.12F;
+			this.tail.xRot += 0.25F;
+		} else if (age == 2) {
+			this.neck.xRot += 0.15F;
+			this.tail.xRot -= 0.15F;
+		}
 	}
 
 	/** Rank 1-5: one horn set, then the cumulative ornaments. */
