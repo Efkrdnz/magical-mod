@@ -97,7 +97,9 @@ public final class EldritchGameTests {
         // above it, and a victim still falling at the tick of the cast is aimed at where it was.
         // The only one there is: a held call takes any hostile in reach, and tests that ran before this leave theirs.
         helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(32.0D),
-                mob -> mob instanceof net.minecraft.world.entity.monster.Enemy).forEach(net.minecraft.world.entity.Entity::discard);
+                // Never one another test is using now.
+                mob -> mob instanceof net.minecraft.world.entity.monster.Enemy && !com.efkrdnz.magical.gametest.TestBodies.isAnotherTests(helper, mob))
+                .forEach(net.minecraft.world.entity.Entity::discard);
         Zombie zombie = helper.spawnWithNoFreeWill(EntityType.HUSK, helper.relativeVec(onFloor(helper, VICTIM)));
         player.lookAt(EntityAnchorArgument.Anchor.EYES, zombie.getEyePosition());
         return zombie;

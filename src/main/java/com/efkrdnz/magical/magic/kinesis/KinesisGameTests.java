@@ -3,6 +3,7 @@ package com.efkrdnz.magical.magic.kinesis;
 import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.apex.AscensionEntity;
 import com.efkrdnz.magical.gametest.GameTestPlayers;
+import com.efkrdnz.magical.gametest.TestBodies;
 import com.efkrdnz.magical.magic.MagicCastingService;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
@@ -124,23 +125,13 @@ public final class KinesisGameTests {
         Husk husk = helper.spawn(EntityType.HUSK, at.above());
         husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0.0D);
         husk.setPersistenceRequired();
-        husk.addTag(mark(helper));
+        TestBodies.claim(helper, husk);
         return husk;
     }
 
-    /**
-     * The tag every husk {@link #husk} stands up carries, naming the test it belongs to. Tests run side by side, so a
-     * test that sweeps away its husks when it ends must take only these: a sweep by distance alone also took the husks
-     * of whatever test stood beside it, which then failed for want of the body it was striking.
-     */
-    static String mark(GameTestHelper helper) {
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        return "magical_test_" + origin.getX() + "_" + origin.getY() + "_" + origin.getZ();
-    }
-
-    /** Whether {@code body} was stood up by this test. */
+    /** Whether {@code body} was stood up by this test ({@link TestBodies}). */
     static boolean isOurs(GameTestHelper helper, net.minecraft.world.entity.Entity body) {
-        return body.getTags().contains(mark(helper));
+        return TestBodies.isOurs(helper, body);
     }
 
     /** Why a body did not move: whether it has ticked at all, and whether its chunk ticks entities. */
