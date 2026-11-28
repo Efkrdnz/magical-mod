@@ -8,10 +8,12 @@ import com.efkrdnz.magical.magic.blast.BlastNature.Affliction;
 import com.efkrdnz.magical.magic.blast.BlastSignature.Kind;
 import com.efkrdnz.magical.magic.kinesis.KinesisService;
 import com.efkrdnz.magical.magic.mind.ManifestGuard;
+import com.efkrdnz.magical.magic.mind.MindService;
 import com.efkrdnz.magical.magic.service.Bodies;
 import com.efkrdnz.magical.magic.service.ConjuredTerrainService;
 import com.efkrdnz.magical.magic.service.SkillTargets;
 import com.efkrdnz.magical.registry.MagicalEntities;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Iterator;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -40,12 +42,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -79,6 +81,13 @@ public final class MagicExplosionService {
     private static final int MOST_FIRES = 40;
     /** The lesser blasts of a Cascade come this many ticks apart. */
     private static final int CASCADE_GAP = 3;
+    /**
+     * Ticks between gathers of what a pull draws. A pull comes every other tick and used to search
+     * the level each time - a box 200 blocks across for a nuke's collapse; the bodies are found every
+     * half second instead, a little past the reach so one walking in is not missed for long.
+     */
+    private static final int REGATHER = 10;
+    private static final double REGATHER_MARGIN = 1.15D;
 
     private MagicExplosionService() {}
 
@@ -108,7 +117,9 @@ public final class MagicExplosionService {
         if (age == 0) {
             bang(level, blast);
         }
+        long start = System.nanoTime();
         front(level, blast, age);
+        blast.spentOn(0, System.nanoTime() - start);
         BlastSignature signature = t.signature();
         if (t.afterwind(age) > 0.0F && age % 2 == 0) {
             draw(level, blast, t.afterwind(age) * 0.06D, true);
@@ -130,6 +141,9 @@ public final class MagicExplosionService {
         BlastCrater.Field crater = blast.crater();
         if (crater != null && !crater.done()) {
             dig(level, blast, crater);
+            if (crater.done()) {
+                blast.dugAt(age);
+            }
         }
     }
 
@@ -205,7 +219,7 @@ public final class MagicExplosionService {
         BlastNature nature = BlastNature.of(spec.attribute());
         BlastSignature signature = blast.timeline().signature();
         Vec3 centre = blast.position();
-        float seen = ServerExplosion.getSeenPercent(centre, body);
+        float seen = BlastCover.seen(level, centre, body);
         if (signature.lineOfSight() && seen <= 0.0F) {
             return 0.0F;
         }
@@ -309,13 +323,22 @@ public final class MagicExplosionService {
     }
 
     private static void pull(ServerLevel level, MagicExplosionEntity blast, double strength, double swirl) {
+        long start = System.nanoTime();
         BlastSpec spec = blast.spec();
         Vec3 centre = blast.position();
         double reach = spec.radius() * PULL_REACH;
-        for (LivingEntity body : SkillTargets.hostilesWithin(level, blast.owner(), centre, reach)) {
+        List<LivingEntity> bodies = blast.pulled();
+        if (blast.regatherPulled(REGATHER)) {
+            bodies.clear();
+            bodies.addAll(SkillTargets.hostilesWithin(level, blast.owner(), centre, reach * REGATHER_MARGIN));
+        }
+        for (LivingEntity body : bodies) {
+            if (!body.isAlive() || body.level() != level) {
+                continue;
+            }
             Vec3 in = centre.subtract(body.getBoundingBox().getCenter());
             double distance = in.length();
-            if (distance < 0.6D) {
+            if (distance < 0.6D || distance > reach) {
                 continue;
             }
             Vec3 dir = in.scale(1.0D / distance);
@@ -323,6 +346,7 @@ public final class MagicExplosionService {
             double force = strength * Math.min(1.0D, distance / 2.0D) * resistance(body);
             KinesisService.impel(body, body.getDeltaMovement().scale(0.7D).add(dir.add(around).scale(force)));
         }
+        blast.spentOn(1, System.nanoTime() - start);
     }
 
     /** Collapse: the cloud spirals in, drawing bodies and loose items with it, then snaps shut. */
@@ -346,9 +370,18 @@ public final class MagicExplosionService {
     }
 
     private static void pullItems(ServerLevel level, MagicExplosionEntity blast, double strength) {
+        long start = System.nanoTime();
         Vec3 centre = blast.position();
         double reach = blast.spec().radius() * PULL_REACH;
-        for (ItemEntity item : Bodies.of(level, ItemEntity.class, new AABB(centre, centre).inflate(reach))) {
+        List<ItemEntity> items = blast.pulledItems();
+        if (blast.regatherPulledItems(REGATHER)) {
+            items.clear();
+            items.addAll(Bodies.of(level, ItemEntity.class, new AABB(centre, centre).inflate(reach * REGATHER_MARGIN)));
+        }
+        for (ItemEntity item : items) {
+            if (item.isRemoved()) {
+                continue;
+            }
             Vec3 in = centre.subtract(item.position());
             double distance = in.length();
             if (distance > 0.6D && distance < reach) {
@@ -356,6 +389,7 @@ public final class MagicExplosionService {
                 item.hurtMarked = true;
             }
         }
+        blast.spentOn(1, System.nanoTime() - start);
     }
 
     /** The collapse closes: everything it drew in is struck, and a sphere of ground goes with it. */
@@ -459,6 +493,7 @@ public final class MagicExplosionService {
         if (looks <= 0 || takes <= 0) {
             return;
         }
+        long start = System.nanoTime();
         BlastSpec spec = blast.spec();
         BlastNature nature = BlastNature.of(spec.attribute());
         Entity owner = blast.owner();
@@ -466,11 +501,20 @@ public final class MagicExplosionService {
         // What a collapse swallows is gone; anything else drops as a vanilla explosion's ground does.
         float dropChance = field.sphere() ? 0.0F : 1.0F / Math.max(1.0F, spec.effectiveDestruction());
         boolean fire = nature.ignites() > 0;
+        int[] box = field.bounds();
+        // Asked once a tick for the whole crater: asking per cell walks every edit's list each time.
+        LongSet held = ConjuredTerrainService.heldWithin(level, box[0], box[1], box[2], box[3], box[4], box[5]);
+        boolean minds = MindService.anyLive();
         int[] taken = new int[1];
-        BlastCrater.Ground ground = (x, y, z) -> resistance(level, new BlockPos(x, y, z));
+        Ground ground = new Ground(level);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         BlastCrater.Sink sink = (x, y, z) -> {
-            BlockPos pos = new BlockPos(x, y, z);
-            if (!take(level, pos, player, owner, dropChance)) {
+            at.set(x, y, z);
+            if (held.contains(at.asLong()) || (minds && ManifestGuard.isHeld(level, at))) {
+                return false;
+            }
+            BlockPos pos = at.immutable();
+            if (!take(level, pos, ground.state, player, owner, dropChance)) {
                 return false;
             }
             taken[0]++;
@@ -489,11 +533,54 @@ public final class MagicExplosionService {
             }
         }
         blast.broke(taken[0]);
+        blast.spentOn(2, System.nanoTime() - start);
     }
 
-    private static boolean take(ServerLevel level, BlockPos pos, @Nullable ServerPlayer player, @Nullable Entity owner, float dropChance) {
-        BlockState state = level.getBlockState(pos);
-        if (state.isAir() || ConjuredTerrainService.isHeld(level, pos) || ManifestGuard.isHeld(level, pos)) {
+    /**
+     * What the crater asks of the level, read straight off the chunk. A crater is walked a column at
+     * a time, so the chunk is looked up once a column rather than once a cell, and one mutable
+     * position serves every question. The state it last read is kept for the sink, which is always
+     * asked about the cell the ground has just been asked about.
+     */
+    private static final class Ground implements BlastCrater.Ground {
+        private final ServerLevel level;
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        private int chunkX = Integer.MIN_VALUE;
+        private int chunkZ = Integer.MIN_VALUE;
+        @Nullable
+        private LevelChunk chunk;
+        BlockState state = Blocks.AIR.defaultBlockState();
+
+        Ground(ServerLevel level) {
+            this.level = level;
+        }
+
+        @Override
+        public float resistance(int x, int y, int z) {
+            int cx = x >> 4;
+            int cz = z >> 4;
+            if (cx != chunkX || cz != chunkZ) {
+                chunkX = cx;
+                chunkZ = cz;
+                chunk = level.getChunkSource().getChunkNow(cx, cz);
+            }
+            if (chunk == null || level.isOutsideBuildHeight(y)) {
+                return Float.POSITIVE_INFINITY;
+            }
+            pos.set(x, y, z);
+            state = chunk.getBlockState(pos);
+            if (state.isAir() && state.getFluidState().isEmpty()) {
+                return -1.0F;
+            }
+            if (state.getDestroySpeed(level, pos) < 0.0F) {
+                return Float.POSITIVE_INFINITY;
+            }
+            return Math.max(state.getBlock().getExplosionResistance(), state.getFluidState().getExplosionResistance());
+        }
+    }
+
+    private static boolean take(ServerLevel level, BlockPos pos, BlockState state, @Nullable ServerPlayer player, @Nullable Entity owner, float dropChance) {
+        if (state.isAir()) {
             return false;
         }
         if (player != null && NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()) {
@@ -504,20 +591,6 @@ public final class MagicExplosionService {
             Block.dropResources(state, level, pos, entity, owner, ItemStack.EMPTY);
         }
         return level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-    }
-
-    private static float resistance(ServerLevel level, BlockPos pos) {
-        if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos)) {
-            return Float.POSITIVE_INFINITY;
-        }
-        BlockState state = level.getBlockState(pos);
-        if (state.isAir() && state.getFluidState().isEmpty()) {
-            return -1.0F;
-        }
-        if (state.getDestroySpeed(level, pos) < 0.0F) {
-            return Float.POSITIVE_INFINITY;
-        }
-        return Math.max(state.getBlock().getExplosionResistance(), state.getFluidState().getExplosionResistance());
     }
 
     private static boolean mayDig(ServerLevel level, @Nullable Entity owner) {

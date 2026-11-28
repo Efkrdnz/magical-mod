@@ -30,6 +30,9 @@ void main() {
     float t = GameTime * 24000.0;
     vec2 p = b.q * 2.0 - 1.0;
     float r = length(p);
+    if (vertexColor.a < 0.004) {
+        discard;
+    }
     vec3 tint = vertexColor.rgb;
     float heat = b.param;
     vec3 color = vec3(0.0);
@@ -45,10 +48,18 @@ void main() {
     } else if (b.kind < 3.5) {
         vec2 sp = p / SPHERE;
         float d = length(sp);
-        if (d < 1.35) {
+        // Where each layer can still show, the noise moving its edge in by at most 0.3: past it, or
+        // for a heart gone cold, nothing is drawn and the noise is never paid for.
+        float farthest = b.kind < 1.5 ? 1.32 : (b.kind < 2.5 ? 1.15 : 1.35);
+        if (d >= farthest || (b.kind > 1.5 && b.kind < 2.5 && heat * heat * vertexColor.a < 0.004)) {
+            discard;
+        }
+        {
             float z = sqrt(max(0.0, 1.0 - min(1.0, d * d)));
             vec3 at = vec3(sp * 1.6, z * 1.3) + vec3(b.seed * 7.31, b.seed * 3.17, 0.0) + vec3(0.0, -t * 0.045, t * 0.02);
-            float n = blastBillow(at);
+            // The body boils; the heart and the halo are soft glows over it, where one fbm reads the
+            // same as the billow at half its price - three overlapping quads used to pay for three.
+            float n = b.kind < 1.5 ? blastBillow(at) : blastFbm(at);
             float edge = d + (n - 0.5) * 0.6;
             if (b.kind < 1.5) {
                 // The body: boiling cells, dark lanes between them, bright where the sphere faces us.
@@ -79,6 +90,9 @@ void main() {
         amount = core * 0.8 + fill;
     } else if (b.kind < 5.5) {
         // The ground ring: a band of light running out along the floor, torn into streaks.
+        if (r < 0.5 || r > 1.0) {
+            discard;
+        }
         float a = atan(p.y, p.x);
         float streak = blastNoise(vec3(a * 7.0 + b.seed, r * 2.5, b.seed * 1.3));
         float band = smoothstep(0.5, 0.9, r) * (1.0 - smoothstep(0.9, 1.0, r));
@@ -116,8 +130,11 @@ void main() {
         if (b.param > 0.5 && b.q.y > 0.5) {
             discard;
         }
-        float a = atan(p.y, p.x);
         float inner = 0.34;
+        if (r < inner - 0.02 || r > 1.0) {
+            discard;
+        }
+        float a = atan(p.y, p.x);
         float band = smoothstep(inner - 0.02, inner + 0.04, r) * (1.0 - smoothstep(0.7, 1.0, r));
         float stream = blastNoise(vec3(a * 3.0 + 6.0 / max(r, 0.2) - t * 0.35, r * 9.0, b.seed));
         float streaks = 0.45 + 0.75 * stream;

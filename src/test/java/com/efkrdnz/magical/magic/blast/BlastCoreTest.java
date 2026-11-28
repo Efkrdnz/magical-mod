@@ -256,4 +256,37 @@ class BlastCoreTest {
         }
         assertFalse(BlastShape.lobe(5, 1).equals(BlastShape.lobe(6, 1)), "the seed shapes the fireball");
     }
+
+    /** The lobe a crater precomputes is the lobe as first written, hash for hash: only the cost moved. */
+    @Test
+    void thePrecomputedLobeIsTheLobeAsWritten() {
+        for (int seed = -3; seed < 40; seed += 7) {
+            BlastCrater.Lobe lobe = new BlastCrater.Lobe(seed);
+            for (int i = 0; i < 200; i++) {
+                double a = i * 0.731;
+                double y = Math.sin(i * 1.37);
+                double flat = Math.sqrt(1.0 - y * y);
+                double dx = Math.cos(a) * flat;
+                double dz = Math.sin(a) * flat;
+                assertEquals(reference(seed, dx, y, dz), lobe.at(dx, y, dz), 1.0E-6F);
+            }
+        }
+    }
+
+    private static float reference(int seed, double dx, double dy, double dz) {
+        double sum = 0.0D;
+        double weights = 0.0D;
+        for (int n = 0; n < 3; n++) {
+            float a = BlastCrater.unit(seed, n, 71, 3) * (float) (Math.PI * 2.0D);
+            float y = BlastCrater.unit(seed, n, 73, 5) * 2.0F - 1.0F;
+            double flat = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
+            double along = dx * Math.cos(a) * flat + dy * y + dz * Math.sin(a) * flat;
+            double frequency = 2.5D + 2.0D * BlastCrater.unit(seed, n, 79, 7);
+            double phase = BlastCrater.unit(seed, n, 83, 11) * Math.PI * 2.0D;
+            double weight = 1.0D / (n + 1);
+            sum += weight * Math.cos(frequency * along + phase);
+            weights += weight;
+        }
+        return (float) (0.5D + 0.5D * sum / weights);
+    }
 }

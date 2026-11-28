@@ -34,24 +34,56 @@ final class BlastPainter {
         if (strength <= 0.003F || half <= 0.0F) {
             return;
         }
-        Vector3f toEye = new Vector3f(eye).sub(at);
-        float distance = toEye.length();
+        float tx = eye.x - at.x;
+        float ty = eye.y - at.y;
+        float tz = eye.z - at.z;
+        float distance = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
         if (distance < 1.0E-4F) {
             return;
         }
-        toEye.div(distance);
-        Vector3f centre = new Vector3f(at);
+        tx /= distance;
+        ty /= distance;
+        tz /= distance;
+        float cx = at.x;
+        float cy = at.y;
+        float cz = at.z;
         float size = half;
         if (distance > half * 1.05F) {
             float pull = Math.min(half * 0.85F, distance - 0.35F);
-            centre.add(new Vector3f(toEye).mul(pull));
+            cx += tx * pull;
+            cy += ty * pull;
+            cz += tz * pull;
             size = half * (distance - pull) / distance;
         }
-        Vector3f helper = Math.abs(toEye.y) < 0.99F ? new Vector3f(0.0F, 1.0F, 0.0F) : new Vector3f(1.0F, 0.0F, 0.0F);
-        Vector3f right = helper.cross(toEye, new Vector3f()).normalize(size);
-        Vector3f up = new Vector3f(toEye).cross(right).normalize(size);
-        quad(new Vector3f(centre).sub(right).sub(up), new Vector3f(centre).add(right).sub(up),
-                new Vector3f(centre).add(right).add(up), new Vector3f(centre).sub(right).add(up), kind, seed, param, rgb, strength);
+        // right = helper x toEye, up = toEye x right, both scaled to size.
+        float rx;
+        float ry;
+        float rz;
+        if (Math.abs(ty) < 0.99F) {
+            rx = tz;
+            ry = 0.0F;
+            rz = -tx;
+        } else {
+            rx = 0.0F;
+            ry = -tz;
+            rz = ty;
+        }
+        float rl = size / (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+        rx *= rl;
+        ry *= rl;
+        rz *= rl;
+        float ux = ty * rz - tz * ry;
+        float uy = tz * rx - tx * rz;
+        float uz = tx * ry - ty * rx;
+        float ul = size / (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
+        ux *= ul;
+        uy *= ul;
+        uz *= ul;
+        begin(kind, seed, param, rgb, strength);
+        corner(cx - rx - ux, cy - ry - uy, cz - rz - uz, 0.0F, 0.0F);
+        corner(cx + rx - ux, cy + ry - uy, cz + rz - uz, 1.0F, 0.0F);
+        corner(cx + rx + ux, cy + ry + uy, cz + rz + uz, 1.0F, 1.0F);
+        corner(cx - rx + ux, cy - ry + uy, cz - rz + uz, 0.0F, 1.0F);
     }
 
     /** A level square of half-side {@code half} round {@code at}, turned {@code angle} radians about the vertical. */
@@ -61,11 +93,11 @@ final class BlastPainter {
         }
         float c = (float) Math.cos(angle) * half;
         float s = (float) Math.sin(angle) * half;
-        Vector3f a = new Vector3f(at).add(-c + s, 0.0F, -s - c);
-        Vector3f b = new Vector3f(at).add(c + s, 0.0F, s - c);
-        Vector3f d = new Vector3f(at).add(c - s, 0.0F, s + c);
-        Vector3f e = new Vector3f(at).add(-c - s, 0.0F, -s + c);
-        quad(a, b, d, e, kind, seed, param, rgb, strength);
+        begin(kind, seed, param, rgb, strength);
+        corner(at.x - c + s, at.y, at.z - s - c, 0.0F, 0.0F);
+        corner(at.x + c + s, at.y, at.z + s - c, 1.0F, 0.0F);
+        corner(at.x + c - s, at.y, at.z + s + c, 1.0F, 1.0F);
+        corner(at.x - c - s, at.y, at.z - s + c, 0.0F, 1.0F);
     }
 
     /** A strip from {@code a} (u 0) to {@code b} (u 1), {@code widthA} and {@code widthB} across, turned to the eye. */
@@ -73,16 +105,28 @@ final class BlastPainter {
         if (strength <= 0.003F) {
             return;
         }
-        Vector3f along = new Vector3f(b).sub(a);
-        Vector3f middle = new Vector3f(a).add(b).mul(0.5F);
-        Vector3f side = along.cross(new Vector3f(eye).sub(middle), new Vector3f());
-        if (side.lengthSquared() < 1.0E-12F) {
+        float lx = b.x - a.x;
+        float ly = b.y - a.y;
+        float lz = b.z - a.z;
+        float ex = eye.x - (a.x + b.x) * 0.5F;
+        float ey = eye.y - (a.y + b.y) * 0.5F;
+        float ez = eye.z - (a.z + b.z) * 0.5F;
+        float sx = ly * ez - lz * ey;
+        float sy = lz * ex - lx * ez;
+        float sz = lx * ey - ly * ex;
+        float length = sx * sx + sy * sy + sz * sz;
+        if (length < 1.0E-12F) {
             return;
         }
-        side.normalize();
-        quad(new Vector3f(a).sub(new Vector3f(side).mul(widthA)), new Vector3f(b).sub(new Vector3f(side).mul(widthB)),
-                new Vector3f(b).add(new Vector3f(side).mul(widthB)), new Vector3f(a).add(new Vector3f(side).mul(widthA)),
-                kind, seed, param, rgb, strength);
+        float n = 1.0F / (float) Math.sqrt(length);
+        sx *= n;
+        sy *= n;
+        sz *= n;
+        begin(kind, seed, param, rgb, strength);
+        corner(a.x - sx * widthA, a.y - sy * widthA, a.z - sz * widthA, 0.0F, 0.0F);
+        corner(b.x - sx * widthB, b.y - sy * widthB, b.z - sz * widthB, 1.0F, 0.0F);
+        corner(b.x + sx * widthB, b.y + sy * widthB, b.z + sz * widthB, 1.0F, 1.0F);
+        corner(a.x + sx * widthA, a.y + sy * widthA, a.z + sz * widthA, 0.0F, 1.0F);
     }
 
     /** A square of half-side {@code half} round {@code at}, spanned by {@code u} and {@code v} (unit, square to each other). */
@@ -90,10 +134,17 @@ final class BlastPainter {
         if (strength <= 0.003F || half <= 0.0F) {
             return;
         }
-        Vector3f du = new Vector3f(u).mul(half);
-        Vector3f dv = new Vector3f(v).mul(half);
-        quad(new Vector3f(at).sub(du).sub(dv), new Vector3f(at).add(du).sub(dv),
-                new Vector3f(at).add(du).add(dv), new Vector3f(at).sub(du).add(dv), kind, seed, param, rgb, strength);
+        float ux = u.x * half;
+        float uy = u.y * half;
+        float uz = u.z * half;
+        float vx = v.x * half;
+        float vy = v.y * half;
+        float vz = v.z * half;
+        begin(kind, seed, param, rgb, strength);
+        corner(at.x - ux - vx, at.y - uy - vy, at.z - uz - vz, 0.0F, 0.0F);
+        corner(at.x + ux - vx, at.y + uy - vy, at.z + uz - vz, 1.0F, 0.0F);
+        corner(at.x + ux + vx, at.y + uy + vy, at.z + uz + vz, 1.0F, 1.0F);
+        corner(at.x - ux + vx, at.y - uy + vy, at.z - uz + vz, 0.0F, 1.0F);
     }
 
     /** An upright panel from {@code a} to {@code b} on the floor, {@code height} tall: u along it, v up it. */
@@ -101,25 +152,34 @@ final class BlastPainter {
         if (strength <= 0.003F || height <= 0.0F) {
             return;
         }
-        quad(new Vector3f(a), new Vector3f(b), new Vector3f(b).add(0.0F, height, 0.0F), new Vector3f(a).add(0.0F, height, 0.0F),
-                kind, seed, param, rgb, strength);
+        begin(kind, seed, param, rgb, strength);
+        corner(a.x, a.y, a.z, 0.0F, 0.0F);
+        corner(b.x, b.y, b.z, 1.0F, 0.0F);
+        corner(b.x, b.y + height, b.z, 1.0F, 1.0F);
+        corner(a.x, a.y + height, a.z, 0.0F, 1.0F);
     }
 
-    /**
-     * Four corners in order: (u0,v0) (u1,v0) (u1,v1) (u0,v1). For a ribbon the first and last are at
-     * its start, so u runs along it and v across.
-     */
-    private void quad(Vector3f c0, Vector3f c1, Vector3f c2, Vector3f c3, int kind, int seed, float param, int rgb, float strength) {
-        float u = kind * 2.0F;
+    // The quad being written: its UV base and colour, set once by begin and read by its four corners.
+    // Corners go in order (u0,v0) (u1,v0) (u1,v1) (u0,v1); for a ribbon the first and last are at its
+    // start, so u runs along it and v across. Nothing is allocated per quad.
+    private float qu;
+    private float qv;
+    private int qr;
+    private int qg;
+    private int qb;
+    private int qa;
+
+    private void begin(int kind, int seed, float param, int rgb, float strength) {
+        qu = kind * 2.0F;
         int whole = (seed & 15) + 16 * Math.round(Math.max(0.0F, Math.min(1.0F, param)) * PARAM_STEPS);
-        float v = whole * 2.0F;
-        int alpha = Math.round(255.0F * Math.max(0.0F, Math.min(1.0F, strength)));
-        int r = rgb >> 16 & 255;
-        int g = rgb >> 8 & 255;
-        int bl = rgb & 255;
-        out.addVertex(pose, c0.x, c0.y, c0.z).setUv(u, v).setColor(r, g, bl, alpha);
-        out.addVertex(pose, c1.x, c1.y, c1.z).setUv(u + 1.0F, v).setColor(r, g, bl, alpha);
-        out.addVertex(pose, c2.x, c2.y, c2.z).setUv(u + 1.0F, v + 1.0F).setColor(r, g, bl, alpha);
-        out.addVertex(pose, c3.x, c3.y, c3.z).setUv(u, v + 1.0F).setColor(r, g, bl, alpha);
+        qv = whole * 2.0F;
+        qa = Math.round(255.0F * Math.max(0.0F, Math.min(1.0F, strength)));
+        qr = rgb >> 16 & 255;
+        qg = rgb >> 8 & 255;
+        qb = rgb & 255;
+    }
+
+    private void corner(float x, float y, float z, float du, float dv) {
+        out.addVertex(pose, x, y, z).setUv(qu + du, qv + dv).setColor(qr, qg, qb, qa);
     }
 }

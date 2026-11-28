@@ -34,14 +34,16 @@ public final class BlastStats {
         }
     }
 
-    public static void report(MagicExplosionEntity blast, long nanos, long worst, int ticks, int broken) {
+    public static void report(MagicExplosionEntity blast, long nanos, long worst, int ticks, int broken,
+                              long front, long pull, long dig, int dugAt) {
         if (!enabled || ticks <= 0) {
             return;
         }
         BlastSpec spec = blast.spec();
-        String line = String.format(Locale.ROOT, "%s blast (radius %.0f, destruction %.0f, visual %.0f): worst tick %.2f ms, average %.3f ms over %d ticks, %d blocks",
+        String line = String.format(Locale.ROOT, "%s blast (radius %.0f, destruction %.0f, visual %.0f): worst tick %.2f ms, average %.3f ms over %d ticks, %d blocks%s; front %.1f ms, pulls %.1f ms, ground %.1f ms in all",
                 spec.attribute().name().toLowerCase(Locale.ROOT), spec.radius(), spec.destruction(), spec.visualSize(),
-                worst / 1.0E6D, nanos / 1.0E6D / ticks, ticks, broken);
+                worst / 1.0E6D, nanos / 1.0E6D / ticks, ticks, broken, dugAt >= 0 ? " (dug by age " + dugAt + ")" : "",
+                front / 1.0E6D, pull / 1.0E6D, dig / 1.0E6D);
         LOGGER.info("[blast stats] {}", line);
         if (blast.owner() instanceof ServerPlayer player) {
             player.sendSystemMessage(Component.literal(line));

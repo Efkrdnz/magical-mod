@@ -27,6 +27,9 @@ void main() {
     float t = GameTime * 24000.0;
     vec2 p = b.q * 2.0 - 1.0;
     float r = length(p);
+    if (vertexColor.a < 0.004) {
+        discard;
+    }
     vec3 tint = vertexColor.rgb;
     float lit = b.param;
     vec3 color = tint;
@@ -36,6 +39,10 @@ void main() {
         // A puff: billowing, lit from above and, while the fire lasts, warmed from below.
         vec2 sp = p / PUFF;
         float d = length(sp);
+        // Past this no boiling of the edge (at most 0.375 in) leaves any density: skip the noise.
+        if (d > 1.36) {
+            discard;
+        }
         float z = sqrt(max(0.0, 1.0 - min(1.0, d * d)));
         float n = blastBillow(vec3(sp * 1.3, z) + vec3(b.seed * 3.7, b.seed * 1.9, 0.0) + vec3(0.0, -t * 0.012, t * 0.006));
         float edge = d + (n - 0.5) * 0.75;
@@ -47,6 +54,9 @@ void main() {
         // A dome: thin in the middle, thick at the limb, the way a shell of spray reads.
         vec2 sp = p / PUFF;
         float d = length(sp);
+        if (d > 1.08) {
+            discard;
+        }
         float z = sqrt(max(0.0, 1.0 - min(1.0, d * d)));
         float n = blastFbm(vec3(sp * 3.0, z * 2.0) + vec3(b.seed, 0.0, t * 0.01));
         float limb = 0.22 + 0.78 * pow(1.0 - z, 2.0);
@@ -55,6 +65,9 @@ void main() {
         alpha = mask * limb * (0.65 + 0.35 * n);
     } else if (b.kind < 2.5) {
         // The dust skirt: a rolling ring of dust thrown out along the ground.
+        if (r < 0.35 || r > 1.0) {
+            discard;
+        }
         float a = atan(p.y, p.x);
         float n = blastBillow(vec3(cos(a) * 2.2 + b.seed, sin(a) * 2.2, r * 3.0 - t * 0.02));
         float ring = smoothstep(0.35, 0.82, r) * (1.0 - smoothstep(0.84, 1.0, r));

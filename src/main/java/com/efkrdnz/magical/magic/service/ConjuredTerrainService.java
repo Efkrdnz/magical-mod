@@ -197,6 +197,29 @@ public final class ConjuredTerrainService {
     }
 
     /**
+     * Every held position inside a box, packed as {@link BlockPos#asLong}, for a caller that asks
+     * about thousands of cells at once (a crater): {@link #isHeld} walks every edit's list for each
+     * cell, which is nothing with no edits and a great deal with a catastrophe's borrowed ground
+     * standing. Empty, and allocating nothing, when no edit is pending.
+     */
+    public static it.unimi.dsi.fastutil.longs.LongSet heldWithin(ServerLevel level, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        Ledger ledger = ledger(level);
+        if (ledger.edits.isEmpty()) {
+            return it.unimi.dsi.fastutil.longs.LongSets.EMPTY_SET;
+        }
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet out = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (Edit edit : ledger.edits.values()) {
+            for (BlockPos pos : edit.positions) {
+                if (pos.getX() >= minX && pos.getX() <= maxX && pos.getY() >= minY && pos.getY() <= maxY
+                        && pos.getZ() >= minZ && pos.getZ() <= maxZ) {
+                    out.add(pos.asLong());
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
      * Every edit still pending when the level loads belongs to nobody: its owner died with the last
      * session. Nothing is restored here, because a level has no chunks when it loads and a block in
      * a chunk that is not there cannot be set (it used to be tried, and every orphan was dropped

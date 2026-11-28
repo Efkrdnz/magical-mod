@@ -29,6 +29,9 @@ public final class BlastMemo {
     /** The face struck under the centre, or null. */
     public final BlockState floor;
     public final BlockState[] palette;
+    /** Whether the viewer's eye was walled off from the centre, and the game tick that was asked at: one ray a tick, not a frame. */
+    private long hiddenAt = Long.MIN_VALUE;
+    private boolean hidden;
 
     private BlastMemo(float groundDrop, BlockState floor, BlockState[] palette) {
         this.groundDrop = groundDrop;
@@ -44,6 +47,17 @@ public final class BlastMemo {
         BlastMemo made = read(blast);
         blast.clientMemo = made;
         return made;
+    }
+
+    /** Whether a wall stands between {@code eye} and the blast, asked at most once a game tick. */
+    public boolean hidden(MagicExplosionEntity blast, Vec3 eye, net.minecraft.world.entity.Entity viewer) {
+        long now = blast.level().getGameTime();
+        if (now != hiddenAt) {
+            hiddenAt = now;
+            hidden = blast.level().clip(new ClipContext(eye, blast.position(), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+                    viewer)).getType() == HitResult.Type.BLOCK;
+        }
+        return hidden;
     }
 
     private static BlastMemo read(MagicExplosionEntity blast) {

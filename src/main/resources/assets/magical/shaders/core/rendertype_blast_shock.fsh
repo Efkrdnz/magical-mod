@@ -63,14 +63,15 @@ void main() {
         float thick = max(0.01, BlastA.y);
         float x = (r - ring) / thick;
         float band = exp(-x * x);
+        // Away from the front the picture is not moved at all: leave it, and skip the three reads.
+        if (band < 0.003 || r > 1.0) {
+            discard;
+        }
         // The derivative of the band: the picture is pushed out ahead of the front and drawn in behind it.
         float lensing = -2.0 * x * band;
         px = pixels(dir * lensing * BlastA.z, BlastA.w);
         split = 0.15 * band;
         glow = band * band;
-        if (r > 1.0) {
-            discard;
-        }
     } else if (BlastMode == 1) {
         if (r > 1.0) {
             discard;
@@ -82,7 +83,8 @@ void main() {
             // the world bends round the edge into a bright stretched ring. BlastA.y is the quad's half
             // in blocks, BlastA.z the strength in blocks.
             if (r <= hole) {
-                px = vec2(0.0);
+                // The hole shows what is already there, unmoved.
+                discard;
             } else {
                 float bend = min(r - hole, (BlastA.z / max(BlastA.y, 0.01)) * hole / r);
                 px = pixels(-dir * bend * BlastA.y, BlastA.w) * smoothstep(1.0, 0.6, r);

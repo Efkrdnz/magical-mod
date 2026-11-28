@@ -4,6 +4,7 @@ import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.client.rend.RendScene;
 import com.efkrdnz.magical.client.renderer.MagicalVertexFormats;
 import com.efkrdnz.magical.client.renderer.iris.IrisCompat;
+import com.efkrdnz.magical.client.blast.BlastMemo;
 import com.efkrdnz.magical.entity.blast.MagicExplosionEntity;
 import com.efkrdnz.magical.magic.blast.BlastLook;
 import com.efkrdnz.magical.magic.blast.BlastLook.Feature;
@@ -25,9 +26,6 @@ import net.minecraft.client.renderer.CompiledShaderProgram;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.ShaderProgram;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -81,12 +79,16 @@ public final class BlastShock {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || minecraft.level == null || IrisCompat.isRenderingShadowPass()) {
             return;
         }
+        List<MagicExplosionEntity> live = MagicExplosionEntity.clientLive();
+        if (live.isEmpty()) {
+            return;
+        }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Camera camera = event.getCamera();
         Vec3 eye = camera.getPosition();
         List<Thing> things = new ArrayList<>();
-        for (Entity entity : minecraft.level.entitiesForRendering()) {
-            if (entity instanceof MagicExplosionEntity blast && blast.position().distanceTo(eye) < FARTHEST + blast.timeline().reach()) {
+        for (MagicExplosionEntity blast : live) {
+            if (!blast.isRemoved() && blast.level() == minecraft.level && blast.position().distanceTo(eye) < FARTHEST + blast.timeline().reach()) {
                 gather(things, blast, eye, partial, camera);
             }
         }
@@ -196,8 +198,7 @@ public final class BlastShock {
         Vector3f look = camera.getLookVector();
         double facing = Math.max(0.0D, to.x * look.x() + to.y * look.y() + to.z * look.z());
         Minecraft minecraft = Minecraft.getInstance();
-        boolean hidden = minecraft.level.clip(new ClipContext(eye, centre, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
-                minecraft.getCameraEntity())).getType() == HitResult.Type.BLOCK;
+        boolean hidden = BlastMemo.of(blast).hidden(blast, eye, minecraft.getCameraEntity());
         double near = 1.0D - far / reach;
         float white = (float) (flash * (0.25D + 0.75D * facing * facing) * near * (hidden ? 0.2D : 1.0D));
         if (white > 0.01F) {

@@ -65,20 +65,44 @@ public final class BlastCrater {
      * times round a crater and never from one cell to the next.
      */
     static float lobe(int seed, double dx, double dy, double dz) {
-        double sum = 0.0D;
-        double weights = 0.0D;
-        for (int n = 0; n < 3; n++) {
-            float a = unit(seed, n, 71, 3) * (float) (Math.PI * 2.0D);
-            float y = unit(seed, n, 73, 5) * 2.0F - 1.0F;
-            double flat = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
-            double along = dx * Math.cos(a) * flat + dy * y + dz * Math.sin(a) * flat;
-            double frequency = 2.5D + 2.0D * unit(seed, n, 79, 7);
-            double phase = unit(seed, n, 83, 11) * Math.PI * 2.0D;
-            double weight = 1.0D / (n + 1);
-            sum += weight * Math.cos(frequency * along + phase);
-            weights += weight;
+        return new Lobe(seed).at(dx, dy, dz);
+    }
+
+    /**
+     * {@link #lobe}'s three waves worked out once: every cell of a crater asks the same seed, and the
+     * fifteen hashes and two trigonometric calls a wave costs to set up are paid once a crater rather
+     * than once a cell, leaving three cosines a cell.
+     */
+    static final class Lobe {
+        private final double[] ax = new double[3];
+        private final double[] ay = new double[3];
+        private final double[] az = new double[3];
+        private final double[] frequency = new double[3];
+        private final double[] phase = new double[3];
+        private static final double[] WEIGHT = {1.0D, 0.5D, 1.0D / 3.0D};
+        private static final double WEIGHTS = 1.0D + 0.5D + 1.0D / 3.0D;
+
+        Lobe(int seed) {
+            for (int n = 0; n < 3; n++) {
+                float a = unit(seed, n, 71, 3) * (float) (Math.PI * 2.0D);
+                float y = unit(seed, n, 73, 5) * 2.0F - 1.0F;
+                double flat = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
+                ax[n] = Math.cos(a) * flat;
+                ay[n] = y;
+                az[n] = Math.sin(a) * flat;
+                frequency[n] = 2.5D + 2.0D * unit(seed, n, 79, 7);
+                phase[n] = unit(seed, n, 83, 11) * Math.PI * 2.0D;
+            }
         }
-        return (float) (0.5D + 0.5D * sum / weights);
+
+        float at(double dx, double dy, double dz) {
+            double sum = 0.0D;
+            for (int n = 0; n < 3; n++) {
+                double along = dx * ax[n] + dy * ay[n] + dz * az[n];
+                sum += WEIGHT[n] * Math.cos(frequency[n] * along + phase[n]);
+            }
+            return (float) (0.5D + 0.5D * sum / WEIGHTS);
+        }
     }
 
     /** Every column within {@code reach}, as x, z pairs, nearest first; shared by every crater of that reach. */
@@ -125,10 +149,13 @@ public final class BlastCrater {
         private final double cy;
         private final double cz;
         private final float destruction;
-        private final int seed;
         private final boolean sphere;
         private final float bowl;
         private final int[] columns;
+        private final Lobe lobe;
+        private final int up;
+        private final int down;
+        private final int outward;
         private int next;
 
         private Field(double cx, double cy, double cz, float destruction, int seed, boolean sphere) {
@@ -136,10 +163,22 @@ public final class BlastCrater {
             this.cy = cy;
             this.cz = cz;
             this.destruction = Math.max(0.0F, destruction);
-            this.seed = seed;
             this.sphere = sphere;
             this.bowl = bowl(this.destruction);
             this.columns = this.destruction <= 0.0F ? new int[0] : columns((int) Math.ceil(reach(this.destruction)));
+            this.lobe = new Lobe(seed);
+            float reach = reach(this.destruction);
+            this.outward = (int) Math.ceil(reach);
+            this.up = (int) Math.ceil(sphere ? reach : reach * ABOVE);
+            this.down = (int) Math.ceil(reach / (sphere ? 1.0F : BOWL_DEPTH));
+        }
+
+        /** The box every cell this crater can touch lies in, as min x, y, z then max x, y, z. */
+        public int[] bounds() {
+            int ox = floor(cx);
+            int oy = floor(cy);
+            int oz = floor(cz);
+            return new int[] {ox - outward, oy - down, oz - outward, ox + outward, oy + up, oz + outward};
         }
 
         public boolean sphere() {
@@ -165,11 +204,6 @@ public final class BlastCrater {
             int ox = floor(cx);
             int oy = floor(cy);
             int oz = floor(cz);
-            int up = (int) Math.ceil(reach(destruction) * ABOVE);
-            int down = (int) Math.ceil(reach(destruction) / (sphere ? 1.0F : BOWL_DEPTH));
-            if (sphere) {
-                up = (int) Math.ceil(reach(destruction));
-            }
             while (!done() && looked < looks && taken < takes) {
                 int dx = columns[next * 2];
                 int dz = columns[next * 2 + 1];
@@ -223,7 +257,7 @@ public final class BlastCrater {
             if (length < 1.0E-6D) {
                 return destruction;
             }
-            float shape = lobe(seed, dx / length, dy / length, dz / length);
+            float shape = lobe.at(dx / length, dy / length, dz / length);
             double reachHere = bowl * (0.8F + 0.4F * shape);
             double stretched = dy < 0.0D && !sphere ? -dy * BOWL_DEPTH : dy;
             double distance = Math.sqrt(dx * dx + stretched * stretched + dz * dz);

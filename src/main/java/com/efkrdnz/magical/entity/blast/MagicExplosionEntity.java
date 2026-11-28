@@ -18,6 +18,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
@@ -38,6 +39,12 @@ public final class MagicExplosionEntity extends Entity {
     private static final EntityDataAccessor<Float> VISUAL = SynchedEntityData.defineId(MagicExplosionEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> SEED = SynchedEntityData.defineId(MagicExplosionEntity.class, EntityDataSerializers.INT);
     private static final double RENDER_DISTANCE_SQR = 256.0D * 256.0D;
+    /**
+     * Every blast in the client's level, so the drawing and the particles ask a list of the few
+     * blasts there are rather than walk every entity in the level each frame and each tick. Touched
+     * only on the client thread.
+     */
+    private static final List<MagicExplosionEntity> CLIENT_LIVE = new ArrayList<>();
 
     @Nullable
     private UUID owner;
@@ -53,6 +60,17 @@ public final class MagicExplosionEntity extends Entity {
     private long worstNanos;
     private int ticksSpent;
     private int broken;
+    /** Server time spent per phase this blast, for the stats line: the front, the pulls, the ground. */
+    private long frontNanos;
+    private long pullNanos;
+    private long digNanos;
+    /** The age the crater was finished at, or -1. */
+    private int dugAt = -1;
+    /** The bodies and items a pull draws, gathered every few ticks rather than every pull; server only. */
+    private final List<LivingEntity> pulled = new ArrayList<>();
+    private final List<ItemEntity> pulledItems = new ArrayList<>();
+    private int pulledAt = -1_000_000;
+    private int pulledItemsAt = -1_000_000;
     private BlastSpec cachedSpec;
     private BlastTimeline cachedTimeline;
     /** Client only: the drawing's first-tick findings (the ground under it, the blocks it will throw). */
@@ -142,6 +160,67 @@ public final class MagicExplosionEntity extends Entity {
         broken += blocks;
     }
 
+    public List<LivingEntity> pulled() {
+        return pulled;
+    }
+
+    public List<ItemEntity> pulledItems() {
+        return pulledItems;
+    }
+
+    /** Whether the pulled bodies were gathered {@code every} ticks ago or more, and if so marks them gathered now. */
+    public boolean regatherPulled(int every) {
+        if (tickCount - pulledAt < every) {
+            return false;
+        }
+        pulledAt = tickCount;
+        return true;
+    }
+
+    public boolean regatherPulledItems(int every) {
+        if (tickCount - pulledItemsAt < every) {
+            return false;
+        }
+        pulledItemsAt = tickCount;
+        return true;
+    }
+
+    /** Time spent in one phase, added to this blast's stats. */
+    public void spentOn(int phase, long nanos) {
+        switch (phase) {
+            case 0 -> frontNanos += nanos;
+            case 1 -> pullNanos += nanos;
+            default -> digNanos += nanos;
+        }
+    }
+
+    public void dugAt(int age) {
+        if (dugAt < 0) {
+            dugAt = age;
+        }
+    }
+
+    /** The blasts in the client's level; empty on a server. Never hold it across ticks. */
+    public static List<MagicExplosionEntity> clientLive() {
+        return CLIENT_LIVE;
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (level().isClientSide && !CLIENT_LIVE.contains(this)) {
+            CLIENT_LIVE.add(this);
+        }
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (level().isClientSide) {
+            CLIENT_LIVE.remove(this);
+        }
+    }
+
     public int generation() {
         return generation;
     }
@@ -170,7 +249,10 @@ public final class MagicExplosionEntity extends Entity {
         boolean digging = crater != null && !crater.done();
         if (age >= timeline().lifeTicks() && !digging) {
             waiting.clear();
-            com.efkrdnz.magical.magic.blast.BlastStats.report(this, spentNanos, worstNanos, ticksSpent, broken);
+            pulled.clear();
+            pulledItems.clear();
+            com.efkrdnz.magical.magic.blast.BlastStats.report(this, spentNanos, worstNanos, ticksSpent, broken,
+                    frontNanos, pullNanos, digNanos, dugAt);
             discard();
         }
     }

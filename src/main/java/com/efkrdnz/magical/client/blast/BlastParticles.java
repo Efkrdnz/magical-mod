@@ -10,6 +10,7 @@ import com.efkrdnz.magical.magic.blast.BlastTimeline;
 import com.efkrdnz.magical.magic.visual.AccentPlan;
 import com.efkrdnz.magical.particle.TintedParticleOptions;
 import com.efkrdnz.magical.registry.MagicalParticles;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -20,7 +21,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -54,9 +54,16 @@ public final class BlastParticles {
         if (level == null || minecraft.isPaused()) {
             return;
         }
+        List<MagicExplosionEntity> live = MagicExplosionEntity.clientLive();
+        if (live.isEmpty()) {
+            return;
+        }
         Emitter emit = null;
-        for (Entity entity : level.entitiesForRendering()) {
-            if (!(entity instanceof MagicExplosionEntity blast)) {
+        for (int i = live.size() - 1; i >= 0; i--) {
+            MagicExplosionEntity blast = live.get(i);
+            if (blast.isRemoved() || blast.level() != level) {
+                // A level left without its entities being told: forget what it held.
+                live.remove(i);
                 continue;
             }
             BlastMemo memo = BlastMemo.of(blast);
