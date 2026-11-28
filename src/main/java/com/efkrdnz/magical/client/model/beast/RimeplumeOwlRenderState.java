@@ -18,6 +18,10 @@ public class RimeplumeOwlRenderState extends LivingEntityRenderState {
 	public int age = 1;
 	public float pace = 1.0F;
 	public float glow = 1.0F;
+	/** The Glacial Gaze: 0 off, 1 the aiming line, 2 the beam; where it ends, relative to the owl's feet. */
+	public byte beam;
+	public net.minecraft.world.phys.Vec3 beamEnd = net.minecraft.world.phys.Vec3.ZERO;
+	public long beamTime;
 	/**
 	 * Which way the head is turned from the body, in degrees, with the sign of vanilla's head yaw
 	 * (positive turns it to the owl's right).

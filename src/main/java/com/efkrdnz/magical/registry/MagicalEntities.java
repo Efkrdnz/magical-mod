@@ -574,6 +574,13 @@ public final class MagicalEntities {
                     .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
                     .build(key("frost_shell")));
 
+    /** A Rimeplume's ice thrust up out of the ground: Frostfall's nova, or what the Glacial Gaze leaves. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IceSpikesEntity>> ICE_SPIKES = ENTITY_TYPES.register(
+            "ice_spikes",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IceSpikesEntity>of(com.efkrdnz.magical.entity.beast.IceSpikesEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("ice_spikes")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummyEntity>> TRAINING_DUMMY = ENTITY_TYPES.register(
             "training_dummy",
             () -> EntityType.Builder.<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)

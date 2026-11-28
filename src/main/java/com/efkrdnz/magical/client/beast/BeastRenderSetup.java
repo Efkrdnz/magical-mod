@@ -43,5 +43,6 @@ public final class BeastRenderSetup {
         event.registerEntityRenderer(MagicalEntities.RIMEPLUME_OWL.get(), com.efkrdnz.magical.client.renderer.beast.RimeplumeOwlRenderer::new);
         event.registerEntityRenderer(MagicalEntities.ICE_QUILL.get(), com.efkrdnz.magical.client.renderer.beast.IceQuillRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FROST_SHELL.get(), com.efkrdnz.magical.client.renderer.beast.FrostShellRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.ICE_SPIKES.get(), com.efkrdnz.magical.client.renderer.beast.IceSpikesRenderer::new);
     }
 }

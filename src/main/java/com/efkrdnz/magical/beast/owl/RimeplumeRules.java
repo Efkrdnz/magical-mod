@@ -121,6 +121,45 @@ public final class RimeplumeRules {
     /** The Ancient turns its head this fast onto whoever casts behind it, once in this long. */
     public static final int SNAP_COOLDOWN = 40;
 
+    /**
+     * Frostfall: from the Elder the owl climbs {@link #STOOP_HEIGHT} over its quarry and stoops on it
+     * like a falcon, and lands as a nova - a ring of ice spikes running out over {@link #NOVA_FRONT}
+     * ticks that strikes, chills and throws back what stands in it. The Apex's sends three rings.
+     */
+    public static final double STOOP_HEIGHT = 12.0;
+    /** The dive itself: the swoop animation's strike lands at 16. */
+    public static final int STOOP_TICKS = 16;
+    private static final double[] NOVA_RADIUS = {0, 0, 6, 8, 10};
+    private static final int[] NOVA_RINGS = {0, 0, 1, 1, 3};
+    public static final int NOVA_RING_GAP = 6;
+    public static final int NOVA_FRONT = 8;
+    public static final double STOOP_SHARE = 1.0;
+    public static final double NOVA_SHARE = 0.6;
+    public static final double NOVA_CHILL = 0.6;
+    /** The ground round the landing turns to ice, this far out. */
+    public static final double CRATER_RADIUS = 3.0;
+    public static final int FROSTFALL_COOLDOWN = 220;
+
+    /**
+     * Glacial Gaze: from the Ancient its stare becomes a beam. The eyes flare and a thin line marks
+     * where it starts for {@link #GLARE_WINDUP} ticks, then the head sweeps {@link #GLARE_ARC} degrees
+     * through its quarry in {@link #GLARE_SWEEP} ticks, the beam from its eyes to the ground at a reach
+     * a little past the quarry; what the beam touches is frozen through at once, and ice erupts along
+     * the ground behind it. A wall stops it; jumping over its low end clears it.
+     */
+    public static final int GLARE_WINDUP = 14;
+    public static final int GLARE_SWEEP = 30;
+    public static final double GLARE_ARC = 100.0;
+    public static final double GLARE_WIDTH = 0.8;
+    public static final double GLARE_SHARE = 0.9;
+    public static final double GLARE_NEAR = 5.0;
+    public static final double GLARE_FAR = 18.0;
+    public static final int GLARE_COOLDOWN = 260;
+
+    /** Ice spikes (the nova's, the beam's): up in two ticks, stand this long, sink over this long. */
+    public static final int SPIKE_HOLD = 30;
+    public static final int SPIKE_SINK = 10;
+
     /** Cooldowns in ticks, before the age's clocks. */
     public static final int RAKE_COOLDOWN = 16;
     public static final int SWOOP_COOLDOWN = 80;
@@ -249,6 +288,57 @@ public final class RimeplumeRules {
 
     public static double stillnessReach(BeastRank rank, BeastAge age) {
         return STILLNESS_REACH * Math.max(1.0, Math.sqrt(scale(rank, age)));
+    }
+
+    public static boolean frostfalls(BeastRank rank) {
+        return rimes(rank);
+    }
+
+    public static double novaRadius(BeastRank rank, BeastAge age) {
+        return NOVA_RADIUS[i(rank)] * Math.max(1.0, Math.sqrt(age.size()));
+    }
+
+    public static int novaRings(BeastRank rank) {
+        return NOVA_RINGS[i(rank)];
+    }
+
+    /** How far out ring {@code k} of a nova reaches: each later ring half again as far. */
+    public static double ringRadius(double radius, int k) {
+        return radius * (1.0 + 0.5 * k);
+    }
+
+    /** Where a nova's front is, {@code ticks} after it left, eased out. */
+    public static double novaFront(double radius, double ticks) {
+        double f = Math.max(0.0, Math.min(1.0, ticks / NOVA_FRONT));
+        return radius * (1.0 - (1.0 - f) * (1.0 - f));
+    }
+
+    public static boolean glares(BeastRank rank) {
+        return wingEyes(rank);
+    }
+
+    /** Where the beam meets the ground: a little past the quarry, never under the owl's feet nor out of sight. */
+    public static double glareReach(double gap) {
+        return Math.max(GLARE_NEAR, Math.min(GLARE_FAR, gap + 2.0));
+    }
+
+    /** The beam's yaw {@code ticks} into the sweep, from {@code start} turning by {@code side} (+1 or -1). */
+    public static double glareYaw(double start, int side, double ticks) {
+        return start + side * GLARE_ARC * Math.max(0.0, Math.min(1.0, ticks / GLARE_SWEEP));
+    }
+
+    /** How high an ice spike stands, 0 to 1, {@code since} ticks after it was reached. */
+    public static double iceSpike(double since) {
+        if (since < 0) {
+            return 0.0;
+        }
+        if (since < 2) {
+            return since / 2.0;
+        }
+        if (since < 2 + SPIKE_HOLD) {
+            return 1.0;
+        }
+        return Math.max(0.0, 1.0 - (since - 2 - SPIKE_HOLD) / SPIKE_SINK);
     }
 
     public static double rakeReach(BeastRank rank) {

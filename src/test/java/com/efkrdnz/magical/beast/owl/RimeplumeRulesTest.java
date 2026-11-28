@@ -82,4 +82,39 @@ class RimeplumeRulesTest {
         assertTrue(RimeplumeRules.WING_EYES_FROM < RimeplumeRules.WING_EYES_UNTIL);
         assertTrue(RimeplumeRules.STILL_FOR < RimeplumeRules.STILLNESS_FREEZE, "a body warned at the rise can still be caught standing");
     }
+
+    @Test
+    void frostfallOpensAtTheElderAndTheApexSendsThreeRings() {
+        assertFalse(RimeplumeRules.frostfalls(BeastRank.DIRE));
+        assertTrue(RimeplumeRules.frostfalls(BeastRank.ELDER));
+        assertEquals(1, RimeplumeRules.novaRings(BeastRank.ANCIENT));
+        assertEquals(3, RimeplumeRules.novaRings(BeastRank.APEX));
+        assertEquals(10.0, RimeplumeRules.novaRadius(BeastRank.APEX, BeastAge.PRIME), EPS);
+        assertEquals(20.0, RimeplumeRules.ringRadius(10.0, 2), EPS);
+        assertEquals(0.0, RimeplumeRules.novaFront(8.0, 0), EPS);
+        assertEquals(8.0, RimeplumeRules.novaFront(8.0, RimeplumeRules.NOVA_FRONT), EPS);
+        assertTrue(RimeplumeRules.novaFront(8.0, RimeplumeRules.NOVA_FRONT / 2.0) > 4.0, "the front eases out");
+    }
+
+    @Test
+    void theGlareSweepsItsArcThroughTheQuarry() {
+        assertFalse(RimeplumeRules.glares(BeastRank.ELDER));
+        assertTrue(RimeplumeRules.glares(BeastRank.ANCIENT));
+        assertEquals(RimeplumeRules.GLARE_NEAR, RimeplumeRules.glareReach(0.5), EPS);
+        assertEquals(10.0, RimeplumeRules.glareReach(8.0), EPS);
+        assertEquals(RimeplumeRules.GLARE_FAR, RimeplumeRules.glareReach(40.0), EPS);
+        assertEquals(-50.0, RimeplumeRules.glareYaw(-50.0, 1, 0), EPS);
+        assertEquals(0.0, RimeplumeRules.glareYaw(-50.0, 1, RimeplumeRules.GLARE_SWEEP / 2.0), EPS);
+        assertEquals(50.0, RimeplumeRules.glareYaw(-50.0, 1, 999), EPS);
+        assertEquals(-150.0, RimeplumeRules.glareYaw(-50.0, -1, 999), EPS);
+    }
+
+    @Test
+    void anIceSpikeRisesStandsAndSinks() {
+        assertEquals(0.0, RimeplumeRules.iceSpike(-1), EPS);
+        assertEquals(0.5, RimeplumeRules.iceSpike(1), EPS);
+        assertEquals(1.0, RimeplumeRules.iceSpike(10), EPS);
+        assertEquals(0.5, RimeplumeRules.iceSpike(2 + RimeplumeRules.SPIKE_HOLD + RimeplumeRules.SPIKE_SINK / 2.0), EPS);
+        assertEquals(0.0, RimeplumeRules.iceSpike(200), EPS);
+    }
 }

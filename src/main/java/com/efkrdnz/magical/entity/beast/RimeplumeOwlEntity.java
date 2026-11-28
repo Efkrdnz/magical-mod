@@ -81,6 +81,12 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
     private static final EntityDataAccessor<Byte> GAIT = SynchedEntityData.defineId(RimeplumeOwlEntity.class, EntityDataSerializers.BYTE);
     /** True while its gaze is chilling something: the locked stare. */
     private static final EntityDataAccessor<Boolean> STARING = SynchedEntityData.defineId(RimeplumeOwlEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The Glacial Gaze: 0 none, {@link #BEAM_AIM} the thin line before it, {@link #BEAM_LIVE} the beam itself. */
+    private static final EntityDataAccessor<Byte> BEAM = SynchedEntityData.defineId(RimeplumeOwlEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> BEAM_YAW = SynchedEntityData.defineId(RimeplumeOwlEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> BEAM_REACH = SynchedEntityData.defineId(RimeplumeOwlEntity.class, EntityDataSerializers.FLOAT);
+    public static final byte BEAM_AIM = 1;
+    public static final byte BEAM_LIVE = 2;
 
     public static final byte GAIT_GROUND = 0;
     public static final byte GAIT_FLY = 1;
@@ -117,10 +123,10 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
     private final AnimationState[] oneShots = {swoop, quillVolley, headSnap, wingEyes, screech, rake, takeoff, land, deadStillness, hurt};
     private final int[] oneShotEnds = new int[oneShots.length];
 
-    private enum Action { NONE, RAKE, VOLLEY, SCREECH, WING_EYES, STILLNESS, TAKEOFF, AIR, LAND, SWOOP }
+    private enum Action { NONE, RAKE, VOLLEY, SCREECH, WING_EYES, STILLNESS, TAKEOFF, AIR, LAND, SWOOP, STOOP, GLARE }
 
     /** Why it is up: to swoop on its quarry, or to find somewhere it can watch from. */
-    private enum Purpose { SWOOP, PERCH }
+    private enum Purpose { SWOOP, PERCH, STOOP }
 
     /** A body under its gaze: how cold, and where it stood last tick. */
     private static final class Tracked {
@@ -160,6 +166,11 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
     private int nextStillness;
     private int nextSnap;
     private int nextTakeoff;
+    private int nextFrostfall;
+    private int nextGlare;
+    private double glareStart;
+    private int glareSide = 1;
+    private double glareReach;
 
     public RimeplumeOwlEntity(EntityType<? extends RimeplumeOwlEntity> type, Level level) {
         super(type, level);
@@ -185,6 +196,9 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         builder.define(AGE, (byte) BeastAge.PRIME.ordinal());
         builder.define(GAIT, GAIT_GROUND);
         builder.define(STARING, false);
+        builder.define(BEAM, (byte) 0);
+        builder.define(BEAM_YAW, 0.0F);
+        builder.define(BEAM_REACH, 0.0F);
     }
 
     @Override
@@ -267,8 +281,23 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         return entityData.get(STARING);
     }
 
+    /** The Glacial Gaze as clients draw it: 0 off, {@link #BEAM_AIM}, {@link #BEAM_LIVE}. */
+    public byte beam() {
+        return entityData.get(BEAM);
+    }
+
+    /** The beam's world yaw and how far out it meets the ground. */
+    public float beamYaw() {
+        return entityData.get(BEAM_YAW);
+    }
+
+    public float beamReach() {
+        return entityData.get(BEAM_REACH);
+    }
+
     public boolean airborne() {
         return action == Action.AIR || action == Action.SWOOP && actionTick < RimeplumeRules.SWOOP_STRIKE
+                || action == Action.STOOP && actionTick < RimeplumeRules.STOOP_TICKS
                 || action == Action.TAKEOFF && actionTick >= RimeplumeRules.TAKEOFF_LEAVES
                 || action == Action.LAND && actionTick < RimeplumeRules.LAND_TOUCH;
     }
@@ -486,7 +515,10 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
 
     /** The head turns toward its quarry at the rank's rate, never past what an owl's neck allows; the body follows only when it must. */
     private void turnHead(LivingEntity target) {
-        if (airborne()) {
+        if (action == Action.GLARE) {
+            // The beam is where the head points: the gauge and the attack are the same thing.
+            gazeYaw = beamYaw();
+        } else if (airborne()) {
             gazeYaw = getYRot();
         } else if (target != null && target.isAlive()) {
             double goal = bearingTo(target);
@@ -527,6 +559,7 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         LivingEntity target = getTarget();
         turnHead(action == Action.NONE || action == Action.SCREECH || action == Action.VOLLEY || action == Action.RAKE ? target : actionTarget);
         tickGaze(level);
+        tickRings(level);
         if (RimeplumeRules.snaps(beastRank()) && tickCount % 5 == 0 && tickCount >= nextSnap && !airborne()) {
             snapToCaster(level);
         }
@@ -566,11 +599,15 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         boolean stillness = RimeplumeRules.deadStillness(rank) && tickCount >= nextStillness
                 && gap <= RimeplumeRules.stillnessReach(rank, beastAge());
         boolean crowded = gap < 2.5 && !rakeIt && tickCount >= nextTakeoff;
+        boolean frostfall = RimeplumeRules.frostfalls(rank) && sees && tickCount >= nextFrostfall && gap >= 4 && gap <= 20;
+        boolean glare = RimeplumeRules.glares(rank) && sees && tickCount >= nextGlare && gap >= 3 && gap <= RimeplumeRules.GLARE_FAR - 2;
         switch (beastAge()) {
             case YEARLING -> {
                 // It hunts on the wing and with its talons; its eyes come second.
                 if (rakeIt) begin(Action.RAKE, target);
+                else if (frostfall) takeOff(Purpose.STOOP, target);
                 else if (swoopIt) takeOff(Purpose.SWOOP, target);
+                else if (glare) begin(Action.GLARE, target);
                 else if (stillness) begin(Action.STILLNESS, target);
                 else if (shatter) begin(Action.SCREECH, target);
                 else if (volley) begin(Action.VOLLEY, target);
@@ -579,6 +616,7 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
             case GRIZZLED -> {
                 // It keeps its perch and lets the cold work; it goes up only to get away.
                 if (stillness) begin(Action.STILLNESS, target);
+                else if (glare) begin(Action.GLARE, target);
                 else if (shatter) begin(Action.SCREECH, target);
                 else if (eyes) begin(Action.WING_EYES, target);
                 else if (volley) begin(Action.VOLLEY, target);
@@ -588,8 +626,10 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
             }
             default -> {
                 if (stillness) begin(Action.STILLNESS, target);
+                else if (glare) begin(Action.GLARE, target);
                 else if (shatter) begin(Action.SCREECH, target);
                 else if (rakeIt) begin(Action.RAKE, target);
+                else if (frostfall && gap > 6) takeOff(Purpose.STOOP, target);
                 else if (eyes) begin(Action.WING_EYES, target);
                 else if (volley) begin(Action.VOLLEY, target);
                 else if (swoopIt && chillOf(target) < 0.3) takeOff(Purpose.SWOOP, target);
@@ -646,6 +686,7 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         actionTarget = null;
         struck.clear();
         wingEyesOpen = false;
+        entityData.set(BEAM, (byte) 0);
         setNoGravity(false);
         entityData.set(GAIT, GAIT_GROUND);
         nextMove = tickCount + pause;
@@ -665,6 +706,8 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
             case AIR -> tickAir(level, lost ? null : target);
             case LAND -> tickLand(level, t);
             case SWOOP -> tickSwoop(level, t);
+            case STOOP -> tickStoop(level, t);
+            case GLARE -> tickGlare(level, lost ? null : target, t);
             default -> end(0);
         }
     }
@@ -896,6 +939,10 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         if (purpose == Purpose.SWOOP) {
             return target.position().add(away.scale(9)).add(0, 6 + getBbHeight(), 0);
         }
+        if (purpose == Purpose.STOOP) {
+            // High over its quarry and a little off it, so the dive comes down steep.
+            return target.position().add(away.scale(3)).add(0, RimeplumeRules.STOOP_HEIGHT + getBbHeight(), 0);
+        }
         double distance = RimeplumeRules.PERCH_NEAR + random.nextDouble() * (RimeplumeRules.PERCH_FAR - RimeplumeRules.PERCH_NEAR);
         Vec3 best = null;
         for (int attempt = 0; attempt < 8 && best == null; attempt++) {
@@ -931,7 +978,7 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
             beginLand(level);
             return;
         }
-        if (purpose == Purpose.SWOOP && airTicks % 10 == 0) {
+        if (purpose != Purpose.PERCH && airTicks % 10 == 0) {
             airGoal = airGoalFor(level, target);
         }
         Vec3 to = airGoal.subtract(position());
@@ -950,11 +997,15 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         entityData.set(GAIT, climb > 0.04 ? GAIT_FLY : GAIT_GLIDE);
         fallDistance = 0;
         boolean there = to.length() < 1.5;
-        if (purpose == Purpose.SWOOP) {
+        if (purpose != Purpose.PERCH) {
             boolean sight = level.clip(new ClipContext(getEyePosition(), target.getEyePosition(), ClipContext.Block.VISUAL,
                     ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
-            if ((there || airTicks > 50) && sight) {
-                beginSwoop(level, target);
+            if ((there || airTicks > (purpose == Purpose.STOOP ? 70 : 50)) && sight) {
+                if (purpose == Purpose.STOOP) {
+                    beginStoop(level, target);
+                } else {
+                    beginSwoop(level, target);
+                }
             }
         } else if (there) {
             beginLand(level);
@@ -1051,6 +1102,199 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
         }
     }
 
+    // ------------------------------------------------------------------ Frostfall
+
+    /** The stoop: from high over its quarry, straight down onto it, gathering speed all the way. */
+    private void beginStoop(ServerLevel level, LivingEntity target) {
+        swoopFrom = position();
+        Vec3 ground = groundUnder(level, target.position().add(target.getDeltaMovement().multiply(6, 0, 6)).add(0, 1.0, 0));
+        swoopTo = ground != null ? ground : target.position();
+        actionTarget = target;
+        action = Action.STOOP;
+        actionTick = 0;
+        struck.clear();
+        entityData.set(GAIT, GAIT_GROUND);
+        Vec3 dir = swoopTo.subtract(swoopFrom);
+        setYRot((float) Gaze.bearing(dir.x, dir.z));
+        level.broadcastEntityEvent(this, EV_SWOOP);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.PHANTOM_SWOOP, SoundSource.HOSTILE, 1.2F, 0.6F);
+        tickStoop(level, actionTick++);
+    }
+
+    private void tickStoop(ServerLevel level, int t) {
+        BeastRank rank = beastRank();
+        if (t < RimeplumeRules.STOOP_TICKS) {
+            double f = (t + 1) / (double) RimeplumeRules.STOOP_TICKS;
+            // A falcon's stoop: slow to tip over, then everything at once.
+            Vec3 p = swoopFrom.lerp(swoopTo, f * f);
+            if (level.clip(new ClipContext(position().add(0, 0.2, 0), p.add(0, 0.2, 0), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) {
+                // Something in the way: it lands on it, and the nova goes off there.
+                p = position();
+                t = RimeplumeRules.STOOP_TICKS - 1;
+                actionTick = RimeplumeRules.STOOP_TICKS;
+            }
+            setPos(p.x, p.y, p.z);
+            setDeltaMovement(Vec3.ZERO);
+            fallDistance = 0;
+            // A comet's tail of snow and ice.
+            Vec3 c = position().add(0, getBbHeight() * 0.5, 0);
+            level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y, c.z, 8, getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.02);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState()),
+                    c.x, c.y, c.z, 3, 0.2, 0.2, 0.2, 0.05);
+            if (t < RimeplumeRules.STOOP_TICKS - 1) {
+                return;
+            }
+        }
+        if (t == RimeplumeRules.STOOP_TICKS - 1) {
+            setNoGravity(false);
+            impact(level, rank);
+        }
+        if (t >= RimeplumeRules.SWOOP_TICKS) {
+            nextFrostfall = tickCount + BeastAge.ticks(RimeplumeRules.FROSTFALL_COOLDOWN, beastAge().spellClock());
+            nextSwoop = tickCount + BeastAge.ticks(RimeplumeRules.SWOOP_COOLDOWN / 2, beastAge().physicalClock());
+            blindTicks = 0;
+            end(8);
+        }
+    }
+
+    /** Talons into what it came down on, then the nova: one ring, or the Apex's three, and the ground round it iced. */
+    private void impact(ServerLevel level, BeastRank rank) {
+        BeastAge age = beastAge();
+        Vec3 at = position();
+        double reach = RimeplumeRules.rakeReach(rank) + 0.8;
+        float talons = (float) RimeplumeRules.physicalHit(rank, age, RimeplumeRules.STOOP_SHARE);
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, getBoundingBox().inflate(reach), e -> FloorBeasts.mayHurt(this, e))) {
+            if (gap(body) <= reach) {
+                body.invulnerableTime = 0;
+                MagicDamageService.hurt(body, level.damageSources().mobAttack(this), talons);
+            }
+        }
+        double radius = RimeplumeRules.novaRadius(rank, age);
+        float nova = (float) RimeplumeRules.spellHit(rank, age, RimeplumeRules.NOVA_SHARE);
+        IceSpikesEntity.ring(level, this, at, radius, getScale(), nova, RimeplumeRules.NOVA_CHILL);
+        pendingRings = RimeplumeRules.novaRings(rank) - 1;
+        ringAt = at;
+        nextRing = tickCount + RimeplumeRules.NOVA_RING_GAP;
+        // The ground it came down on is ice.
+        BlockPos centre = BlockPos.containing(at.x, at.y - 0.2, at.z);
+        int r = (int) Math.ceil(RimeplumeRules.CRATER_RADIUS);
+        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-r, -1, -r), centre.offset(r, 1, r))) {
+            if (pos.distToCenterSqr(at.x, pos.getY() + 0.5, at.z) <= RimeplumeRules.CRATER_RADIUS * RimeplumeRules.CRATER_RADIUS) {
+                RimeGround.freeze(level, pos.immutable(), RimeplumeRules.RIME_TICKS);
+            }
+        }
+        level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 0.5, at.z, 80, radius * 0.3, 0.4, radius * 0.3, 0.2);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.4F, 1.3F);
+    }
+
+    // The Apex's later rings, sent from where it landed whatever it does next.
+    private int pendingRings;
+    private int nextRing;
+    private Vec3 ringAt = Vec3.ZERO;
+
+    private void tickRings(ServerLevel level) {
+        if (pendingRings <= 0 || tickCount < nextRing) {
+            return;
+        }
+        BeastRank rank = beastRank();
+        int k = RimeplumeRules.novaRings(rank) - pendingRings;
+        double radius = RimeplumeRules.ringRadius(RimeplumeRules.novaRadius(rank, beastAge()), k);
+        float nova = (float) RimeplumeRules.spellHit(rank, beastAge(), RimeplumeRules.NOVA_SHARE);
+        IceSpikesEntity.ring(level, this, ringAt, radius, getScale(), nova, RimeplumeRules.NOVA_CHILL);
+        pendingRings--;
+        nextRing = tickCount + RimeplumeRules.NOVA_RING_GAP;
+    }
+
+    // ------------------------------------------------------------------ Glacial Gaze
+
+    /**
+     * The stare made into a beam: the eyes flare and a thin line shows where it starts, then the head
+     * sweeps the arc through its quarry and the beam goes with it, freezing through what it touches
+     * and leaving ice along the ground.
+     */
+    private void tickGlare(ServerLevel level, LivingEntity target, int t) {
+        BeastRank rank = beastRank();
+        int windup = RimeplumeRules.GLARE_WINDUP;
+        if (t == 0) {
+            if (target == null) {
+                end(6);
+                return;
+            }
+            double centre = bearingTo(target);
+            glareSide = random.nextBoolean() ? 1 : -1;
+            glareStart = centre - glareSide * RimeplumeRules.GLARE_ARC * 0.5;
+            glareReach = RimeplumeRules.glareReach(gap(target) + getBbWidth() * 0.5);
+            setYRot((float) centre);
+            entityData.set(BEAM_YAW, (float) glareStart);
+            entityData.set(BEAM_REACH, (float) glareReach);
+            entityData.set(BEAM, BEAM_AIM);
+            level.broadcastEntityEvent(this, EV_WING_EYES);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.0F, 1.7F);
+        }
+        if (t < windup) {
+            Vec3 eye = getEyePosition();
+            level.sendParticles(ParticleTypes.SNOWFLAKE, eye.x, eye.y, eye.z, 2, 0.15, 0.15, 0.15, 0.02);
+            return;
+        }
+        int u = t - windup;
+        if (u == 0) {
+            entityData.set(BEAM, BEAM_LIVE);
+            IceSpikesEntity.arc(level, this, position(), glareReach, getScale(), glareStart, glareSide * RimeplumeRules.GLARE_ARC,
+                    RimeplumeRules.GLARE_SWEEP);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.0F, 2.0F);
+        }
+        if (u <= RimeplumeRules.GLARE_SWEEP) {
+            double yaw = RimeplumeRules.glareYaw(glareStart, glareSide, u);
+            entityData.set(BEAM_YAW, (float) yaw);
+            beamStrike(level, rank, yaw);
+            if (u % 3 == 0) {
+                level.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 0.8F, 1.8F);
+            }
+            return;
+        }
+        nextGlare = tickCount + BeastAge.ticks(RimeplumeRules.GLARE_COOLDOWN, beastAge().spellClock());
+        end(10);
+    }
+
+    /** Where the beam ends this tick: the ground at the reach along that yaw, or the first wall before it. */
+    public Vec3 beamEnd(double yaw, double reach) {
+        Vec3 dir = Vec3.directionFromRotation(0, (float) yaw);
+        Vec3 out = position().add(dir.scale(reach));
+        Vec3 ground = new Vec3(out.x, FaultLineEntity.groundY(level(), out.x, out.z, getY()), out.z);
+        Vec3 eye = getEyePosition();
+        var wall = level().clip(new ClipContext(eye, ground, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        return wall.getType() == HitResult.Type.MISS ? ground : wall.getLocation();
+    }
+
+    private void beamStrike(ServerLevel level, BeastRank rank, double yaw) {
+        Vec3 eye = getEyePosition();
+        Vec3 end = beamEnd(yaw, glareReach);
+        double width = RimeplumeRules.GLARE_WIDTH;
+        float damage = (float) RimeplumeRules.spellHit(rank, beastAge(), RimeplumeRules.GLARE_SHARE);
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, new AABB(eye, end).inflate(width + 1.0), e -> FloorBeasts.mayHurt(this, e))) {
+            if (struck.contains(body.getId())) {
+                continue;
+            }
+            AABB hit = body.getBoundingBox().inflate(width);
+            if (!hit.contains(eye) && !hit.contains(end) && hit.clip(eye, end).isEmpty()) {
+                continue;
+            }
+            struck.add(body.getId());
+            body.invulnerableTime = 0;
+            MagicDamageService.hurt(body, BeastDamageTypes.frost(level, null, this), damage);
+            // Frozen through at once: the beam does in a tick what the stare does in seconds.
+            Tracked tr = tracked.computeIfAbsent(body.getId(), id -> new Tracked(body));
+            tr.chill.add(1.0, RimeplumeRules.chillCap(rank));
+            apply(tr);
+            Vec3 at = body.position().add(0, body.getBbHeight() * 0.5, 0);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()),
+                    at.x, at.y, at.z, 30, body.getBbWidth() * 0.4, body.getBbHeight() * 0.3, body.getBbWidth() * 0.4, 0.2);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_PLACE, SoundSource.HOSTILE, 1.4F, 0.6F);
+        }
+        level.sendParticles(ParticleTypes.SNOWFLAKE, end.x, end.y + 0.2, end.z, 6, 0.3, 0.2, 0.3, 0.05);
+    }
+
     // ------------------------------------------------------------------ commands and tests
 
     /** Hunts only this body from now on: for tests and captures. */
@@ -1075,6 +1319,8 @@ public class RimeplumeOwlEntity extends Monster implements FloorBeast {
             case "wingeyes" -> begin(Action.WING_EYES, target);
             case "stillness" -> begin(Action.STILLNESS, target);
             case "swoop" -> takeOff(Purpose.SWOOP, target);
+            case "frostfall" -> takeOff(Purpose.STOOP, target);
+            case "glare" -> begin(Action.GLARE, target);
             case "perch", "takeoff" -> takeOff(Purpose.PERCH, target);
             case "snap" -> snapTo(target);
             default -> {

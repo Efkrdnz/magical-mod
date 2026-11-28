@@ -299,4 +299,67 @@ public final class RimeplumeOwlGameTests {
                 })
                 .thenSucceed();
     }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "owl_11")
+    public static void frostfallComesDownAsANova(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(2, 2, 2));
+        BeastTestChunks.hold(level, origin);
+        BeastTestChunks.openUp(helper);
+        RimeplumeOwlEntity owl = owl(helper, FRONT_EDGE, BeastRank.ELDER, false);
+        Husk husk = husk(helper, owl.position().add(0, 0, 4));
+        owl.fixQuarry(husk);
+        boolean[] rang = new boolean[1];
+        boolean[] high = new boolean[1];
+        double ground = owl.getY();
+        helper.onEachTick(() -> {
+            rang[0] |= !level.getEntitiesOfClass(IceSpikesEntity.class, owl.getBoundingBox().inflate(24),
+                    e -> e.kind() == IceSpikesEntity.Kind.RING).isEmpty();
+            high[0] |= owl.getY() > ground + RimeplumeRules.STOOP_HEIGHT * 0.6;
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> BeastTestChunks.ready(helper, origin, 16))
+                .thenExecute(() -> {
+                    owl.setNoAi(false);
+                    owl.force("frostfall", husk);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rang[0], "waiting for the nova"))
+                .thenIdle(RimeplumeRules.NOVA_FRONT + 2)
+                .thenExecute(() -> {
+                    helper.assertTrue(high[0], "it climbed high to stoop");
+                    helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the stoop and the nova struck the husk: " + husk.getHealth());
+                    helper.assertTrue(owl.chillOf(husk) > 0.0, "and chilled it");
+                    level.getEntitiesOfClass(IceSpikesEntity.class, owl.getBoundingBox().inflate(32)).forEach(Entity::discard);
+                    sweep(helper, owl, husk);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "owl_12")
+    public static void theGlacialGazeFreezesWhatItSweepsThrough(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RimeplumeOwlEntity owl = owl(helper, FRONT_EDGE, BeastRank.ANCIENT, true);
+        Husk husk = husk(helper, owl.position().add(0, 0, 4));
+        owl.fixQuarry(husk);
+        boolean[] beamed = new boolean[1];
+        double[] coldest = new double[1];
+        helper.onEachTick(() -> {
+            beamed[0] |= owl.beam() == RimeplumeOwlEntity.BEAM_LIVE;
+            coldest[0] = Math.max(coldest[0], owl.chillOf(husk));
+        });
+        helper.startSequence()
+                .thenExecute(() -> owl.force("glare", husk))
+                .thenIdle(RimeplumeRules.GLARE_WINDUP + RimeplumeRules.GLARE_SWEEP + 2)
+                .thenExecute(() -> {
+                    helper.assertTrue(beamed[0], "the beam was lit");
+                    helper.assertTrue(husk.getHealth() < husk.getMaxHealth(), "the beam struck the husk: " + husk.getHealth());
+                    // Frozen through the tick the beam crossed it; out of the gaze since, it has begun to fade.
+                    helper.assertTrue(coldest[0] >= 1.0, "and froze it through: " + coldest[0]);
+                    helper.assertFalse(level.getEntitiesOfClass(IceSpikesEntity.class, owl.getBoundingBox().inflate(24),
+                            e -> e.kind() == IceSpikesEntity.Kind.ARC).isEmpty(), "ice along the arc it swept");
+                    level.getEntitiesOfClass(IceSpikesEntity.class, owl.getBoundingBox().inflate(32)).forEach(Entity::discard);
+                    sweep(helper, owl, husk);
+                })
+                .thenSucceed();
+    }
 }

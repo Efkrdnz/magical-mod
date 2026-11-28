@@ -293,6 +293,10 @@ can see you. The Dire's quills stick in the ground as ice; the Elder's slick gro
 ice, borrowed and given back; the Elder also screeches, shattering what it froze; the Ancient's
 wing eyes are two more cones while they are open; Dead Stillness roots what stood still in a block
 of ice. Heights 0.9 to 3.3 blocks to the head.
+Its showpieces, asked for after: **Frostfall** (from the Elder: up high over its quarry, a falcon's
+stoop onto it and a nova of ice spikes; the Apex's three rings) and the **Glacial Gaze** (from the
+Ancient: the stare made a beam that sweeps through its quarry as the head turns, freezing through
+what it touches and leaving ice along the ground).
 
 ## 6. Tidemaw Crocodile (hunter)
 **The animal:** waits unseen in water, drags, and rolls.

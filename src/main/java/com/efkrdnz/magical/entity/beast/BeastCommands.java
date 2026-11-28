@@ -109,7 +109,7 @@ public final class BeastCommands {
 
     // ------------------------------------------------------------------ the owl
 
-    private static final String[] OWL_MOVES = {"rake", "swoop", "volley", "screech", "wingeyes", "stillness", "snap", "perch"};
+    private static final String[] OWL_MOVES = {"rake", "swoop", "volley", "screech", "wingeyes", "stillness", "snap", "perch", "frostfall", "glare"};
 
     /**
      * {@code owl <move>} makes every Rimeplume Owl within 32 blocks do that move now, at the nearest
