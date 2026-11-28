@@ -194,9 +194,45 @@ public final class FinalJudgementRenderer extends EntityRenderer<FinalJudgementE
 
     /** A prism colour at full strength: saturation lifted to {@link #SEAL_SATURATION}, value to 1, a white one made gold. */
     static int deep(int colour) {
-        float[] hsb = java.awt.Color.RGBtoHSB(red(colour), green(colour), blue(colour), null);
-        float hue = hsb[1] < 0.05F ? GOLD_HUE : hsb[0];
-        return Mth.hsvToRgb(hue, Math.max(SEAL_SATURATION, hsb[1]), 1.0F) & 0xFFFFFF;
+        float saturation = saturation(colour);
+        float hue = saturation < 0.05F ? GOLD_HUE : hue(colour);
+        return Mth.hsvToRgb(hue, Math.max(SEAL_SATURATION, saturation), 1.0F) & 0xFFFFFF;
+    }
+
+    /**
+     * HSB saturation, 0..1, computed exactly as {@code java.awt.Color.RGBtoHSB} does. Done by hand
+     * because loading AWT inside the game's window is a risk on macOS, where GLFW owns the main thread.
+     */
+    static float saturation(int colour) {
+        int max = Math.max(red(colour), Math.max(green(colour), blue(colour)));
+        int min = Math.min(red(colour), Math.min(green(colour), blue(colour)));
+        return max == 0 ? 0.0F : (float) (max - min) / (float) max;
+    }
+
+    /** HSB hue, 0..1 (0 for a grey), computed exactly as {@code java.awt.Color.RGBtoHSB} does. */
+    static float hue(int colour) {
+        int r = red(colour);
+        int g = green(colour);
+        int b = blue(colour);
+        int max = Math.max(r, Math.max(g, b));
+        int min = Math.min(r, Math.min(g, b));
+        if (max == min) {
+            return 0.0F;
+        }
+        float span = max - min;
+        float redc = (max - r) / span;
+        float greenc = (max - g) / span;
+        float bluec = (max - b) / span;
+        float hue;
+        if (r == max) {
+            hue = bluec - greenc;
+        } else if (g == max) {
+            hue = 2.0F + redc - bluec;
+        } else {
+            hue = 4.0F + greenc - redc;
+        }
+        hue = hue / 6.0F;
+        return hue < 0.0F ? hue + 1.0F : hue;
     }
 
     private static int red(int colour) {

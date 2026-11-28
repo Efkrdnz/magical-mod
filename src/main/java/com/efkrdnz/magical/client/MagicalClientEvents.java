@@ -247,6 +247,7 @@ public final class MagicalClientEvents {
         event.registerEntityRenderer(MagicalEntities.UNSTABLE_CORE.get(), com.efkrdnz.magical.client.renderer.unstable.UnstableCoreRenderer::new);
         event.registerEntityRenderer(MagicalEntities.RIFT_SHARD.get(), com.efkrdnz.magical.client.renderer.rift.RiftShardRenderer::new);
         event.registerEntityRenderer(MagicalEntities.CONFLUENCE.get(), com.efkrdnz.magical.client.renderer.confluence.ConfluenceRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.MAGIC_EXPLOSION.get(), com.efkrdnz.magical.client.renderer.blast.MagicExplosionRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FORGE_STRIKE.get(), ForgeStrikeRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FORGE_EFFECT.get(), ForgeEffectRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FORGE_ZONE.get(), ForgeZoneRenderer::new);

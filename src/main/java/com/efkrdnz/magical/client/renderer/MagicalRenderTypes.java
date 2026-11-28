@@ -65,6 +65,14 @@ public final class MagicalRenderTypes {
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_confluence"),
             MagicalVertexFormats.POSITION_TEX_COLOR,
             ShaderDefines.EMPTY);
+    private static final ShaderProgram BLAST_GLOW_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_blast_glow"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
+    private static final ShaderProgram BLAST_SMOKE_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_blast_smoke"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
     private static final ShaderProgram SACRIFICIAL_CORE_PROGRAM = new ShaderProgram(
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_sacrificial_core"),
             MagicalVertexFormats.POSITION_TEX_COLOR,
@@ -120,6 +128,8 @@ public final class MagicalRenderTypes {
     private static RenderType riftShard;
     private static RenderType riftCorona;
     private static RenderType confluence;
+    private static RenderType blastGlow;
+    private static RenderType blastSmoke;
     private static RenderType towerAura;
     private static RenderType chrono;
     private static RenderType chronoVortex;
@@ -151,6 +161,9 @@ public final class MagicalRenderTypes {
         event.registerShader(RIFT_SHARD_PROGRAM);
         event.registerShader(RIFT_CORONA_PROGRAM);
         event.registerShader(CONFLUENCE_PROGRAM);
+        event.registerShader(BLAST_GLOW_PROGRAM);
+        event.registerShader(BLAST_SMOKE_PROGRAM);
+        com.efkrdnz.magical.client.renderer.blast.BlastShock.registerShaders(event);
         event.registerShader(SACRIFICIAL_CORE_PROGRAM);
         event.registerShader(TOWER_AURA_PROGRAM);
         event.registerShader(CHRONO_PROGRAM);
@@ -387,6 +400,31 @@ public final class MagicalRenderTypes {
             confluence = additiveEffect("magical_confluence", CONFLUENCE_PROGRAM, 4096);
         }
         return confluence;
+    }
+
+    /** A magical explosion's light: flash, fireball, shock, rays, glyphs, pillar. Additive, depth-tested, never depth-writing. */
+    public static RenderType blastGlow() {
+        if (blastGlow == null) {
+            blastGlow = additiveEffect("magical_blast_glow", BLAST_GLOW_PROGRAM, 8192);
+        }
+        return blastGlow;
+    }
+
+    /** A magical explosion's cloud, spray and dust: alpha-blended, so it may be dark; depth-tested, never depth-writing. */
+    public static RenderType blastSmoke() {
+        if (blastSmoke == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(BLAST_SMOKE_PROGRAM))
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false);
+            blastSmoke = RenderType.create("magical_blast_smoke", MagicalVertexFormats.POSITION_TEX_COLOR,
+                    VertexFormat.Mode.QUADS, 8192, false, true, state);
+        }
+        return blastSmoke;
     }
 
     private static RenderType additiveEffect(String name, ShaderProgram program, int bufferSize) {
