@@ -6,7 +6,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -15,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * An Ashmane's beams, on vanilla's additive {@code RenderType.lightning()}. Every band is drawn soft:
+ * An Ashmane's beams, additive on {@code MagicalRenderTypes.lionBeam()} (lightning's blend, no depth write). Every band is drawn soft:
  * full at its spine and nothing at its edges, so layers of it read as light rather than as glass.
  *
  * <ul>
@@ -82,7 +81,7 @@ public class LionBeamRenderer extends EntityRenderer<LionBeamEntity, LionBeamRen
     public void render(State state, PoseStack pose, MultiBufferSource buffers, int light) {
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         Vec3 eye = camera.subtract(state.x, state.y, state.z);
-        VertexConsumer out = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer out = buffers.getBuffer(com.efkrdnz.magical.client.renderer.MagicalRenderTypes.lionBeam());
         Matrix4f m = pose.last().pose();
         if (state.kind == LionBeamEntity.Kind.LANCE) {
             if (state.phase == LionBeamEntity.Phase.CHARGE) {
@@ -243,17 +242,26 @@ public class LionBeamRenderer extends EntityRenderer<LionBeamEntity, LionBeamRen
         float r = ((rgb >> 16) & 0xFF) / 255.0F;
         float g = ((rgb >> 8) & 0xFF) / 255.0F;
         float b = (rgb & 0xFF) / 255.0F;
-        for (int i = 0; i < points.length - 1; i++) {
+        // One edge per point, shared by the two segments that meet there: an edge per segment left a
+        // wedge at every bend where the glow did not reach, and it read as a dark seam.
+        int n = points.length;
+        Vec3[] sides = new Vec3[n];
+        for (int i = 0; i < n; i++) {
+            Vec3 tangent = points[Math.min(n - 1, i + 1)].subtract(points[Math.max(0, i - 1)]);
+            Vec3 side = tangent.cross(eye.subtract(points[i]));
+            sides[i] = side.lengthSqr() < 1.0E-10 ? null : side.normalize().scale(width * 0.5);
+        }
+        for (int i = 0; i < n - 1; i++) {
             Vec3 p0 = points[i];
             Vec3 p1 = points[i + 1];
-            Vec3 side = p1.subtract(p0).cross(eye.subtract(p0.add(p1).scale(0.5)));
-            if (side.lengthSqr() < 1.0E-10) {
+            Vec3 s0 = sides[i];
+            Vec3 s1 = sides[i + 1];
+            if (s0 == null || s1 == null) {
                 continue;
             }
-            side = side.normalize().scale(width * 0.5);
             for (int half = -1; half <= 1; half += 2) {
-                Vec3 e0 = p0.add(side.scale(half));
-                Vec3 e1 = p1.add(side.scale(half));
+                Vec3 e0 = p0.add(s0.scale(half));
+                Vec3 e1 = p1.add(s1.scale(half));
                 vertex(out, m, p0, r, g, b, alpha);
                 vertex(out, m, e0, r, g, b, 0.0F);
                 vertex(out, m, e1, r, g, b, 0.0F);
