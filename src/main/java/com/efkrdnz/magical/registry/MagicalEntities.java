@@ -255,6 +255,16 @@ public final class MagicalEntities {
                     .updateInterval(20)
                     .build(key("confluence")));
 
+    /** One magical explosion, charge to smoke; never saved (MagicExplosionService). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.blast.MagicExplosionEntity>> MAGIC_EXPLOSION = ENTITY_TYPES.register(
+            "magic_explosion",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.blast.MagicExplosionEntity>of(com.efkrdnz.magical.entity.blast.MagicExplosionEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .noSave()
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build(key("magic_explosion")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<ForgeStrikeEntity>> FORGE_STRIKE = ENTITY_TYPES.register(
             "forge_strike",
             () -> EntityType.Builder.<ForgeStrikeEntity>of(ForgeStrikeEntity::new, MobCategory.MISC)

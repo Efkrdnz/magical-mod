@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "magical:phantom_harm",
-    "magical:soul_wound"
+    "magical:soul_wound",
+    "magical:magic_explosion"
   ]
 }
