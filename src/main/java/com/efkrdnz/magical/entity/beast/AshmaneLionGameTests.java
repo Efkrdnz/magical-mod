@@ -214,4 +214,114 @@ public final class AshmaneLionGameTests {
                 })
                 .thenSucceed();
     }
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "lion_8")
+    public static void theSunLanceBurnsWhatStandsInItAndPutsItselfOut(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(MIDDLE);
+        BeastTestChunks.hold(level, origin);
+        BeastTestChunks.openUp(helper);
+        AshmaneLionEntity lion = lion(helper, new BlockPos(2, 2, 0), BeastRank.ELDER, false);
+        Husk quarry = husk(helper, lion.position().add(0, 0, 7));
+        lion.fixQuarry(quarry);
+        int charge = AshmaneRules.lanceCharge(BeastRank.ELDER);
+        helper.startSequence()
+                .thenWaitUntil(() -> BeastTestChunks.ready(helper, origin, 16))
+                .thenExecute(() -> {
+                    lion.setNoAi(false);
+                    lion.force("lance", quarry);
+                })
+                .thenIdle(charge / 2)
+                .thenExecute(() -> {
+                    List<LionBeamEntity> beams = beams(level, lion);
+                    helper.assertTrue(beams.size() == 1 && beams.get(0).phase() == LionBeamEntity.Phase.CHARGE,
+                            "it is gathering one lance: " + beams.size());
+                    helper.assertFalse(quarry.isOnFire(), "a charging lance burns nothing");
+                })
+                .thenIdle(charge - charge / 2 + 4)
+                .thenExecute(() -> helper.assertTrue(quarry.isOnFire(), "the lance set the husk alight"))
+                .thenIdle(AshmaneRules.LANCE_HOLD + LionBeamEntity.ORPHAN_TICKS + 2)
+                .thenExecute(() -> {
+                    helper.assertTrue(beams(level, lion).isEmpty(), "and nothing of it is left");
+                    clear(level, lion);
+                    quarry.discard();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 300, batch = "lion_9")
+    public static void aQuarryThatStepsAsideOnceTheAimFreezesOutrunsTheLance(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(MIDDLE);
+        BeastTestChunks.hold(level, origin);
+        BeastTestChunks.openUp(helper);
+        AshmaneLionEntity lion = lion(helper, new BlockPos(2, 2, 0), BeastRank.ELDER, false);
+        Husk quarry = husk(helper, lion.position().add(0, 0, 7));
+        lion.fixQuarry(quarry);
+        int charge = AshmaneRules.lanceCharge(BeastRank.ELDER);
+        // Twenty degrees of drag at the most, against a step of thirty-five.
+        helper.assertTrue(AshmaneRules.lanceSweep(BeastRank.ELDER) * AshmaneRules.LANCE_HOLD < 25.0, "the drag is slow");
+        helper.startSequence()
+                .thenWaitUntil(() -> BeastTestChunks.ready(helper, origin, 16))
+                .thenExecute(() -> {
+                    lion.setNoAi(false);
+                    lion.force("lance", quarry);
+                })
+                .thenIdle(charge - AshmaneRules.LANCE_LOCK + 2)
+                .thenExecute(() -> quarry.moveTo(quarry.getX() + 5.0, quarry.getY(), quarry.getZ()))
+                .thenIdle(AshmaneRules.LANCE_LOCK + AshmaneRules.LANCE_HOLD + 2)
+                .thenExecute(() -> {
+                    helper.assertFalse(quarry.isOnFire(), "the frozen aim burned where the husk had been");
+                    clear(level, lion);
+                    quarry.discard();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 400, batch = "lion_10")
+    public static void coronaRaysHuntTheQuarrySpendTheManeAndMeetInABlast(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(MIDDLE);
+        BeastTestChunks.hold(level, origin);
+        BeastTestChunks.openUp(helper);
+        AshmaneLionEntity lion = lion(helper, new BlockPos(2, 2, 0), BeastRank.ANCIENT, false);
+        Husk quarry = husk(helper, lion.position().add(0, 0, 9));
+        lion.fixQuarry(quarry);
+        helper.startSequence()
+                .thenWaitUntil(() -> BeastTestChunks.ready(helper, origin, 24))
+                .thenExecute(() -> {
+                    lion.setNoAi(false);
+                    lion.force("rays", quarry);
+                })
+                .thenIdle(AshmaneRules.RAYS_WINDUP + 6)
+                .thenExecute(() -> {
+                    helper.assertTrue(beams(level, lion).size() == AshmaneRules.rays(BeastRank.ANCIENT),
+                            "an Ancient looses four rays: " + beams(level, lion).size());
+                    // Twelve, less the rays' three, plus one if a ray has already set the husk alight.
+                    double mane = lion.mane().value();
+                    double paid = Mane.MAX - AshmaneRules.RAYS_MANE;
+                    helper.assertTrue(Math.abs(mane - paid) < 1.0E-6 || Math.abs(mane - (paid + Mane.BURN_GAIN)) < 1.0E-6,
+                            "and pays for them with its mane: " + mane);
+                })
+                .thenIdle(AshmaneRules.RAYS_HUNT + LionBeamEntity.ORPHAN_TICKS)
+                .thenExecute(() -> {
+                    helper.assertTrue(quarry.isOnFire(), "the blast set the husk alight");
+                    helper.assertTrue(beams(level, lion).isEmpty(), "the rays are spent in it");
+                    helper.assertFalse(level.getEntitiesOfClass(LionFireEntity.class, quarry.getBoundingBox().inflate(4)).isEmpty(),
+                            "and the ground where they met burns");
+                    clear(level, lion);
+                    quarry.discard();
+                })
+                .thenSucceed();
+    }
+
+    private static List<LionBeamEntity> beams(ServerLevel level, AshmaneLionEntity lion) {
+        return level.getEntitiesOfClass(LionBeamEntity.class, lion.getBoundingBox().inflate(40), b -> !b.isRemoved());
+    }
+
+    private static void clear(ServerLevel level, AshmaneLionEntity lion) {
+        AABB around = lion.getBoundingBox().inflate(40);
+        level.getEntitiesOfClass(LionFireEntity.class, around).forEach(LionFireEntity::discard);
+        level.getEntitiesOfClass(LionBeamEntity.class, around).forEach(LionBeamEntity::discard);
+        lion.discard();
+    }
 }

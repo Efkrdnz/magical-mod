@@ -212,6 +212,31 @@ public final class MagicalRenderTypes {
         return spatialRift;
     }
 
+    private static RenderType lionBeam;
+
+    /**
+     * An Ashmane's beams: vanilla lightning's additive blend, depth-tested so a wall hides them, but
+     * with no depth write. {@code RenderType.lightning()} writes depth, so a beam drawn as soft layers
+     * stacked on one plane - halo, body, core - had each layer cut out of the next in stripes and
+     * cross-hatching wherever two met.
+     */
+    public static RenderType lionBeam() {
+        if (lionBeam == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
+                    .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .setOutputState(RenderStateShard.WEATHER_TARGET)
+                    .createCompositeState(false);
+            lionBeam = RenderType.create("magical_lion_beam", DefaultVertexFormat.POSITION_COLOR,
+                    VertexFormat.Mode.QUADS, 4096, false, true, state);
+        }
+        return lionBeam;
+    }
+
     public static RenderType magicCircle() {
         if (magicCircle == null) {
             RenderType.CompositeState state = RenderType.CompositeState.builder()

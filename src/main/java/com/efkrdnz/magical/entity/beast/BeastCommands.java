@@ -141,7 +141,7 @@ public final class BeastCommands {
 
     // ------------------------------------------------------------------ the lion
 
-    private static final String[] LION_MOVES = {"swipe", "spit", "roar", "leap", "sun", "douse", "rush"};
+    private static final String[] LION_MOVES = {"swipe", "spit", "roar", "leap", "sun", "douse", "rush", "lance", "rays"};
 
     /**
      * {@code lion <move>} makes every Ashmane Lion within 32 blocks do that move at the player now;

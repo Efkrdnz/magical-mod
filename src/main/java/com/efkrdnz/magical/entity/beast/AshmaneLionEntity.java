@@ -5,6 +5,7 @@ import com.efkrdnz.magical.beast.BeastElement;
 import com.efkrdnz.magical.beast.BeastRank;
 import com.efkrdnz.magical.beast.lion.AshmaneRules;
 import com.efkrdnz.magical.beast.lion.Mane;
+import com.efkrdnz.magical.beast.lion.SolarBeams;
 import com.efkrdnz.magical.beast.lion.SunRing;
 import com.efkrdnz.magical.magic.Apex;
 import com.efkrdnz.magical.magic.MagicDamageService;
@@ -42,15 +43,22 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -59,8 +67,9 @@ import java.util.Set;
  * hit of fire it deals, and a spent mane resists nothing and cannot roar - that is the opening, and
  * so is the moment after a roar. The gauge is the mane's length, the model's four collars.
  *
- * <p>Moves by rank: every rank swipes (setting what it rakes alight) and spits an ember; the Dire
- * roars a cone of fire; the Elder leaps, leaving burning ground where it left and where it lands,
+ * <p>Moves by rank: every rank swipes (setting what it rakes alight) and fires the Sun Lance, a
+ * charged beam out of the jaws that drags after its quarry; the Dire roars a cone of fire and looses
+ * Corona Rays, zig-zag beams that hunt round the quarry and meet in a blast ({@link SolarBeams}); the Elder leaps, leaving burning ground where it left and where it lands,
  * and takes mane from burning ground; the Ancient answers fire - a fire spell feeds it and it roars
  * back at the caster; the Apex wears a white mane, burns what is near it, is immune to fire, and
  * has the Sun Roar: a ring of fire closing on it with one gap behind it, wider the thinner the mane.
@@ -87,6 +96,10 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     public static final byte EV_ANSWER = 106;
     public static final byte EV_DOUSED = 107;
     public static final byte EV_SUN = 108;
+    /** The lance leaves the jaws: the crouch ends and the jaws open. */
+    public static final byte EV_FIRE = 109;
+    /** The rays are loosed: the crouch ends and the lion roars them out. */
+    public static final byte EV_RAYS = 110;
 
     // Client: the model's animations, copied into the render state each frame.
     public final AnimationState idle = new AnimationState();
@@ -106,7 +119,7 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     private final AnimationState[] oneShots = {swipeLeft, swipeRight, spitEmber, roar, leap, answerFire, doused, sunRoar, hurt};
     private final int[] oneShotEnds = new int[oneShots.length];
 
-    private enum Action { NONE, SWIPE, SPIT, ROAR, LEAP, ANSWER, DOUSED, SUN, RUSH }
+    private enum Action { NONE, SWIPE, SPIT, ROAR, LEAP, ANSWER, DOUSED, SUN, RUSH, LANCE, RAYS }
 
     // Server: what the lion is doing.
     private final Mane mane = new Mane(Mane.MAX);
@@ -130,6 +143,18 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     private double rushPatched;
     private int nextSun;
     private int nextAnswer;
+    private int nextLance;
+    private int nextRays;
+    // The beams: the lance's aim (a unit vector) and its burning trail, the rays and where they meet.
+    private LionBeamEntity lance;
+    private Vec3 lanceDir = Vec3.ZERO;
+    private Vec3 lancePatched;
+    private int lancePatches;
+    private final List<LionBeamEntity> rays = new ArrayList<>();
+    private Vec3 raysCentre = Vec3.ZERO;
+    private boolean raysLocked;
+    /** When each body was last burned by a beam, so a beam bites on its own clock. */
+    private final Map<Integer, Integer> beamHits = new HashMap<>();
 
     public AshmaneLionEntity(EntityType<? extends AshmaneLionEntity> type, Level level) {
         super(type, level);
@@ -411,7 +436,9 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
         boolean sees = getSensing().hasLineOfSight(target);
         boolean canRoar = mane.canRoar(tickCount);
         boolean swipe = gap <= AshmaneRules.swipeReach(rank) && tickCount >= nextSwipe;
-        boolean spit = sees && tickCount >= nextSpit && gap >= 3 && gap <= 18;
+        boolean lanceShot = sees && tickCount >= nextLance && gap >= 3 && gap <= AshmaneRules.lanceRange(rank) - 2;
+        boolean corona = AshmaneRules.looseRays(rank) && sees && tickCount >= nextRays
+                && mane.value() >= AshmaneRules.RAYS_MANE && gap >= 4 && gap <= 20;
         boolean roarCone = AshmaneRules.roars(rank) && canRoar && tickCount >= nextRoar && gap <= AshmaneRules.roarRange(rank) - 1;
         boolean pounce = AshmaneRules.leaps(rank) && sees && tickCount >= nextLeap && gap >= 4 && gap <= AshmaneRules.leap(rank) + 2;
         boolean rush = AshmaneRules.rushes(rank) && sees && tickCount >= nextRush && mane.value() >= AshmaneRules.RUSH_MANE
@@ -426,13 +453,15 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
                 else if (swipe) begin(Action.SWIPE, target);
                 else if (sun) begin(Action.SUN, target);
                 else if (roarCone && gap > 3) begin(Action.ROAR, target);
-                else if (spit && gap > 6) begin(Action.SPIT, target);
+                else if (corona && gap > 8) begin(Action.RAYS, target);
+                else if (lanceShot && gap > 6) begin(Action.LANCE, target);
             }
             case GRIZZLED -> {
                 // It burns first and closes only when the fire is spent.
                 if (sun) begin(Action.SUN, target);
+                else if (corona) begin(Action.RAYS, target);
                 else if (roarCone) begin(Action.ROAR, target);
-                else if (spit) begin(Action.SPIT, target);
+                else if (lanceShot) begin(Action.LANCE, target);
                 else if (swipe) begin(Action.SWIPE, target);
                 else if (pounce) begin(Action.LEAP, target);
                 else if (rush) begin(Action.RUSH, target);
@@ -441,9 +470,10 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
                 if (sun) begin(Action.SUN, target);
                 else if (pounce && gap > AshmaneRules.swipeReach(rank) + 2) begin(Action.LEAP, target);
                 else if (rush && gap > AshmaneRules.swipeReach(rank) + 1) begin(Action.RUSH, target);
+                else if (corona && gap > 5) begin(Action.RAYS, target);
                 else if (roarCone) begin(Action.ROAR, target);
                 else if (swipe) begin(Action.SWIPE, target);
-                else if (spit) begin(Action.SPIT, target);
+                else if (lanceShot) begin(Action.LANCE, target);
             }
         }
     }
@@ -459,6 +489,7 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
     }
 
     private void end(int pause) {
+        putOutBeams();
         entityData.set(RUSHING, false);
         action = Action.NONE;
         actionTarget = null;
@@ -483,6 +514,8 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
             case "sun" -> Action.SUN;
             case "douse" -> Action.DOUSED;
             case "rush" -> Action.RUSH;
+            case "lance" -> Action.LANCE;
+            case "rays" -> Action.RAYS;
             default -> Action.NONE;
         };
         if (next == Action.NONE || !(level() instanceof ServerLevel)) {
@@ -499,13 +532,17 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
         LivingEntity target = actionTarget;
         boolean lost = target == null || !target.isAlive() || target.isRemoved() || target.level() != level();
         boolean needsTarget = action == Action.SWIPE || action == Action.SPIT && actionTick <= AshmaneRules.SPIT_RELEASE
-                || action == Action.LEAP && actionTick <= AshmaneRules.LEAP_WINDUP;
+                || action == Action.LEAP && actionTick <= AshmaneRules.LEAP_WINDUP
+                || action == Action.LANCE && actionTick < AshmaneRules.lanceCharge(beastRank()) - AshmaneRules.LANCE_LOCK
+                || action == Action.RAYS && actionTick <= AshmaneRules.RAYS_WINDUP;
         if (lost && needsTarget) {
             end(10);
             return;
         }
         boolean airborne = action == Action.LEAP && actionTick > AshmaneRules.LEAP_WINDUP
-                || action == Action.RUSH && actionTick >= AshmaneRules.RUSH_WINDUP;
+                || action == Action.RUSH && actionTick >= AshmaneRules.RUSH_WINDUP
+                // A locked or burning lance turns the lion with it, not with its quarry.
+                || action == Action.LANCE && actionTick >= AshmaneRules.lanceCharge(beastRank()) - AshmaneRules.LANCE_LOCK;
         if (!lost && !airborne && action != Action.DOUSED) {
             getLookControl().setLookAt(target, 30.0F, 30.0F);
             faceTowards(target.position());
@@ -529,6 +566,8 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
             }
             case SUN -> tickSun(level, t);
             case RUSH -> tickRush(level, lost ? null : target, t);
+            case LANCE -> tickLance(level, lost ? null : target, t);
+            case RAYS -> tickRays(level, lost ? null : target, t);
             default -> end(0);
         }
     }
@@ -768,6 +807,329 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
         }
     }
 
+    // ------------------------------------------------------------------ the beams
+
+    /**
+     * The Sun Lance: a crouch while a sun gathers in the jaws and a thin thread shows where it will
+     * go, the aim frozen {@link AshmaneRules#LANCE_LOCK} ticks before it fires, then one straight
+     * beam out of the mouth that drags after its quarry no faster than the rank's sweep, burning what
+     * it touches every pulse and leaving fire where it drags across the ground. Water stops it.
+     */
+    private void tickLance(ServerLevel level, LivingEntity target, int t) {
+        BeastRank rank = beastRank();
+        BeastAge age = beastAge();
+        int charge = AshmaneRules.lanceCharge(rank);
+        int lock = charge - AshmaneRules.LANCE_LOCK;
+        double range = AshmaneRules.lanceRange(rank);
+        Vec3 mouth = mouth();
+        if (t == 0) {
+            if (target == null) {
+                end(10);
+                return;
+            }
+            level.broadcastEntityEvent(this, EV_WINDUP);
+            playSound(SoundEvents.BLAZE_AMBIENT, 1.2F, 0.5F);
+            lanceDir = aimAt(target, mouth);
+            lance = LionBeamEntity.spawn(level, LionBeamEntity.Kind.LANCE, 0, mouth, mouth.add(lanceDir.scale(range)),
+                    (float) AshmaneRules.lanceWidth(rank));
+            lancePatched = null;
+            lancePatches = 0;
+            beamHits.clear();
+        }
+        if (lance == null || lance.isRemoved()) {
+            // Put out from outside (a law of space, the tower's aura): the move is over.
+            nextLance = tickCount + BeastAge.ticks(AshmaneRules.LANCE_COOLDOWN, age.spellClock());
+            end(10);
+            return;
+        }
+        if (t < charge) {
+            if (t < lock && target != null) {
+                lanceDir = aimAt(target, mouth);
+            } else {
+                faceTowards(position().add(lanceDir));
+            }
+            BlockHitResult hit = clip(level, mouth, mouth.add(lanceDir.scale(range)));
+            lance.aim(mouth, hit.getLocation(), LionBeamEntity.Phase.CHARGE, (t + 1) / (double) charge, hit.getType() != HitResult.Type.MISS);
+            gather(level, mouth, 2 + t / 4, 1.2 * getScale());
+            if (t == lock) {
+                playSound(SoundEvents.FIRECHARGE_USE, 1.0F, 1.7F);
+            }
+            return;
+        }
+        int u = t - charge;
+        if (u == 0) {
+            level.broadcastEntityEvent(this, EV_FIRE);
+            playSound(SoundEvents.BLAZE_SHOOT, 2.0F, 0.5F);
+            playSound(SoundEvents.WARDEN_SONIC_BOOM, 0.9F, 1.7F);
+        }
+        if (u < AshmaneRules.LANCE_HOLD) {
+            if (target != null) {
+                lanceDir = turned(lanceDir, aimAt(target, mouth), AshmaneRules.lanceSweep(rank) * Mth.DEG_TO_RAD);
+            }
+            faceTowards(position().add(lanceDir));
+            BlockHitResult hit = clip(level, mouth, mouth.add(lanceDir.scale(range)));
+            Vec3 tip = hit.getLocation();
+            boolean struck = hit.getType() != HitResult.Type.MISS;
+            lance.aim(mouth, tip, LionBeamEntity.Phase.FIRE, 1.0, struck);
+            if (u % AshmaneRules.LANCE_PULSE == 0) {
+                float damage = (float) AshmaneRules.fireHit(rank, age, AshmaneRules.LANCE_SHARE, mane.value());
+                for (LivingEntity body : onBeam(level, mouth, tip, AshmaneRules.lanceWidth(rank))) {
+                    burn(level, this, lance, body, damage, AshmaneRules.LANCE_BURN);
+                    body.push(lanceDir.x * 0.12, 0.04, lanceDir.z * 0.12);
+                    body.hurtMarked = true;
+                }
+            }
+            if (struck && hit.getType() == HitResult.Type.BLOCK) {
+                scorch(level, hit, rank, age);
+            }
+            return;
+        }
+        nextLance = tickCount + BeastAge.ticks(AshmaneRules.LANCE_COOLDOWN, age.spellClock());
+        end(8);
+    }
+
+    /** Where the lance ends on a block: fire, and burning ground where it drags across the floor. */
+    private void scorch(ServerLevel level, BlockHitResult hit, BeastRank rank, BeastAge age) {
+        Vec3 at = hit.getLocation();
+        if (level.getFluidState(hit.getBlockPos()).is(net.minecraft.tags.FluidTags.WATER)) {
+            level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 4, 0.3, 0.1, 0.3, 0.04);
+            if (tickCount % 4 == 0) {
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.6F, 1.3F);
+            }
+            return;
+        }
+        level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 5, 0.2, 0.15, 0.2, 0.06);
+        level.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 1, 0.1, 0.05, 0.1, 0.0);
+        if (hit.getDirection() == net.minecraft.core.Direction.UP && lancePatches < AshmaneRules.LANCE_PATCHES
+                && (lancePatched == null || at.distanceTo(lancePatched) >= AshmaneRules.LANCE_PATCH_EVERY)) {
+            lancePatched = at;
+            lancePatches++;
+            LionFireEntity.patch(level, this, at.x, at.y, at.z, AshmaneRules.groundRadius(rank) * 0.6,
+                    (float) AshmaneRules.fireHit(rank, age, AshmaneRules.GROUND_SHARE, mane.value()));
+        }
+    }
+
+    /**
+     * Corona Rays: a crouch while the mane draws fire in, then the rays are roared out and their tips
+     * hunt round the quarry on zig-zag paths, burning what they cross; for the last
+     * {@link AshmaneRules#RAYS_LOCK} ticks the point is fixed - a ring of fire on the ground says where
+     * - and every ray runs in to it, and it blows up.
+     */
+    private void tickRays(ServerLevel level, LivingEntity target, int t) {
+        BeastRank rank = beastRank();
+        BeastAge age = beastAge();
+        int windup = AshmaneRules.RAYS_WINDUP;
+        int hunt = AshmaneRules.RAYS_HUNT;
+        int lockTicks = AshmaneRules.RAYS_LOCK;
+        int free = hunt - lockTicks;
+        Vec3 mouth = mouth();
+        if (t == 0) {
+            level.broadcastEntityEvent(this, EV_WINDUP);
+            playSound(SoundEvents.BLAZE_AMBIENT, 1.4F, 0.4F);
+        }
+        if (t < windup) {
+            if (target == null) {
+                end(10);
+                return;
+            }
+            Vec3 mane0 = position().add(forward().scale(getBbWidth() * 0.35)).add(0, getBbHeight() * 0.8, 0);
+            gather(level, mane0, 3 + t / 3, 2.0 * getScale());
+            return;
+        }
+        int u = t - windup;
+        if (u == 0) {
+            if (target == null || !mane.spend(AshmaneRules.RAYS_MANE)) {
+                end(10);
+                return;
+            }
+            syncMane();
+            level.broadcastEntityEvent(this, EV_RAYS);
+            playSound(SoundEvents.RAVAGER_ROAR, getSoundVolume(), 1.1F);
+            playSound(SoundEvents.BLAZE_SHOOT, 1.6F, 0.7F);
+            raysCentre = ground(level, target.position());
+            raysLocked = false;
+            beamHits.clear();
+            float width = (float) AshmaneRules.rayWidth(rank);
+            for (int i = 0; i < AshmaneRules.rays(rank); i++) {
+                rays.add(LionBeamEntity.spawn(level, LionBeamEntity.Kind.RAY, i, mouth, mouth, width));
+            }
+        }
+        if (rays.stream().allMatch(Entity::isRemoved)) {
+            nextRays = tickCount + BeastAge.ticks(AshmaneRules.RAYS_COOLDOWN, age.spellClock());
+            end(10);
+            return;
+        }
+        if (u < free && target != null) {
+            raysCentre = ground(level, target.position());
+        }
+        if (u == free) {
+            raysLocked = true;
+            level.playSound(null, raysCentre.x, raysCentre.y, raysCentre.z, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 1.5F, 1.2F);
+        }
+        if (u < hunt) {
+            double chargeShare = u / (double) hunt;
+            double orbit = AshmaneRules.rayOrbit(rank);
+            double lift = raysLocked ? SolarBeams.ease((u - free) / (double) lockTicks) : 0.0;
+            float touch = (float) AshmaneRules.fireHit(rank, age, AshmaneRules.RAY_SHARE, mane.value());
+            int n = rays.size();
+            for (int i = 0; i < n; i++) {
+                LionBeamEntity ray = rays.get(i);
+                if (ray.isRemoved()) {
+                    continue;
+                }
+                double[] off = SolarBeams.tipOffset(i, n, u, hunt, lockTicks, orbit);
+                double x = raysCentre.x + off[0];
+                double z = raysCentre.z + off[1];
+                double y = raysLocked ? raysCentre.y : groundY(level, x, raysCentre.y, z);
+                Vec3 want = new Vec3(x, y + 0.15 + lift * 0.8, z);
+                BlockHitResult hit = clip(level, mouth, want);
+                boolean struck = hit.getType() != HitResult.Type.MISS;
+                Vec3 tip = struck ? hit.getLocation() : want;
+                ray.aim(mouth, tip, raysLocked ? LionBeamEntity.Phase.LOCK : LionBeamEntity.Phase.FIRE, chargeShare, true);
+                for (LivingEntity body : onBeam(level, mouth, tip, AshmaneRules.rayWidth(rank))) {
+                    Integer last = beamHits.get(body.getId());
+                    if (last == null || tickCount - last >= AshmaneRules.RAY_TOUCH_EVERY) {
+                        beamHits.put(body.getId(), tickCount);
+                        burn(level, this, ray, body, touch, AshmaneRules.RAY_BURN);
+                    }
+                }
+                if ((tickCount + i) % 2 == 0) {
+                    level.sendParticles(ParticleTypes.FLAME, tip.x, tip.y, tip.z, 2, 0.12, 0.05, 0.12, 0.02);
+                    level.sendParticles(ParticleTypes.SMOKE, tip.x, tip.y, tip.z, 1, 0.1, 0.02, 0.1, 0.01);
+                }
+            }
+            if (raysLocked && u % 2 == 0) {
+                // Where it will blow, drawn on the ground: the one thing to read and run from.
+                double r = AshmaneRules.blastRadius(rank);
+                int points = 28;
+                for (int k = 0; k < points; k++) {
+                    double a = 2 * Math.PI * (k + 0.5 * (u % 4 == 0 ? 1 : 0)) / points;
+                    level.sendParticles(ParticleTypes.FLAME, raysCentre.x + Math.cos(a) * r, raysCentre.y + 0.1,
+                            raysCentre.z + Math.sin(a) * r, 1, 0.0, 0.0, 0.0, 0.0);
+                }
+            }
+            if (u % 6 == 0) {
+                level.playSound(null, raysCentre.x, raysCentre.y, raysCentre.z, SoundEvents.FIRE_AMBIENT, SoundSource.HOSTILE, 1.4F, 0.7F + 0.6F * (float) chargeShare);
+            }
+            return;
+        }
+        Vec3 point = raysCentre.add(0, 0.95, 0);
+        BlockHitResult hit = clip(level, mouth, point);
+        coronaBlast(level, hit.getType() == HitResult.Type.MISS ? point : hit.getLocation());
+        nextRays = tickCount + BeastAge.ticks(AshmaneRules.RAYS_COOLDOWN, age.spellClock());
+        end(10);
+    }
+
+    /** Where the rays meet: every body in reach is burned, falling off to half at the edge, and thrown out. */
+    private void coronaBlast(ServerLevel level, Vec3 at) {
+        BeastRank rank = beastRank();
+        BeastAge age = beastAge();
+        double r = AshmaneRules.blastRadius(rank);
+        float damage = (float) AshmaneRules.fireHit(rank, age, AshmaneRules.RAYS_BLAST_SHARE, Mane.MAX * 0.5 + mane.value() * 0.5);
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, new AABB(at, at).inflate(r + 1.0), e -> e != this && FloorBeasts.mayHurt(this, e))) {
+            double d = distanceToBox(body.getBoundingBox(), at);
+            if (d > r) {
+                continue;
+            }
+            double near = 1.0 - d / r;
+            burn(level, this, null, body, damage * (0.5 + 0.5 * near), AshmaneRules.RAYS_BLAST_BURN);
+            Vec3 out = body.position().subtract(at);
+            Vec3 flat = new Vec3(out.x, 0, out.z);
+            flat = flat.lengthSqr() < 1.0E-4 ? forward() : flat.normalize();
+            double shove = 0.4 + 0.8 * near;
+            body.push(flat.x * shove, 0.35 + 0.35 * near, flat.z * shove);
+            body.hurtMarked = true;
+        }
+        LionFireEntity.patch(level, this, at.x, raysCentre.y, at.z, AshmaneRules.groundRadius(rank),
+                (float) AshmaneRules.fireHit(rank, age, AshmaneRules.GROUND_SHARE, mane.value()));
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 6, r * 0.4, r * 0.25, r * 0.4, 0.0);
+        level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 90, r * 0.25, r * 0.15, r * 0.25, 0.35);
+        level.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 14, r * 0.3, 0.2, r * 0.3, 0.0);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 24, r * 0.3, r * 0.2, r * 0.3, 0.08);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 2.5F, 0.8F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 2.0F, 0.5F);
+    }
+
+    /** Fire drawn in to a point from a sphere round it: a beam gathering. */
+    private void gather(ServerLevel level, Vec3 at, int count, double radius) {
+        for (int i = 0; i < count; i++) {
+            Vec3 d = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian());
+            if (d.lengthSqr() < 1.0E-4) {
+                continue;
+            }
+            d = d.normalize();
+            Vec3 from = at.add(d.scale(radius));
+            level.sendParticles(random.nextInt(3) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME,
+                    from.x, from.y, from.z, 0, -d.x, -d.y, -d.z, radius / 14.0);
+        }
+    }
+
+    private void putOutBeams() {
+        if (lance != null) {
+            lance.discard();
+            lance = null;
+        }
+        rays.forEach(Entity::discard);
+        rays.clear();
+        raysLocked = false;
+        beamHits.clear();
+    }
+
+    private Vec3 aimAt(LivingEntity target, Vec3 mouth) {
+        Vec3 to = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(mouth);
+        return to.lengthSqr() < 1.0E-6 ? forward() : to.normalize();
+    }
+
+    private static Vec3 turned(Vec3 from, Vec3 to, double maxRadians) {
+        double[] v = SolarBeams.turn(new double[]{from.x, from.y, from.z}, new double[]{to.x, to.y, to.z}, maxRadians);
+        return new Vec3(v[0], v[1], v[2]).normalize();
+    }
+
+    /** A beam's line, stopped by the first block or water it meets. */
+    private BlockHitResult clip(ServerLevel level, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
+    }
+
+    /** Bodies a beam from {@code a} to {@code b} touches: within {@code width} of its line. */
+    private List<LivingEntity> onBeam(ServerLevel level, Vec3 a, Vec3 b, double width) {
+        List<LivingEntity> out = new ArrayList<>();
+        AABB box = new AABB(a, b).inflate(width + 1.0);
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, box, e -> e != this && FloorBeasts.mayHurt(this, e))) {
+            AABB hit = body.getBoundingBox().inflate(width);
+            if (hit.contains(a) || hit.contains(b) || hit.clip(a, b).isPresent()) {
+                out.add(body);
+            }
+        }
+        return out;
+    }
+
+    private static double distanceToBox(AABB box, Vec3 p) {
+        double dx = Math.max(Math.max(box.minX - p.x, 0.0), p.x - box.maxX);
+        double dy = Math.max(Math.max(box.minY - p.y, 0.0), p.y - box.maxY);
+        double dz = Math.max(Math.max(box.minZ - p.z, 0.0), p.z - box.maxZ);
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    private Vec3 ground(ServerLevel level, Vec3 near) {
+        return new Vec3(near.x, groundY(level, near.x, near.y, near.z), near.z);
+    }
+
+    /** The top of the first solid block under a point, looking a few blocks up and down; the point's own height if none. */
+    private static double groundY(ServerLevel level, double x, double nearY, double z) {
+        int top = Mth.floor(nearY) + 3;
+        for (int y = top; y >= top - 9; y--) {
+            BlockPos pos = BlockPos.containing(x, y, z);
+            BlockPos above = pos.above();
+            if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                    && level.getBlockState(above).getCollisionShape(level, above).isEmpty()) {
+                return level.getBlockState(pos).getCollisionShape(level, pos).max(net.minecraft.core.Direction.Axis.Y) + y;
+            }
+        }
+        return nearY;
+    }
+
     private void tickAnswer(ServerLevel level, int t) {
         if (t == 0) {
             level.broadcastEntityEvent(this, EV_ANSWER);
@@ -919,6 +1281,14 @@ public class AshmaneLionEntity extends Monster implements FloorBeast {
             case EV_ANSWER -> play(answerFire, 1.0);
             case EV_DOUSED -> play(doused, 1.4);
             case EV_SUN -> play(sunRoar, 2.6);
+            case EV_FIRE -> {
+                leapWindup.stop();
+                play(spitEmber, 0.7);
+            }
+            case EV_RAYS -> {
+                leapWindup.stop();
+                play(roar, 1.6);
+            }
             default -> super.handleEntityEvent(id);
         }
     }
