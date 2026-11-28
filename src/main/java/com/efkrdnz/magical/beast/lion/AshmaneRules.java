@@ -119,6 +119,45 @@ public final class AshmaneRules {
     public static final int RUSH_BURN = 100;
     public static final int RUSH_COOLDOWN = 120;
 
+    /**
+     * The Sun Lance, every rank's ranged move: the lion crouches with its jaws gathering light, the
+     * aim on its quarry until {@link #LANCE_LOCK} ticks before it fires, then one straight beam out of
+     * the mouth for {@link #LANCE_HOLD} ticks, dragging toward the quarry no faster than the rank's
+     * sweep, burning what it touches every {@link #LANCE_PULSE} ticks and the ground where it ends.
+     */
+    private static final double[] LANCE_RANGE = {16, 20, 24, 28, 36};
+    private static final double[] LANCE_SWEEP = {1.0, 1.3, 1.6, 2.0, 3.0};
+    public static final int LANCE_LOCK = 6;
+    public static final int LANCE_HOLD = 14;
+    public static final int LANCE_PULSE = 3;
+    /** A pulse of the lance; standing in all five is 1.1 of the heavy hit. */
+    public static final double LANCE_SHARE = 0.22;
+    public static final int LANCE_BURN = 80;
+    public static final int LANCE_COOLDOWN = 50;
+    /** A burning patch where the lance drags across the ground, no closer than this to the last. */
+    public static final double LANCE_PATCH_EVERY = 2.5;
+    public static final int LANCE_PATCHES = 4;
+
+    /**
+     * Corona Rays, from the Dire: the mane flares and looses rays whose tips hunt round the quarry on
+     * zig-zag paths ({@link SolarBeams#tipOffset}), charging as they go; the point they hunt round is
+     * fixed {@link #RAYS_LOCK} ticks before the end, they run in to it, and it blows up. Costs
+     * {@link #RAYS_MANE} of the mane.
+     */
+    private static final int[] RAYS = {0, 2, 3, 4, 6};
+    public static final int RAYS_WINDUP = 12;
+    public static final int RAYS_HUNT = 44;
+    public static final int RAYS_LOCK = 12;
+    public static final double RAYS_MANE = 3.0;
+    /** A ray's touch while it hunts, at most once every {@link #RAY_TOUCH_EVERY} ticks a body. */
+    public static final double RAY_SHARE = 0.12;
+    public static final int RAY_TOUCH_EVERY = 8;
+    public static final int RAY_BURN = 40;
+    /** Where they meet. */
+    public static final double RAYS_BLAST_SHARE = 1.2;
+    public static final int RAYS_BLAST_BURN = 120;
+    public static final int RAYS_COOLDOWN = 180;
+
     /** The death animation is 2.0 s and does its own fall. */
     public static final int CORPSE_TICKS = 45;
 
@@ -245,5 +284,48 @@ public final class AshmaneRules {
     /** Where the leap's landing burns and crushes. */
     public static double landingRadius(BeastRank rank) {
         return 1.5 + 0.5 * scale(rank);
+    }
+
+    // ---------------------------------------------------------------- the beams
+
+    /** How long the lance gathers before it fires: the rank's warning, and a little more to aim. */
+    public static int lanceCharge(BeastRank rank) {
+        return 12 + (int) Math.round(0.6 * rank.warningTicks());
+    }
+
+    public static double lanceRange(BeastRank rank) {
+        return LANCE_RANGE[i(rank)];
+    }
+
+    /** Degrees a tick the burning lance drags toward its quarry. */
+    public static double lanceSweep(BeastRank rank) {
+        return LANCE_SWEEP[i(rank)];
+    }
+
+    /** How far off its line the lance burns a body. */
+    public static double lanceWidth(BeastRank rank) {
+        return 0.35 + 0.12 * scale(rank);
+    }
+
+    public static int rays(BeastRank rank) {
+        return RAYS[i(rank)];
+    }
+
+    public static boolean looseRays(BeastRank rank) {
+        return rays(rank) > 0;
+    }
+
+    /** The first radius the rays hunt round their quarry at. */
+    public static double rayOrbit(BeastRank rank) {
+        return 6.0 + scale(rank);
+    }
+
+    public static double rayWidth(BeastRank rank) {
+        return 0.25 + 0.05 * scale(rank);
+    }
+
+    /** Where the rays meet, how far it blows. */
+    public static double blastRadius(BeastRank rank) {
+        return 2.0 + 0.6 * scale(rank);
     }
 }

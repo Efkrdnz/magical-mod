@@ -36,6 +36,7 @@ public final class BeastRenderSetup {
         event.registerEntityRenderer(MagicalEntities.STONE_RING.get(), com.efkrdnz.magical.client.renderer.beast.StoneRingRenderer::new);
         event.registerEntityRenderer(MagicalEntities.FAULT_LINE.get(), com.efkrdnz.magical.client.renderer.beast.FaultLineRenderer::new);
         event.registerEntityRenderer(MagicalEntities.ASHMANE_LION.get(), com.efkrdnz.magical.client.renderer.beast.AshmaneLionRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.LION_BEAM.get(), com.efkrdnz.magical.client.renderer.beast.LionBeamRenderer::new);
         event.registerEntityRenderer(MagicalEntities.EMBER.get(), com.efkrdnz.magical.client.renderer.beast.EmberRenderer::new);
         event.registerEntityRenderer(MagicalEntities.LION_FIRE.get(), com.efkrdnz.magical.client.renderer.beast.LionFireRenderer::new);
     }

@@ -537,6 +537,13 @@ public final class MagicalEntities {
                     .updateInterval(2)
                     .build(key("ashmane_lion")));
 
+    /** An Ashmane's Sun Lance or one of its Corona Rays: the lion drives it, a client draws it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.LionBeamEntity>> LION_BEAM = ENTITY_TYPES.register(
+            "lion_beam",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.LionBeamEntity>of(com.efkrdnz.magical.entity.beast.LionBeamEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("lion_beam")));
+
     /** An Ashmane's spat ember. */
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.EmberEntity>> EMBER = ENTITY_TYPES.register(
             "ember",
