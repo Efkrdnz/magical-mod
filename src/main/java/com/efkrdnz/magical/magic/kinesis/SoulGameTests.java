@@ -102,7 +102,7 @@ public final class SoulGameTests {
         ReadyHands.forget(player.getUUID());
         helper.getLevel().getEntitiesOfClass(SoulGolemEntity.class, player.getBoundingBox().inflate(60.0D)).forEach(Entity::discard);
         // A husk that outlives its test finds whoever is in the next one.
-        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(40.0D)).forEach(Entity::discard);
+        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(40.0D), husk -> KinesisGameTests.isOurs(helper, husk)).forEach(Entity::discard);
         helper.getLevel().getEntitiesOfClass(SleeperEntity.class, player.getBoundingBox().inflate(60.0D)).forEach(Entity::discard);
         KinesisGameTests.done(helper);
     }

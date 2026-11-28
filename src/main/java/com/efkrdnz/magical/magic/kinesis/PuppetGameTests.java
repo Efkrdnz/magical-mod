@@ -74,7 +74,7 @@ public final class PuppetGameTests {
     private static void done(GameTestHelper helper, ServerPlayer player) {
         ReadyHands.forget(player.getUUID());
         StringService.letGo(player.getUUID());
-        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(60.0D)).forEach(Entity::discard);
+        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(60.0D), husk -> KinesisGameTests.isOurs(helper, husk)).forEach(Entity::discard);
         KinesisGameTests.done(helper);
     }
 

@@ -85,7 +85,7 @@ public final class ResoundGameTests {
         KinesisGameTests.release(player);
         ResoundService.forget(player.getUUID());
         ReadyHands.forget(player.getUUID());
-        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(40.0D)).forEach(Entity::discard);
+        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(40.0D), husk -> KinesisGameTests.isOurs(helper, husk)).forEach(Entity::discard);
         helper.getLevel().getEntitiesOfClass(Pig.class, player.getBoundingBox().inflate(40.0D)).forEach(Entity::discard);
         helper.getLevel().getEntitiesOfClass(ThunderclapEntity.class, player.getBoundingBox().inflate(120.0D)).forEach(Entity::discard);
         KinesisGameTests.done(helper);

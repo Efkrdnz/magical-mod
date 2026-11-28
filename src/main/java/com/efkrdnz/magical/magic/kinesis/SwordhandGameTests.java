@@ -106,7 +106,7 @@ public final class SwordhandGameTests {
         ReadyHands.forget(player.getUUID());
         SwordService.sheathe(player, state(player));
         SwordService.forget(player.getUUID());
-        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(60.0D)).forEach(Entity::discard);
+        helper.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(60.0D), husk -> KinesisGameTests.isOurs(helper, husk)).forEach(Entity::discard);
         helper.getLevel().getEntitiesOfClass(HurledWeaponEntity.class, player.getBoundingBox().inflate(80.0D)).forEach(Entity::discard);
         KinesisGameTests.done(helper);
     }

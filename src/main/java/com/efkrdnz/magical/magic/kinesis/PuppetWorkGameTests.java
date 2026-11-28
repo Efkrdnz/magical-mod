@@ -81,7 +81,10 @@ public final class PuppetWorkGameTests {
         StringService.letGo(player.getUUID());
         Ties.letGo(player.getUUID());
         helper.getLevel().getEntitiesOfClass(Entity.class, player.getBoundingBox().inflate(60.0D),
-                entity -> entity instanceof Husk || entity instanceof BoulderEntity || entity instanceof FallingBlockEntity).forEach(Entity::discard);
+                entity -> entity instanceof Husk husk ? KinesisGameTests.isOurs(helper, husk)
+                        : entity instanceof BoulderEntity
+                        // Only the stone a boulder here is made of: a neighbour's falling blocks are its own to count.
+                        || entity instanceof FallingBlockEntity block && block.getBlockState().is(Blocks.STONE)).forEach(Entity::discard);
         KinesisGameTests.done(helper);
     }
 
