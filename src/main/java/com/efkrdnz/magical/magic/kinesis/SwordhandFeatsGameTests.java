@@ -38,6 +38,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -224,10 +225,14 @@ public final class SwordhandFeatsGameTests {
     public static void groundBecomesASwordAndIsNeverTwoOfItself(GameTestHelper helper) {
         ServerPlayer player = wielder(helper, "swordhand-ground-test", SwordhandGameTests.SIX);
         Husk husk = husk(helper, new BlockPos(2, 1, 5));
+        // Blocks no other game test and nothing in the mod puts down: batches run side by side, and the count below
+        // reaches well past this template, where a neighbour's gold or dirt would be counted as this sword's.
+        Block theirsBlock = Blocks.RAW_GOLD_BLOCK;
+        Block lentBlock = Blocks.PACKED_MUD;
         List<BlockState> states = new ArrayList<>();
         BitSet theirs = new BitSet();
         for (int i = 0; i < 20; i++) {
-            states.add((i < 5 ? Blocks.GOLD_BLOCK : Blocks.DIRT).defaultBlockState());
+            states.add((i < 5 ? theirsBlock : lentBlock).defaultBlockState());
         }
         theirs.set(0, 5);
         double[] speed = new double[1];
@@ -251,15 +256,15 @@ public final class SwordhandFeatsGameTests {
         helper.runAtTickTime(120, () -> {
             helper.assertTrue(right(player).isEmpty() && player.getAttributeValue(Attributes.MOVEMENT_SPEED) == speed[0], "it was not let go of");
             AABB near = player.getBoundingBox().inflate(20.0D);
-            int gold = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(Blocks.GOLD_BLOCK.asItem())).stream()
+            int gold = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(theirsBlock.asItem())).stream()
                     .mapToInt(item -> item.getItem().getCount()).sum();
-            gold += helper.getLevel().getEntitiesOfClass(FallingBlockEntity.class, near, block -> block.getBlockState().is(Blocks.GOLD_BLOCK)).size();
-            int dirt = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(Blocks.DIRT.asItem())).size();
+            gold += helper.getLevel().getEntitiesOfClass(FallingBlockEntity.class, near, block -> block.getBlockState().is(theirsBlock)).size();
+            int dirt = helper.getLevel().getEntitiesOfClass(ItemEntity.class, near, item -> item.getItem().is(lentBlock.asItem())).size();
             for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-12, 0, -8)), helper.absolutePos(new BlockPos(16, 12, 24)))) {
-                gold += helper.getLevel().getBlockState(pos).is(Blocks.GOLD_BLOCK) ? 1 : 0;
-                dirt += helper.getLevel().getBlockState(pos).is(Blocks.DIRT) ? 1 : 0;
+                gold += helper.getLevel().getBlockState(pos).is(theirsBlock) ? 1 : 0;
+                dirt += helper.getLevel().getBlockState(pos).is(lentBlock) ? 1 : 0;
             }
-            helper.assertTrue(gold == 5, "five blocks of gold were theirs and " + gold + " came of them");
+            helper.assertTrue(gold == 5, "five blocks were theirs and " + gold + " came of them");
             helper.assertTrue(dirt == 0, "ground that was only lent came back as " + dirt);
             done(helper, player);
         });
