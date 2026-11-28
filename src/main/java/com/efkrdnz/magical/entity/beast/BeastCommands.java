@@ -60,7 +60,7 @@ public final class BeastCommands {
                     return each(c.getSource(), (b, p) -> b.storeForCapture(Math.min(amount, IroncladRules.storeCap(b.beastRank()))));
                 })));
         event.getDispatcher().register(Commands.literal("magical-debug").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("beast").then(bear).then(lion()).then(wolf()).then(arena()).then(versus())
+                .then(Commands.literal("beast").then(bear).then(lion()).then(wolf()).then(owl()).then(arena()).then(versus())
                         .then(Commands.literal("clear").executes(c -> {
                             int n = BeastArena.clear(c.getSource().getServer());
                             c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal("Arena cleared: " + n + " bodies"), true);
@@ -107,6 +107,38 @@ public final class BeastCommands {
         return wolves.size();
     }
 
+    // ------------------------------------------------------------------ the owl
+
+    private static final String[] OWL_MOVES = {"rake", "swoop", "volley", "screech", "wingeyes", "stillness", "snap", "perch"};
+
+    /**
+     * {@code owl <move>} makes every Rimeplume Owl within 32 blocks do that move now, at the nearest
+     * other body (or the player); {@code owl hunt} has each hunt only the player; {@code owl chill
+     * <0-1>} sets the chill of every body near each owl, so a frozen quarry can be had at once.
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> owl() {
+        LiteralArgumentBuilder<CommandSourceStack> owl = Commands.literal("owl");
+        for (String move : OWL_MOVES) {
+            owl.then(Commands.literal(move).executes(c -> eachOwl(c.getSource(), (o, p) -> o.force(move, quarry(o, p)))));
+        }
+        owl.then(Commands.literal("hunt").executes(c -> eachOwl(c.getSource(), (o, p) -> o.fixQuarry(p))));
+        owl.then(Commands.literal("chill").then(Commands.argument("value", DoubleArgumentType.doubleArg(0, 1))
+                .executes(c -> {
+                    double value = DoubleArgumentType.getDouble(c, "value");
+                    return eachOwl(c.getSource(), (o, p) -> Bodies.of(p.serverLevel(), net.minecraft.world.entity.LivingEntity.class,
+                            o.getBoundingBox().inflate(REACH), e -> e != o && FloorBeasts.mayHurt(o, e)).forEach(e -> o.setChill(e, value)));
+                })));
+        return owl;
+    }
+
+    private static int eachOwl(CommandSourceStack source, java.util.function.BiConsumer<RimeplumeOwlEntity, ServerPlayer> act)
+            throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        List<RimeplumeOwlEntity> owls = Bodies.of(player.serverLevel(), RimeplumeOwlEntity.class, player.getBoundingBox().inflate(REACH));
+        owls.forEach(o -> act.accept(o, player));
+        return owls.size();
+    }
+
     // ------------------------------------------------------------------ the lion
 
     private static final String[] LION_MOVES = {"swipe", "spit", "roar", "leap", "sun", "douse", "rush"};
@@ -139,7 +171,7 @@ public final class BeastCommands {
 
     // ------------------------------------------------------------------ the arena
 
-    private static final String[] KINDS = {"wolf", "bear", "lion", "golem"};
+    private static final String[] KINDS = {"wolf", "bear", "lion", "owl", "golem"};
     private static final String[] AGES = {"yearling", "prime", "grizzled"};
 
     private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> KIND_NAMES =
@@ -154,7 +186,7 @@ public final class BeastCommands {
      */
     private static LiteralArgumentBuilder<CommandSourceStack> arena() {
         LiteralArgumentBuilder<CommandSourceStack> arena = Commands.literal("arena");
-        for (String kind : new String[]{"wolf", "bear", "lion"}) {
+        for (String kind : new String[]{"wolf", "bear", "lion", "owl"}) {
             var rank = Commands.argument("rank", IntegerArgumentType.integer(1, 5))
                     .executes(c -> fight(c.getSource(), new Team(kind, rank(c, "rank"), 1, "prime"), new Team("golem", rank(c, "rank"), 1, "prime")));
             var beasts = Commands.argument("beasts", IntegerArgumentType.integer(1, 8))
@@ -206,6 +238,7 @@ public final class BeastCommands {
             String beast = switch (kind) {
                 case "wolf" -> "Thunderhorn Wolf";
                 case "bear" -> "Ironclad Bear";
+                case "owl" -> "Rimeplume Owl";
                 default -> "Ashmane Lion";
             };
             String older = age.equals("prime") ? "" : word(age) + " ";
@@ -222,7 +255,7 @@ public final class BeastCommands {
         String kind = com.mojang.brigadier.arguments.StringArgumentType.getString(c, side).toLowerCase(Locale.ROOT);
         if (!java.util.Arrays.asList(KINDS).contains(kind)) {
             throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(
-                    net.minecraft.network.chat.Component.literal("Unknown beast '" + kind + "': wolf, bear, lion or golem")).create();
+                    net.minecraft.network.chat.Component.literal("Unknown beast '" + kind + "': wolf, bear, lion, owl or golem")).create();
         }
         int count = counted ? IntegerArgumentType.getInteger(c, side + "Count") : 1;
         String age = aged ? com.mojang.brigadier.arguments.StringArgumentType.getString(c, side + "Age").toLowerCase(Locale.ROOT) : "prime";
@@ -244,6 +277,7 @@ public final class BeastCommands {
             case "wolf" -> MagicalEntities.THUNDERHORN_WOLF.get().create(level, why);
             case "lion" -> MagicalEntities.ASHMANE_LION.get().create(level, why);
             case "bear" -> MagicalEntities.IRONCLAD_BEAR.get().create(level, why);
+            case "owl" -> MagicalEntities.RIMEPLUME_OWL.get().create(level, why);
             default -> net.minecraft.world.entity.EntityType.IRON_GOLEM.create(level, why);
         };
         if (mob instanceof ThunderhornWolfEntity wolf) {
@@ -255,6 +289,9 @@ public final class BeastCommands {
         } else if (mob instanceof AshmaneLionEntity lion) {
             lion.setAge(age, true);
             lion.setRank(team.rank(), true);
+        } else if (mob instanceof RimeplumeOwlEntity owl) {
+            owl.setAge(age, true);
+            owl.setRank(team.rank(), true);
         } else if (mob instanceof net.minecraft.world.entity.animal.IronGolem golem) {
             // A golem knows only what vanilla calls an enemy; in the arena it fights the other side.
             ((com.efkrdnz.magical.mixin.MobGoalsAccessor) golem).magical$targetSelector().addGoal(0, BeastArena.foeGoal(golem));

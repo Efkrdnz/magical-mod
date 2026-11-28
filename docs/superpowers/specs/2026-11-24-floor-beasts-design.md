@@ -285,6 +285,15 @@ below full. The heat field reaches 3 + scale blocks. Physical share 0.5 for the 
 | IV Ancient | False eyes on both wings: three gazes. **Turns its head** the moment you cast behind it. |
 | V Apex | Whiteout: only its eyes show. Immune to cold. **Signature, Dead Stillness:** all that has not moved for a second and a half is frozen solid. |
 
+**Built 2026-11-28.** The gaze is a cone where the head points (it turns at a rank's rate, so
+circling outruns it), and each body carries a chill: watched and still it climbs, moving drains it
+in a second. It slows (an attribute, so players too), frosts the screen, and from the Dire freezes
+and bites. The Feral's only slows. It gazes only standing; out of its sight it flies to a perch that
+can see you. The Dire's quills stick in the ground as ice; the Elder's slick ground is real packed
+ice, borrowed and given back; the Elder also screeches, shattering what it froze; the Ancient's
+wing eyes are two more cones while they are open; Dead Stillness roots what stood still in a block
+of ice. Heights 0.9 to 3.3 blocks to the head.
+
 ## 6. Tidemaw Crocodile (hunter)
 **The animal:** waits unseen in water, drags, and rolls.
 **The rule:** it brings its own pools, and cannot be hit while under one.
@@ -414,7 +423,7 @@ the ground), Galestoop Falcon (dives from out of sight), Veil Fox (is not where 
 3. **Ages** (section "Ages"): `BeastAge` in the pure core, then on the wolf - numbers, habits,
    size, posture, glow, and placeholder coats until the painted ones arrive.
 4. **Ironclad Bear**, all five ranks and three ages: directional armour. Built 2026-11-27.
-5. The rest in any order, two or three at a time. The Ashmane Lion was built 2026-11-27.
+5. The rest in any order, two or three at a time. The Ashmane Lion was built 2026-11-27, the Rimeplume Owl 2026-11-28.
 6. **The arena and the showpieces** (2026-11-27, asked for after the lion): two sides of any beast
    (and golems) set on each other with a health bar a side and the winner said
    (`/magical-debug beast versus`), and one big move each: the wolf's **Bolt Lance** (it becomes its

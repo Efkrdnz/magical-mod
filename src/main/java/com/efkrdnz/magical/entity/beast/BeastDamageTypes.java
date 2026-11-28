@@ -31,12 +31,28 @@ public final class BeastDamageTypes {
 
     public static final int FIRE_NATURES = SpellNature.mask(SpellNature.COMBUSTION, SpellNature.HEAT);
 
+    /**
+     * A beast's cold (the Rimeplume Owl's gaze, quills and screech): vanilla freezing's death message
+     * and its {@code is_freezing} tag, so what does not freeze is spared what freezing spares. Its
+     * nature is COLD.
+     */
+    public static final ResourceKey<DamageType> BEAST_FROST = ResourceKey.create(Registries.DAMAGE_TYPE,
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "beast_frost"));
+
+    public static final int FROST_NATURES = SpellNature.COLD.bit();
+
     private BeastDamageTypes() {
     }
 
     /** {@code direct} is the ember, the burning ground or the ring that landed, or null for the beast itself. */
     public static DamageSource fire(ServerLevel level, Entity direct, Entity beast) {
         return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BEAST_FIRE),
+                direct == null ? beast : direct, beast);
+    }
+
+    /** {@code direct} is the quill or shard that landed, or null for the owl itself. */
+    public static DamageSource frost(ServerLevel level, Entity direct, Entity beast) {
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BEAST_FROST),
                 direct == null ? beast : direct, beast);
     }
 

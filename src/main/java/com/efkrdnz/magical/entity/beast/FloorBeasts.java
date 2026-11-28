@@ -66,6 +66,9 @@ public final class FloorBeasts {
         if (source.is(BeastDamageTypes.BEAST_LIGHTNING)) {
             return BeastDamageTypes.LIGHTNING_NATURES;
         }
+        if (source.is(BeastDamageTypes.BEAST_FROST)) {
+            return BeastDamageTypes.FROST_NATURES;
+        }
         ResourceLocation skill = Apex.skillOf(source);
         if (skill != null) {
             int natures = SpaceMagic.natures(skill, "");
@@ -79,6 +82,9 @@ public final class FloorBeasts {
         if (source.is(DamageTypeTags.IS_FIRE)) {
             return SpellNature.mask(SpellNature.COMBUSTION, SpellNature.HEAT);
         }
+        if (source.is(DamageTypeTags.IS_FREEZING)) {
+            return SpellNature.COLD.bit();
+        }
         Entity direct = source.getDirectEntity();
         return direct != null && direct != source.getEntity() ? SpaceMagic.naturesOf(direct) : 0;
     }
@@ -88,7 +94,7 @@ public final class FloorBeasts {
      * lightning, or something a spell body threw. A blade, an arrow, a fall or a blast is not.
      */
     public static boolean isMagic(DamageSource source) {
-        if (Apex.skillOf(source) != null || source.is(BeastDamageTypes.BEAST_LIGHTNING)
+        if (Apex.skillOf(source) != null || source.is(BeastDamageTypes.BEAST_LIGHTNING) || source.is(BeastDamageTypes.BEAST_FROST)
                 || source.is(net.neoforged.neoforge.common.Tags.DamageTypes.IS_MAGIC)) {
             return true;
         }

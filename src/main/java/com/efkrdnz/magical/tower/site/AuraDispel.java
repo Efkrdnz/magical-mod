@@ -76,7 +76,7 @@ public final class AuraDispel {
             "training_dummy", "magic_opponent", "unwaking_god",
             "sleeper", "wrenched_item", "thrown_shell",
             // A floor beast is an animal, not a spell: its bolts and trails are dispelled, it is not.
-            "thunderhorn_wolf", "ironclad_bear", "ashmane_lion");
+            "thunderhorn_wolf", "ironclad_bear", "ashmane_lion", "rimeplume_owl");
 
     /** How often the Mind's scenes are looked over for one that reaches into the aura. */
     private static final int SCENE_SWEEP = 10;

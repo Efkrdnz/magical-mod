@@ -551,6 +551,29 @@ public final class MagicalEntities {
                     .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
                     .build(key("lion_fire")));
 
+    /** The fifth floor beast. Base box on the body, not the wings, at scale 1 (1.94 to the top of the head). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.RimeplumeOwlEntity>> RIMEPLUME_OWL = ENTITY_TYPES.register(
+            "rimeplume_owl",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.RimeplumeOwlEntity>of(com.efkrdnz.magical.entity.beast.RimeplumeOwlEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.9F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("rimeplume_owl")));
+
+    /** A Rimeplume's ice quill, in flight or stuck in the ground. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IceQuillEntity>> ICE_QUILL = ENTITY_TYPES.register(
+            "ice_quill",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IceQuillEntity>of(com.efkrdnz.magical.entity.beast.IceQuillEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("ice_quill")));
+
+    /** The ice a body is frozen solid in. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.FrostShellEntity>> FROST_SHELL = ENTITY_TYPES.register(
+            "frost_shell",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.FrostShellEntity>of(com.efkrdnz.magical.entity.beast.FrostShellEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("frost_shell")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummyEntity>> TRAINING_DUMMY = ENTITY_TYPES.register(
             "training_dummy",
             () -> EntityType.Builder.<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)

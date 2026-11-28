@@ -87,6 +87,24 @@ LION = {
 BEASTS["ashmane_lion"] = LION
 BEASTS["ashmane_lion_apex"] = LION
 
+# The Rimeplume Owl: slate feathers on one UV for the base and the Apex's whiteout. The mask and
+# the eyes are left alone (the eyes are bright and saturated; coat() skips them).
+OWL = {
+    "grey": [
+        (whole(0, 28, 13, 10, 10), 0.55),   # the head
+        (whole(140, 75, 11, 1, 7), 0.60),   # the brow
+        (whole(216, 62, 12, 9, 1), 0.35),   # the face
+    ],
+    "frost": [
+        (top(140, 0, 14, 11, 12), 0.55),    # the back
+        (top(0, 48, 15, 4, 10), 0.55),      # the mantle
+        (top(110, 28, 12, 6, 11), 0.45),    # the belly
+    ],
+    "scars": sides(140, 0, 14, 11, 12) + sides(0, 0, 2, 16, 12) + sides(30, 0, 2, 16, 12),
+}
+BEASTS["rimeplume_owl"] = OWL
+BEASTS["rimeplume_owl_apex"] = OWL
+
 SILVER = (176, 182, 190)
 
 

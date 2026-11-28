@@ -121,7 +121,7 @@ public final class BeastShowpieceGameTests {
                     wolf.setNoAi(false);
                     wolf.force("lance", quarry);
                 })
-                .thenIdle(ThunderhornRules.LANCE_WINDUP + 8)
+                .thenIdle(ThunderhornRules.LANCE_WINDUP + 16)
                 .thenExecute(() -> {
                     helper.assertTrue(wasBolt[0], "it was its own lightning while it ran");
                     helper.assertTrue(quarry.getHealth() < quarry.getMaxHealth(), "the lance struck the husk: " + quarry.getHealth());

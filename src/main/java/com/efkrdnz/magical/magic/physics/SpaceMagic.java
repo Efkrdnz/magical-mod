@@ -192,6 +192,9 @@ public final class SpaceMagic {
         if (natures == 0 && source.is(com.efkrdnz.magical.entity.beast.BeastDamageTypes.BEAST_FIRE)) {
             natures = com.efkrdnz.magical.entity.beast.BeastDamageTypes.FIRE_NATURES;
         }
+        if (natures == 0 && source.is(com.efkrdnz.magical.entity.beast.BeastDamageTypes.BEAST_FROST)) {
+            natures = com.efkrdnz.magical.entity.beast.BeastDamageTypes.FROST_NATURES;
+        }
         if (natures == 0 || SpellNature.MYTHIC.in(natures)) {
             return 1.0F;
         }
