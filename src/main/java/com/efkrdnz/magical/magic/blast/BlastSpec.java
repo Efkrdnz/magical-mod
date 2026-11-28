@@ -24,10 +24,10 @@ import com.efkrdnz.magical.magic.MagicAttribute;
 public record BlastSpec(MagicAttribute attribute, float power, float radius, float destruction, float visualSize) {
     public static final float MAX_POWER = 1000.0F;
     public static final float MIN_RADIUS = 0.5F;
-    public static final float MAX_RADIUS = 48.0F;
-    public static final float MAX_DESTRUCTION = 12.0F;
+    public static final float MAX_RADIUS = 96.0F;
+    public static final float MAX_DESTRUCTION = 40.0F;
     public static final float MIN_VISUAL = 0.25F;
-    public static final float MAX_VISUAL = 32.0F;
+    public static final float MAX_VISUAL = 48.0F;
 
     public BlastSpec {
         if (attribute == null) {

@@ -46,8 +46,9 @@ public record BlastLook(int core, int flame, int rim, int smoke, float smokeDens
         put(MagicAttribute.WATER, 0xF2FCFF, 0x5BC0FF, 0x1A5BB0, 0xDCEEFF, 0.70F, Feature.DOME);
         put(MagicAttribute.SPATIAL, 0xFFFFFF, 0x9AE6FF, 0x5A4CFF, 0x10142A, 0.00F, Feature.LENS, Feature.RAYS);
         put(MagicAttribute.SOUL, 0xF2FCFF, 0x8FE8FF, 0x2F7A9C, 0x34454F, 0.35F, Feature.PILLAR);
-        put(MagicAttribute.DIVINE, 0xFFFFFF, 0xFFE17A, 0xFFA82E, 0xFFF0CC, 0.25F, Feature.PILLAR, Feature.RAYS);
-        put(MagicAttribute.DARK, 0xE6CCFF, 0x8A4DFF, 0x3A1060, 0x0C0512, 1.00F, Feature.INVERTED, Feature.LENS, Feature.DOME);
+        // Pure light: no cloud at all.
+        put(MagicAttribute.DIVINE, 0xFFFFFF, 0xFFE17A, 0xFFA82E, 0xFFF0CC, 0.0F, Feature.PILLAR, Feature.RAYS);
+        put(MagicAttribute.DARK, 0xE6CCFF, 0x8A4DFF, 0x3A1060, 0x0C0512, 1.00F, Feature.INVERTED, Feature.LENS);
         put(MagicAttribute.BLOOD, 0xFFD6D6, 0xE01834, 0x6A0010, 0x3A0008, 0.85F, Feature.DOME);
         put(MagicAttribute.CHAOS, 0xFFFFFF, 0xFF4FD8, 0x3FFFE0, 0x2A1030, 0.40F, Feature.GLITCH, Feature.RAYS);
         put(MagicAttribute.PRIMORDIAL, 0xFFF0C0, 0xE0A050, 0x7A5A2A, 0x6A5A42, 1.00F, Feature.HEAVY_DEBRIS, Feature.MUSHROOM);

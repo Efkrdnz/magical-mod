@@ -48,8 +48,11 @@ float blastFbm(vec3 p) {
     return sum / 0.9375;
 }
 
-// Cloud of billowing cells: fbm warped by itself, which is what turns blobs into boiling.
+// Cloud of billowing cells: fbm warped by itself, which is what turns blobs into boiling. Two fbm
+// calls, not three: the warp is one fbm turned into a direction, which looks the same and costs a
+// third less on the big billboards a nuke fills the screen with.
 float blastBillow(vec3 p) {
-    vec3 warp = vec3(blastFbm(p + vec3(0.0, 3.1, 0.0)), blastFbm(p + vec3(5.2, 1.3, 2.8)), 0.0);
+    float w = blastFbm(p + vec3(0.0, 3.1, 0.0));
+    vec3 warp = vec3(cos(w * 6.2831), sin(w * 6.2831), 0.0) * w;
     return blastFbm(p + 1.6 * warp);
 }

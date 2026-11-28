@@ -85,6 +85,26 @@ final class BlastPainter {
                 kind, seed, param, rgb, strength);
     }
 
+    /** A square of half-side {@code half} round {@code at}, spanned by {@code u} and {@code v} (unit, square to each other). */
+    void plane(Vector3f at, float half, Vector3f u, Vector3f v, int kind, int seed, float param, int rgb, float strength) {
+        if (strength <= 0.003F || half <= 0.0F) {
+            return;
+        }
+        Vector3f du = new Vector3f(u).mul(half);
+        Vector3f dv = new Vector3f(v).mul(half);
+        quad(new Vector3f(at).sub(du).sub(dv), new Vector3f(at).add(du).sub(dv),
+                new Vector3f(at).add(du).add(dv), new Vector3f(at).sub(du).add(dv), kind, seed, param, rgb, strength);
+    }
+
+    /** An upright panel from {@code a} to {@code b} on the floor, {@code height} tall: u along it, v up it. */
+    void panel(Vector3f a, Vector3f b, float height, int kind, int seed, float param, int rgb, float strength) {
+        if (strength <= 0.003F || height <= 0.0F) {
+            return;
+        }
+        quad(new Vector3f(a), new Vector3f(b), new Vector3f(b).add(0.0F, height, 0.0F), new Vector3f(a).add(0.0F, height, 0.0F),
+                kind, seed, param, rgb, strength);
+    }
+
     /**
      * Four corners in order: (u0,v0) (u1,v0) (u1,v1) (u0,v1). For a ribbon the first and last are at
      * its start, so u runs along it and v across.

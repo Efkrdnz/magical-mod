@@ -6,7 +6,8 @@
 // The light of a magical explosion: additive, so colour is light and alpha how much of it.
 // Kinds (MagicExplosionRenderer): 0 the flash, 1 a fireball lobe's body, 2 its white heart,
 // 3 the halo round it, 4 the shock front, 5 the ring on the ground, 6 a ray, 7 a ring of glyphs,
-// 8 a pillar. The parameter is the heat (1 white-hot, 0 cooled) for 1-3, unused elsewhere.
+// 8 a pillar, 9 a black hole's accretion disk (its parameter above a half: draw only the near half,
+// which goes over the hole; v runs away from the eye). The parameter is the heat (1 white-hot, 0 cooled) for 1-3, unused elsewhere.
 
 uniform float GameTime;
 uniform vec4 ColorModulator;
@@ -109,6 +110,21 @@ void main() {
         }
         color = mix(tint, vec3(1.0), 0.25);
         amount = (rules + glyph * 0.9);
+    } else if (b.kind > 8.5) {
+        // An accretion disk: a hot ring of matter round the hole, streaming round it, brightest at its
+        // inner edge, Doppler-bright on the side coming toward us.
+        if (b.param > 0.5 && b.q.y > 0.5) {
+            discard;
+        }
+        float a = atan(p.y, p.x);
+        float inner = 0.34;
+        float band = smoothstep(inner - 0.02, inner + 0.04, r) * (1.0 - smoothstep(0.7, 1.0, r));
+        float stream = blastNoise(vec3(a * 3.0 + 6.0 / max(r, 0.2) - t * 0.35, r * 9.0, b.seed));
+        float streaks = 0.45 + 0.75 * stream;
+        float hot = exp(-(r - inner) * 9.0);
+        float doppler = 0.65 + 0.55 * cos(a);
+        color = mix(tint, vec3(1.0, 0.92, 0.8), hot * 0.7) * (0.5 + hot) * doppler;
+        amount = band * streaks * (0.6 + 0.8 * hot);
     } else {
         // A pillar: a column of light, a hot thread up its middle, shimmering as it rises.
         float across = b.q.y * 2.0 - 1.0;

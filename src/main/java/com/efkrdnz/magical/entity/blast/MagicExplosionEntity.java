@@ -5,7 +5,8 @@ import com.efkrdnz.magical.magic.blast.BlastCrater;
 import com.efkrdnz.magical.magic.blast.BlastSpec;
 import com.efkrdnz.magical.magic.blast.BlastTimeline;
 import com.efkrdnz.magical.magic.blast.MagicExplosionService;
-import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
@@ -24,8 +26,9 @@ import net.minecraft.world.phys.AABB;
  * unloaded is over. The spec rides the synced data, so every client draws the same blast from its
  * own copy of {@link BlastTimeline}; nothing else is sent.
  *
- * <p>The server bursts it at the end of the charge ({@link MagicExplosionService#detonate}) and then
- * breaks its crater a slice a tick, nearest first, from the queue the bang planned.
+ * <p>The server plays its whole sequence from here ({@link MagicExplosionService#tick}): the charge,
+ * the bang, the front sweeping out over the bodies gathered at the bang, the afterwind, a collapse
+ * and its snap, a lingering cloud's bites, and the crater cut a budgeted slice a tick.
  */
 public final class MagicExplosionEntity extends Entity {
     private static final EntityDataAccessor<Integer> ATTRIBUTE = SynchedEntityData.defineId(MagicExplosionEntity.class, EntityDataSerializers.INT);
@@ -38,8 +41,18 @@ public final class MagicExplosionEntity extends Entity {
 
     @Nullable
     private UUID owner;
-    /** The cells still to break, nearest first; server only. */
-    private final ArrayDeque<BlastCrater.Cell> crater = new ArrayDeque<>();
+    /** The crater being cut, or null; server only. */
+    @Nullable
+    private BlastCrater.Field crater;
+    /** Bodies the front has still to reach, nearest first; server only, gathered at the bang. */
+    private final List<LivingEntity> waiting = new ArrayList<>();
+    /** How many blasts led to this one: a Cascade's own blasts set off no more. */
+    private int generation;
+    /** What this blast has cost the server thread, for {@code /magical-debug blast stats}. */
+    private long spentNanos;
+    private long worstNanos;
+    private int ticksSpent;
+    private int broken;
     private BlastSpec cachedSpec;
     private BlastTimeline cachedTimeline;
     /** Client only: the drawing's first-tick findings (the ground under it, the blocks it will throw). */
@@ -112,8 +125,29 @@ public final class MagicExplosionEntity extends Entity {
         return server.getEntity(owner);
     }
 
-    public ArrayDeque<BlastCrater.Cell> crater() {
+    @Nullable
+    public BlastCrater.Field crater() {
         return crater;
+    }
+
+    public void crater(@Nullable BlastCrater.Field field) {
+        this.crater = field;
+    }
+
+    public List<LivingEntity> waiting() {
+        return waiting;
+    }
+
+    public void broke(int blocks) {
+        broken += blocks;
+    }
+
+    public int generation() {
+        return generation;
+    }
+
+    public void generation(int generation) {
+        this.generation = generation;
     }
 
     @Override
@@ -123,16 +157,20 @@ public final class MagicExplosionEntity extends Entity {
             return;
         }
         int age = tickCount - 1 - timeline().chargeTicks();
-        ServerLevel server = (ServerLevel) level();
-        if (age < 0) {
-            MagicExplosionService.charging(server, this, age);
-        } else if (age == 0) {
-            MagicExplosionService.detonate(server, this);
+        long start = System.nanoTime();
+        int brokenBefore = broken;
+        MagicExplosionService.tick((ServerLevel) level(), this, age);
+        long spent = System.nanoTime() - start;
+        if (spent > 10_000_000L) {
+            com.efkrdnz.magical.magic.blast.BlastStats.slow(this, age, spent, broken - brokenBefore);
         }
-        if (age >= 0 && !crater.isEmpty()) {
-            MagicExplosionService.breakSome(server, this);
-        }
-        if (age >= timeline().lifeTicks() && crater.isEmpty()) {
+        spentNanos += spent;
+        worstNanos = Math.max(worstNanos, spent);
+        ticksSpent++;
+        boolean digging = crater != null && !crater.done();
+        if (age >= timeline().lifeTicks() && !digging) {
+            waiting.clear();
+            com.efkrdnz.magical.magic.blast.BlastStats.report(this, spentNanos, worstNanos, ticksSpent, broken);
             discard();
         }
     }
@@ -140,7 +178,10 @@ public final class MagicExplosionEntity extends Entity {
     /** Everything the renderer can draw, for culling. */
     public AABB cullingBounds() {
         double r = timeline().reach();
-        return new AABB(getX() - r, getY() - r * 0.5D, getZ() - r, getX() + r, getY() + r * 1.4D, getZ() + r);
+        // A pillar of light stands far above everything else a blast draws.
+        double up = com.efkrdnz.magical.magic.blast.BlastLook.of(spec().attribute())
+                .has(com.efkrdnz.magical.magic.blast.BlastLook.Feature.PILLAR) ? r * 2.8D : r * 1.4D;
+        return new AABB(getX() - r, getY() - r * 0.5D, getZ() - r, getX() + r, getY() + up, getZ() + r);
     }
 
     @Override

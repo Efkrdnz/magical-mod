@@ -49,8 +49,9 @@ public record BlastNature(
         // Space folds in on itself first, then lets go.
         put(MagicAttribute.SPATIAL, new BlastNature(0.8F, 1.1F, true, 16, 0, false, 0.0F, 1.0F, Affliction.NAUSEA, 60, false));
         put(MagicAttribute.SOUL, new BlastNature(0.7F, 0.5F, false, 0, 0, false, 0.0F, 1.0F, Affliction.WEAKEN, 120, false));
-        put(MagicAttribute.DIVINE, new BlastNature(1.0F, 0.8F, false, 0, 0, false, 0.0F, 1.6F, Affliction.GLOW, 160, false));
-        put(MagicAttribute.DARK, new BlastNature(0.9F, 1.0F, true, 12, 0, false, 0.0F, 1.0F, Affliction.WITHER, 100, false));
+        put(MagicAttribute.DIVINE, new BlastNature(1.0F, 0.8F, false, 0, 0, false, 0.0F, 2.0F, Affliction.GLOW, 160, false));
+        // Dark does not charge: it collapses after the bang (BlastSignature.COLLAPSE).
+        put(MagicAttribute.DARK, new BlastNature(0.9F, 1.0F, false, 0, 0, false, 0.0F, 1.0F, Affliction.WITHER, 100, false));
         put(MagicAttribute.BLOOD, new BlastNature(0.8F, 0.7F, false, 0, 0, false, 0.25F, 1.0F, Affliction.WEAKEN, 60, false));
         put(MagicAttribute.CHAOS, new BlastNature(1.4F, 1.0F, false, 0, 0, false, 0.0F, 1.0F, Affliction.NAUSEA, 80, true));
         // The world's own blast: it is mostly ground thrown.

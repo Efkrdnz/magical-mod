@@ -4,10 +4,12 @@
 // mode moves where it is read from: the picture behind the shock is refracted, not painted.
 // BlastMode 0: the shock shell, a ring on a billboard (BlastA = ring, thickness, push in blocks,
 // distance to the camera). 1: an implosion's lens, the picture drawn in toward the middle and, for a
-// dark blast, swallowed there (BlastA = -, -, pull, distance; BlastB.w how dark). 2: heat haze over the
+// dark blast, swallowed there (BlastA = -, -, pull, distance; BlastB.w how dark) - or, with BlastA.x
+// the hole's share of the quad, a black hole's lens (BlastA = hole, quad half, strength, distance). 2: heat haze over the
 // fireball (BlastA = -, -, push, distance). 3: the shock passing over the camera, the whole screen
-// rippling once (BlastA = phase 0..1, -, push in pixels a screen height, -). BlastB.rgb tints the
-// front where it is thickest, BlastB.w how much.
+// rippling once (BlastA = phase 0..1, -, push in pixels a screen height, -). 4: Radiance's whiteout
+// (BlastB = the white and how much of it). 5: the dim inside a black cloud (BlastB.w how dark).
+// Otherwise BlastB.rgb tints the front where it is thickest, BlastB.w how much.
 uniform sampler2D Sampler0;
 uniform vec2 ScreenSize;
 uniform int BlastMode;
@@ -73,12 +75,27 @@ void main() {
         if (r > 1.0) {
             discard;
         }
-        float k = (1.0 - r);
-        float pull = BlastA.z * k * k * (0.4 + 0.6 * r) * 3.0;
-        px = pixels(dir * pull, BlastA.w);
-        split = 0.25 * k;
-        dark = BlastB.w * smoothstep(0.55, 0.0, r);
-        glow = exp(-abs(r - 0.55) * 18.0) * 0.6;
+        float hole = BlastA.x;
+        if (hole > 0.0) {
+            // A black hole's lens. The hole itself is left alone - it is black because nothing comes
+            // out of it - and outside it each pixel shows what lies nearer the hole, never inside it:
+            // the world bends round the edge into a bright stretched ring. BlastA.y is the quad's half
+            // in blocks, BlastA.z the strength in blocks.
+            if (r <= hole) {
+                px = vec2(0.0);
+            } else {
+                float bend = min(r - hole, (BlastA.z / max(BlastA.y, 0.01)) * hole / r);
+                px = pixels(-dir * bend * BlastA.y, BlastA.w) * smoothstep(1.0, 0.6, r);
+                split = 0.12 * smoothstep(hole * 2.5, hole, r);
+            }
+        } else {
+            float k = (1.0 - r);
+            float pull = BlastA.z * k * k * (0.4 + 0.6 * r) * 3.0;
+            px = pixels(dir * pull, BlastA.w);
+            split = 0.25 * k;
+            dark = BlastB.w * smoothstep(0.55, 0.0, r);
+            glow = exp(-abs(r - 0.55) * 18.0) * 0.6;
+        }
     } else if (BlastMode == 2) {
         if (r > 1.0) {
             discard;
@@ -86,6 +103,10 @@ void main() {
         float mask = smoothstep(1.0, 0.3, r);
         vec2 n = vec2(noise(local * 5.0 + vec2(0.0, -BlastTime * 3.0)), noise(local * 5.0 + vec2(7.3, -BlastTime * 3.4))) - 0.5;
         px = pixels(n * BlastA.z * mask, BlastA.w);
+    } else if (BlastMode >= 4) {
+        // 4: Radiance's whiteout, the screen washed toward BlastB.rgb by BlastB.w. 5: inside a black
+        // cloud, the world dimmed by BlastB.w, most at the edges of the view.
+        px = vec2(0.0);
     } else {
         // The whole screen, once, as the front goes by.
         vec2 uv = gl_FragCoord.xy / ScreenSize - 0.5;
@@ -96,6 +117,16 @@ void main() {
         split = 0.2;
     }
     vec3 color = behind(px, split);
+    if (BlastMode == 4) {
+        fragColor = vec4(mix(color, BlastB.rgb, clamp(BlastB.w, 0.0, 1.0)), 1.0);
+        return;
+    }
+    if (BlastMode == 5) {
+        vec2 uv = gl_FragCoord.xy / ScreenSize - 0.5;
+        float edge = 0.55 + 0.45 * smoothstep(0.15, 0.75, length(uv));
+        fragColor = vec4(color * (1.0 - clamp(BlastB.w * edge, 0.0, 0.95)), 1.0);
+        return;
+    }
     color = mix(color, BlastB.rgb, clamp(glow * BlastB.w, 0.0, 0.6));
     color *= 1.0 - clamp(dark, 0.0, 0.95);
     fragColor = vec4(color, 1.0);

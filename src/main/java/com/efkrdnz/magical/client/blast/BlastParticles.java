@@ -5,6 +5,7 @@ import com.efkrdnz.magical.entity.blast.MagicExplosionEntity;
 import com.efkrdnz.magical.magic.MagicAttribute;
 import com.efkrdnz.magical.magic.blast.BlastLook;
 import com.efkrdnz.magical.magic.blast.BlastLook.Feature;
+import com.efkrdnz.magical.magic.blast.BlastSignature;
 import com.efkrdnz.magical.magic.blast.BlastTimeline;
 import com.efkrdnz.magical.magic.visual.AccentPlan;
 import com.efkrdnz.magical.particle.TintedParticleOptions;
@@ -39,7 +40,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  */
 @EventBusSubscriber(modid = MagicalMod.MODID, value = Dist.CLIENT)
 public final class BlastParticles {
-    private static final double FARTHEST_SQR = 96.0D * 96.0D;
+    /** Past this nothing is thrown at all; nearer, less the further away (Emitter.lod). */
+    private static final double FARTHEST = 160.0D;
     /** A blast this big throws this many times a two-block blast's matter, at most. */
     private static final float MOST_SCALE = 3.5F;
 
@@ -64,9 +66,11 @@ public final class BlastParticles {
                     return;
                 }
             }
-            if (minecraft.gameRenderer.getMainCamera().getPosition().distanceToSqr(blast.position()) > FARTHEST_SQR) {
+            double far = minecraft.gameRenderer.getMainCamera().getPosition().distanceTo(blast.position());
+            if (far > FARTHEST + blast.spec().visualSize()) {
                 continue;
             }
+            emit.lod(far - blast.spec().visualSize());
             tick(emit, blast, memo);
         }
     }
@@ -90,10 +94,114 @@ public final class BlastParticles {
         } else if (age < 6) {
             embers(emit, c, size, Math.round(4 * scale), look, attribute, 0.6D);
         }
-        if (age > 2 && age < t.lifeTicks() * 0.7F && look.smokeDensity() > 0.2F && emit.random.nextFloat() < 0.5F * look.smokeDensity()) {
+        if (age > 2 && age < t.lifeTicks() * 0.7F && look.smokeDensity() > 0.2F && !t.collapses()
+                && emit.random.nextFloat() < 0.5F * look.smokeDensity()) {
             float radius = t.fireballRadius(age);
             Vec3 at = c.add(emit.jitter(radius), t.rise(age) * 0.8D + emit.jitter(radius * 0.5D), emit.jitter(radius));
             emit.emit(new TintedParticleOptions(MagicalParticles.WISP.get(), look.smoke(), 1.2F + 0.4F * size), at, emit.jitter(0.03D), 0.04D, emit.jitter(0.03D));
+        }
+        sequence(emit, blast, t, age, c, size, scale, look, memo);
+    }
+
+    /** What each attribute's own sequence throws while it plays out. */
+    private static void sequence(Emitter emit, MagicExplosionEntity blast, BlastTimeline t, int age, Vec3 c, float size, float scale,
+                                 BlastLook look, BlastMemo memo) {
+        Vec3 floor = Float.isNaN(memo.groundDrop) ? null : c.subtract(0.0D, memo.groundDrop - 0.1D, 0.0D);
+        switch (t.signature().kind()) {
+            case INFERNO -> {
+                // Embers raining out of the cloud once the front has passed, and dust dragged back in by the afterwind.
+                if (age > t.shockTicks() && age < t.lifeTicks() * 0.75F) {
+                    float radius = t.fireballRadius(age) * 1.6F;
+                    double top = t.rise(age) * 1.1D + t.fireballRadius(age) * 0.3D;
+                    for (int i = 0; i < Math.round(2 * scale); i++) {
+                        Vec3 at = c.add(emit.jitter(radius), top, emit.jitter(radius));
+                        emit.emit(i % 3 == 0 ? ParticleTypes.FALLING_LAVA : ParticleTypes.FLAME, at, emit.jitter(0.02D), -0.05D, emit.jitter(0.02D));
+                    }
+                }
+                float wind = t.afterwind(age);
+                if (wind > 0.1F && floor != null) {
+                    double r = size * 2.5D;
+                    for (int i = 0; i < Math.round(3 * scale * wind); i++) {
+                        double a = emit.random.nextDouble() * Math.PI * 2.0D;
+                        Vec3 at = floor.add(Math.cos(a) * r, 0.2D, Math.sin(a) * r);
+                        emit.emit(ParticleTypes.POOF, at, -Math.cos(a) * 0.35D * wind, 0.03D, -Math.sin(a) * 0.35D * wind);
+                    }
+                }
+            }
+            case RADIANCE -> {
+                // Motes of light drifting up out of the place it struck.
+                if (age > 2 && age < t.lifeTicks() * 0.6F) {
+                    for (int i = 0; i < Math.round(2 * scale); i++) {
+                        Vec3 at = c.add(emit.jitter(size * 2.0D), emit.jitter(size * 0.5D), emit.jitter(size * 2.0D));
+                        emit.emit(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.WAX_ON, at, 0.0D, 0.04D + emit.random.nextDouble() * 0.04D, 0.0D);
+                    }
+                }
+            }
+            case COLLAPSE -> {
+                float k = t.collapse(age);
+                if (k > 0.0F && k < 1.0F) {
+                    // The ground it is eating and the light it bends, spiralling in.
+                    double from = t.cloudRadius(t.collapseStart()) * (1.1D - 0.5D * k);
+                    for (int i = 0; i < Math.round((3 + 6 * k) * scale); i++) {
+                        double a = emit.random.nextDouble() * Math.PI * 2.0D;
+                        Vec3 out = new Vec3(Math.cos(a), emit.jitter(0.3D), Math.sin(a));
+                        Vec3 at = c.add(out.scale(from));
+                        Vec3 v = out.scale(-from / 14.0D).add(new Vec3(-Math.sin(a), 0.0D, Math.cos(a)).scale(from / 10.0D));
+                        ParticleOptions options = (i % 3 == 0 && memo.palette.length > 0)
+                                ? new BlockParticleOption(ParticleTypes.BLOCK, memo.palette[emit.random.nextInt(memo.palette.length)])
+                                : i % 3 == 1 ? ParticleTypes.REVERSE_PORTAL : new TintedParticleOptions(MagicalParticles.MOTE.get(), look.flame(), 0.8F);
+                        emit.emit(options, at, v.x, v.y, v.z);
+                    }
+                }
+                if (age == t.snapAge()) {
+                    embers(emit, c, size, Math.round(30 * scale), look, MagicAttribute.DARK, 1.4D);
+                }
+            }
+            case QUAKE -> {
+                // The ground torn up in a ring as the front runs out along it.
+                if (floor != null && !t.frontDone(age)) {
+                    double r = t.groundRadius(age);
+                    int count = Math.round(10 * scale);
+                    for (int i = 0; i < count; i++) {
+                        double a = (i + emit.random.nextDouble()) * Math.PI * 2.0D / count;
+                        Vec3 at = floor.add(Math.cos(a) * r, 0.0D, Math.sin(a) * r);
+                        ParticleOptions options = memo.floor != null && memo.palette.length > 0
+                                ? new BlockParticleOption(ParticleTypes.BLOCK, memo.palette[i % memo.palette.length]) : ParticleTypes.DUST_PLUME;
+                        emit.emit(options, at, Math.cos(a) * 0.1D, 0.45D + emit.random.nextDouble() * 0.35D, Math.sin(a) * 0.1D);
+                    }
+                }
+            }
+            case DELUGE -> {
+                // Spray off the crest of the wall.
+                if (floor != null && t.groundFade(age) > 0.05F) {
+                    double r = t.groundRadius(age) * 0.82D;
+                    double height = size * (1.3D - 0.9D * Math.min(1.0D, age / t.groundTicks()));
+                    for (int i = 0; i < Math.round(8 * scale); i++) {
+                        double a = emit.random.nextDouble() * Math.PI * 2.0D;
+                        Vec3 at = floor.add(Math.cos(a) * r, height, Math.sin(a) * r);
+                        emit.emit(ParticleTypes.SPLASH, at, Math.cos(a) * 0.2D, 0.2D, Math.sin(a) * 0.2D);
+                    }
+                }
+            }
+            case HEMORRHAGE, ABYSS -> {
+                if (t.lingering(age)) {
+                    double r = t.cloudRadius(age);
+                    for (int i = 0; i < Math.round(2 * scale); i++) {
+                        Vec3 at = c.add(emit.jitter(r), emit.jitter(size * 0.4D), emit.jitter(r));
+                        ParticleOptions options = t.signature().kind() == BlastSignature.Kind.HEMORRHAGE
+                                ? new DustParticleOptions(look.flame(), 1.2F) : (i % 2 == 0 ? ParticleTypes.SCULK_SOUL : ParticleTypes.SQUID_INK);
+                        emit.emit(options, at, emit.jitter(0.01D), -0.01D, emit.jitter(0.01D));
+                    }
+                }
+            }
+            case REQUIEM -> {
+                if (age > 2 && age < t.lifeTicks() * 0.6F) {
+                    Vec3 at = c.add(emit.jitter(size * 1.5D), emit.jitter(size * 0.3D), emit.jitter(size * 1.5D));
+                    emit.emit(ParticleTypes.SOUL, at, 0.0D, 0.06D, 0.0D);
+                }
+            }
+            default -> {
+            }
         }
     }
 
@@ -188,7 +296,8 @@ public final class BlastParticles {
     private static final class Emitter {
         private final ParticleEngine engine;
         private final RandomSource random;
-        private final int stride;
+        private int stride;
+        private final int baseStride;
         private final Vec3 lens;
         private int counter;
 
@@ -196,6 +305,7 @@ public final class BlastParticles {
             this.engine = engine;
             this.random = random;
             this.stride = stride;
+            this.baseStride = stride;
             this.lens = lens;
         }
 
@@ -206,6 +316,11 @@ public final class BlastParticles {
             }
             Vec3 lens = minecraft.options.getCameraType().isFirstPerson() ? minecraft.gameRenderer.getMainCamera().getPosition() : null;
             return new Emitter(minecraft.particleEngine, minecraft.level.random, status == ParticleStatus.DECREASED ? 2 : 1, lens);
+        }
+
+        /** Fewer the further away: every one near, half by 48 blocks, a quarter by 96. */
+        void lod(double distance) {
+            stride = baseStride * (distance < 48.0D ? 1 : distance < 96.0D ? 2 : 4);
         }
 
         void emit(ParticleOptions options, Vec3 at, double vx, double vy, double vz) {

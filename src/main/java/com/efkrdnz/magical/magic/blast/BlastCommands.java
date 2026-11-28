@@ -29,6 +29,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * allies are spared. The four numbers are the four independent axes of a {@link BlastSpec}; left out,
  * they are 12 damage, radius 5, no destruction, and a fireball three fifths of the radius.
  *
+ * <p>{@code /magical-debug blast nuke <attribute> [harmless]} is the biggest each sequence gets: power
+ * 400, radius 64, destruction 30 (a crater some 27 blocks across the bowl), a 24-block fireball;
+ * {@code harmless} keeps the size and takes away the damage and the crater.
+ *
  * <p>{@code /magical-debug blast gallery [visual] [destruction]} sets off one of every attribute in a
  * row across the view, harmless unless a destruction is given: the way to compare them side by side.
  */
@@ -37,6 +41,11 @@ public final class BlastCommands {
     private static final double AIM = 96.0D;
     private static final float POWER = 12.0F;
     private static final float RADIUS = 5.0F;
+    /** {@code blast nuke <attribute> [harmless]}: as big as a blast comes, short of the caps. */
+    private static final float NUKE_POWER = 400.0F;
+    private static final float NUKE_RADIUS = 64.0F;
+    private static final float NUKE_DESTRUCTION = 30.0F;
+    private static final float NUKE_VISUAL = 24.0F;
 
     private BlastCommands() {}
 
@@ -49,6 +58,17 @@ public final class BlastCommands {
             at.then(numbers(attribute, c -> Vec3Argument.getVec3(c, "pos")));
         }
         blast.then(Commands.literal("at").then(at));
+        LiteralArgumentBuilder<CommandSourceStack> nuke = Commands.literal("nuke");
+        for (MagicAttribute attribute : MagicAttribute.values()) {
+            nuke.then(Commands.literal(attribute.name().toLowerCase(Locale.ROOT))
+                    .executes(c -> fire(c, aim(c.getSource().getPlayerOrException()), attribute, NUKE_POWER, NUKE_RADIUS, NUKE_DESTRUCTION, NUKE_VISUAL))
+                    .then(Commands.literal("harmless")
+                            .executes(c -> fire(c, aim(c.getSource().getPlayerOrException()), attribute, 0.0F, NUKE_RADIUS, 0.0F, NUKE_VISUAL))));
+        }
+        blast.then(nuke);
+        blast.then(Commands.literal("stats")
+                .then(Commands.literal("on").executes(c -> stats(c, true)))
+                .then(Commands.literal("off").executes(c -> stats(c, false))));
         blast.then(Commands.literal("gallery")
                 .executes(c -> gallery(c, 2.0F, 0.0F))
                 .then(Commands.argument("visual", FloatArgumentType.floatArg(BlastSpec.MIN_VISUAL, BlastSpec.MAX_VISUAL))
@@ -76,6 +96,12 @@ public final class BlastCommands {
                                         .executes(c -> fire(c, where.at(c), attribute, f(c, "power"), f(c, "radius"), f(c, "destruction"), Float.NaN))
                                         .then(Commands.argument("visual", FloatArgumentType.floatArg(BlastSpec.MIN_VISUAL, BlastSpec.MAX_VISUAL))
                                                 .executes(c -> fire(c, where.at(c), attribute, f(c, "power"), f(c, "radius"), f(c, "destruction"), f(c, "visual")))))));
+    }
+
+    private static int stats(CommandContext<CommandSourceStack> c, boolean on) {
+        BlastStats.enable(on);
+        c.getSource().sendSuccess(() -> Component.literal("Blast stats " + (on ? "on: each blast reports its server cost when it ends" : "off")), false);
+        return 1;
     }
 
     private static float f(CommandContext<CommandSourceStack> c, String name) {

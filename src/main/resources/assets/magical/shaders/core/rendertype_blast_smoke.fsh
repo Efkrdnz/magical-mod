@@ -60,6 +60,18 @@ void main() {
         float ring = smoothstep(0.35, 0.82, r) * (1.0 - smoothstep(0.84, 1.0, r));
         color = tint * (0.65 + 0.45 * n);
         alpha = ring * (0.35 + 0.65 * n);
+    } else if (b.kind > 4.5) {
+        // A black hole: nothing comes out of it, so it is simply black, with an edge a pixel or two soft.
+        float edge = fwidth(r) * 1.5;
+        color = vec3(0.0);
+        alpha = 1.0 - smoothstep(0.86 - edge, 0.86 + edge, r);
+    } else if (b.kind > 3.5) {
+        // A wall of water: churning, white where it breaks at its crest, thin at its foot.
+        float n = blastBillow(vec3(b.q.x * 6.0 + b.seed, b.q.y * 2.5 - t * 0.05, b.seed * 0.3));
+        float crest = smoothstep(0.55, 0.95, b.q.y + (n - 0.5) * 0.35);
+        float body = smoothstep(0.0, 0.25, b.q.y) * (1.0 - smoothstep(0.92, 1.0, b.q.y + (n - 0.5) * 0.3));
+        color = mix(tint * (0.7 + 0.4 * n), vec3(0.95, 0.98, 1.0), crest);
+        alpha = body * (0.45 + 0.4 * n + 0.3 * crest);
     } else {
         // A stem: a rising column of cloud, thickest at its middle.
         float across = b.q.y * 2.0 - 1.0;

@@ -11,12 +11,25 @@ package com.efkrdnz.magical.magic.blast;
  * the cube root of its yield - slower than its size, or a big one looks like a small one filmed
  * close.
  */
-public record BlastTimeline(float visualSize, int chargeTicks) {
+public record BlastTimeline(float visualSize, int chargeTicks, BlastSignature signature) {
     /** A blast this many blocks across looks as quick as a vanilla one. */
     private static final float BASE_SIZE = 2.0F;
+    /** Ticks after a collapse snaps shut before the blast is gone. */
+    private static final int AFTER_SNAP = 24;
+
+    public BlastTimeline {
+        if (signature == null) {
+            signature = BlastSignature.PLAIN;
+        }
+    }
+
+    /** A plain front with no sequence of its own. */
+    public BlastTimeline(float visualSize, int chargeTicks) {
+        this(visualSize, chargeTicks, BlastSignature.PLAIN);
+    }
 
     public static BlastTimeline of(BlastSpec spec) {
-        return new BlastTimeline(spec.visualSize(), BlastNature.of(spec.attribute()).chargeTicks());
+        return new BlastTimeline(spec.visualSize(), BlastNature.of(spec.attribute()).chargeTicks(), BlastSignature.of(spec.attribute()));
     }
 
     /** How much slower than a two-block blast this one runs. */
@@ -24,9 +37,88 @@ public record BlastTimeline(float visualSize, int chargeTicks) {
         return clamp((float) Math.sqrt(visualSize / BASE_SIZE), 0.6F, 3.2F);
     }
 
-    /** Ticks from the bang to the last wisp of smoke. */
+    /** Ticks from the bang to the last wisp of smoke, every phase of the sequence included. */
     public int lifeTicks() {
-        return Math.round(34.0F + 22.0F * tempo());
+        if (collapses()) {
+            return snapAge() + AFTER_SNAP;
+        }
+        return Math.round(34.0F + 22.0F * tempo()) + lingerLength();
+    }
+
+    // ---- the sequence ----
+
+    /** How far the damage front has run, for a functional radius {@code radius}: it keeps time with the drawn shock. */
+    public float frontRadius(float age, float radius) {
+        if (age < 0.0F) {
+            return 0.0F;
+        }
+        return radius * easeOut(clamp(age / shockTicks(), 0.0F, 1.0F));
+    }
+
+    /** Whether the front has finished its run. */
+    public boolean frontDone(float age) {
+        return age >= shockTicks();
+    }
+
+    public int afterwindLength() {
+        return Math.round(signature.afterwindTicks() * tempo());
+    }
+
+    /** The inward draw after the front: 0 outside its window, swelling to 1 and dying away. */
+    public float afterwind(float age) {
+        int length = afterwindLength();
+        if (length <= 0 || age < shockTicks()) {
+            return 0.0F;
+        }
+        float k = (age - shockTicks()) / length;
+        if (k >= 1.0F) {
+            return 0.0F;
+        }
+        return smooth(Math.min(1.0F, k * 4.0F)) * smooth(1.0F - k);
+    }
+
+    public boolean collapses() {
+        return signature.collapseTicks() > 0;
+    }
+
+    /** When the collapse begins: once the cloud has bloomed out. */
+    public int collapseStart() {
+        return Math.round(expandTicks() * 1.6F + 4.0F);
+    }
+
+    public int collapseLength() {
+        return Math.round(signature.collapseTicks() * tempo());
+    }
+
+    /** The tick the collapse snaps shut; a blast that does not collapse never snaps. */
+    public int snapAge() {
+        return collapses() ? collapseStart() + collapseLength() : Integer.MAX_VALUE;
+    }
+
+    /** 0 before the collapse, rising to 1 at the snap. */
+    public float collapse(float age) {
+        if (!collapses() || age <= collapseStart()) {
+            return 0.0F;
+        }
+        return clamp((age - collapseStart()) / collapseLength(), 0.0F, 1.0F);
+    }
+
+    /** The flash of the snap: full at it, gone a few ticks after. */
+    public float snap(float age) {
+        if (!collapses() || age < snapAge()) {
+            return 0.0F;
+        }
+        float left = 1.0F - (age - snapAge()) / (4.0F + 2.0F * tempo());
+        return left <= 0.0F ? 0.0F : left * left;
+    }
+
+    public int lingerLength() {
+        return Math.round(signature.lingerTicks() * tempo());
+    }
+
+    /** Whether a lingering cloud is still biting at this age. */
+    public boolean lingering(float age) {
+        return lingerLength() > 0 && age >= shockTicks() && age < shockTicks() + lingerLength();
     }
 
     /** Ticks the entity lives in all: the charge and the life. */
@@ -143,13 +235,19 @@ public record BlastTimeline(float visualSize, int chargeTicks) {
             return 0.0F;
         }
         float in = smooth(clamp((age - 1.0F) / (expandTicks() * 1.5F), 0.0F, 1.0F));
-        float out = smooth(clamp((lifeTicks() - age) / (lifeTicks() * 0.45F), 0.0F, 1.0F));
+        if (collapses()) {
+            // Thick until it is swallowed: gone by the snap.
+            return in * smooth(clamp((snapAge() - age) / (collapseLength() * 0.25F), 0.0F, 1.0F));
+        }
+        float hold = shockTicks() + lingerLength();
+        float tail = lifeTicks() - hold;
+        float out = smooth(clamp((lifeTicks() - age) / Math.max(1.0F, Math.min(tail, lifeTicks() * 0.45F)), 0.0F, 1.0F));
         return in * out;
     }
 
     /** How far the cloud has risen, in blocks. */
     public float rise(float age) {
-        if (age <= 0.0F) {
+        if (age <= 0.0F || collapses()) {
             return 0.0F;
         }
         float k = clamp(age / lifeTicks(), 0.0F, 1.0F);
@@ -159,6 +257,12 @@ public record BlastTimeline(float visualSize, int chargeTicks) {
     /** How far the drawing can reach from the centre at the worst moment, for culling. */
     public float reach() {
         return visualSize * 3.4F + 1.0F;
+    }
+
+    /** The reach a lingering or collapsing cloud may hold, in blocks: its bloom and its drift. */
+    public float cloudRadius(float age) {
+        float k = clamp(age / Math.max(1.0F, expandTicks() * 2.0F), 0.0F, 1.0F);
+        return visualSize * (0.8F + 1.2F * easeOut(k));
     }
 
     // ---- curves ----

@@ -26,11 +26,17 @@ public final class BlastFalloff {
 
     /** {@code seen}: the share of the body the centre can see (vanilla's seen percent), 0..1. */
     public static float damage(float power, double distance, float radius, float seen) {
+        return damage(power, distance, radius, seen, false);
+    }
+
+    /** As above; with {@code lineOfSight} cover takes everything it hides, as it does from light. */
+    public static float damage(float power, double distance, float radius, float seen, boolean lineOfSight) {
         float f = reach(distance, radius);
         if (f <= 0.0F || power <= 0.0F) {
             return 0.0F;
         }
-        float cover = 1.0F - COVER_SHARE * (1.0F - Math.max(0.0F, Math.min(1.0F, seen)));
+        float visible = Math.max(0.0F, Math.min(1.0F, seen));
+        float cover = lineOfSight ? visible : 1.0F - COVER_SHARE * (1.0F - visible);
         return power * (float) Math.pow(f, DAMAGE_CURVE) * cover;
     }
 

@@ -99,14 +99,107 @@ class BlastCoreTest {
     }
 
     @Test
-    void aCraterIsEatenNearestFirst() {
+    void aCraterIsEatenNearestColumnFirst() {
         List<BlastCrater.Cell> cells = BlastCrater.plan(0.5, 1.0, 0.5, 6.0F, 11, FLAT_DIRT);
-        double last = -1.0;
+        int last = -1;
         for (BlastCrater.Cell cell : cells) {
-            double d = Math.pow(cell.x(), 2) + Math.pow(cell.y() + 0.5 - 1.0, 2) + Math.pow(cell.z(), 2);
-            assertTrue(d >= last - 1.0E-9);
+            int d = cell.x() * cell.x() + cell.z() * cell.z();
+            assertTrue(d >= last, "a column further out was cut before a nearer one");
             last = d;
         }
+    }
+
+    @Test
+    void cuttingItASliceATickCutsTheSameCraterAsCuttingItAtOnce() {
+        float destruction = 9.0F;
+        List<BlastCrater.Cell> whole = BlastCrater.plan(0.5, 1.0, 0.5, destruction, 21, FLAT_DIRT);
+        for (int slice : new int[] {1, 37, 500}) {
+            List<BlastCrater.Cell> sliced = new java.util.ArrayList<>();
+            BlastCrater.Field field = BlastCrater.field(0.5, 1.0, 0.5, destruction, 21, false);
+            int ticks = 0;
+            while (!field.done()) {
+                field.advance(slice, Integer.MAX_VALUE, FLAT_DIRT, (x, y, z) -> sliced.add(new BlastCrater.Cell(x, y, z)));
+                ticks++;
+                assertTrue(ticks < 100000, "the field never finished");
+            }
+            assertEquals(whole, sliced, "a slice of " + slice + " cut a different crater");
+        }
+    }
+
+    @Test
+    void theBiggestCraterLooksAtABoundedNumberOfCells() {
+        // The ray planner looked at every step of ~10^4 rays in one tick; the field pays per cell, a slice a tick.
+        float destruction = BlastSpec.MAX_DESTRUCTION;
+        BlastCrater.Field field = BlastCrater.field(0.5, 1.0, 0.5, destruction, 4, false);
+        long looked = 0;
+        int ticks = 0;
+        while (!field.done()) {
+            looked += field.advance(BlastBudget.LOOKS_EACH, BlastBudget.TAKES, FLAT_DIRT, (x, y, z) -> true);
+            ticks++;
+        }
+        double reach = BlastCrater.reach(destruction);
+        assertTrue(looked < 2.6 * reach * reach * reach, "looked at " + looked + " cells for a reach of " + reach);
+        assertTrue(ticks < 400, "a nuke's crater took " + ticks + " ticks of the budget");
+    }
+
+    @Test
+    void anObsidianSlabShieldsWhatLiesUnderIt() {
+        BlastCrater.Ground slab = (x, y, z) -> y == -1 ? 1200.0F : y <= 0 ? 0.5F : -1.0F;
+        List<BlastCrater.Cell> cells = BlastCrater.plan(0.5, 1.0, 0.5, 20.0F, 2, slab);
+        assertTrue(cells.stream().allMatch(c -> c.y() >= 0), "a cell under the obsidian gave way");
+        assertTrue(cells.stream().anyMatch(c -> c.y() == 0), "the dirt above it should still go");
+    }
+
+    @Test
+    void aSphereIsAsDeepAsItIsWideAndABowlIsNot() {
+        float destruction = 10.0F;
+        int bowl = BlastCrater.plan(0.5, 3.0, 0.5, destruction, 6, FLAT_DIRT).stream().mapToInt(BlastCrater.Cell::y).min().orElse(0);
+        List<BlastCrater.Cell> sphere = new java.util.ArrayList<>();
+        BlastCrater.Field field = BlastCrater.field(0.5, 3.0, 0.5, destruction, 6, true);
+        while (!field.done()) {
+            field.advance(Integer.MAX_VALUE, Integer.MAX_VALUE, FLAT_DIRT, (x, y, z) -> sphere.add(new BlastCrater.Cell(x, y, z)));
+        }
+        int deepest = sphere.stream().mapToInt(BlastCrater.Cell::y).min().orElse(0);
+        assertTrue(deepest < bowl, "a collapse should swallow deeper (" + deepest + ") than a bowl digs (" + bowl + ")");
+    }
+
+    @Test
+    void everyAttributeHasASequenceAndTheShowcasesPlayTheirs() {
+        assertTrue(BlastSignature.complete());
+        BlastSpec dark = new BlastSpec(MagicAttribute.DARK, 10.0F, 8.0F, 0.0F, 4.0F);
+        BlastTimeline collapse = BlastTimeline.of(dark);
+        assertTrue(collapse.collapses());
+        assertTrue(collapse.snapAge() > collapse.collapseStart());
+        assertTrue(collapse.snapAge() < collapse.lifeTicks(), "it must still be there to snap");
+        assertEquals(0.0F, collapse.collapse(collapse.collapseStart()));
+        assertEquals(1.0F, collapse.collapse(collapse.snapAge()));
+        assertTrue(collapse.smoke(collapse.snapAge() + 1) < 0.01F, "the cloud is swallowed by the snap");
+
+        BlastTimeline inferno = BlastTimeline.of(new BlastSpec(MagicAttribute.FIRE, 10.0F, 8.0F, 0.0F, 4.0F));
+        assertEquals(0.0F, inferno.afterwind(inferno.shockTicks() * 0.5F), "no afterwind while the front is still out");
+        assertTrue(inferno.afterwind(inferno.shockTicks() + inferno.afterwindLength() * 0.4F) > 0.5F);
+        assertEquals(0.0F, BlastTimeline.of(dark).afterwind(10.0F));
+
+        BlastTimeline blood = BlastTimeline.of(new BlastSpec(MagicAttribute.BLOOD, 10.0F, 8.0F, 0.0F, 4.0F));
+        assertTrue(blood.lingering(blood.shockTicks() + 5.0F));
+        assertTrue(blood.lifeTicks() > blood.shockTicks() + blood.lingerLength(), "the cloud must outlive its bites");
+        assertTrue(blood.smoke(blood.shockTicks() + blood.lingerLength() * 0.8F) > 0.5F, "a lingering cloud stays thick while it bites");
+
+        BlastSignature light = BlastSignature.of(MagicAttribute.DIVINE);
+        assertTrue(light.lineOfSight());
+        assertEquals(0.0F, BlastFalloff.damage(20.0F, 1.0, 6.0F, 0.0F, true), "light does not reach behind a wall");
+        assertTrue(BlastLook.of(MagicAttribute.DIVINE).smokeDensity() == 0.0F, "radiance is light and nothing else");
+    }
+
+    @Test
+    void theFrontKeepsTimeWithTheDrawnShock() {
+        BlastTimeline t = new BlastTimeline(6.0F, 0);
+        assertEquals(0.0F, t.frontRadius(0.0F, 20.0F));
+        assertEquals(20.0F, t.frontRadius(t.shockTicks(), 20.0F), 1.0E-4F);
+        assertTrue(t.frontDone(t.shockTicks()));
+        float half = t.frontRadius(t.shockTicks() * 0.5F, 20.0F) / 20.0F;
+        float drawn = t.shockRadius(t.shockTicks() * 0.5F) / t.shockRadius(t.shockTicks());
+        assertEquals(drawn, half, 1.0E-4F, "the damage front and the drawn shock arrive together whatever their sizes");
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.efkrdnz.magical.client.renderer.iris.IrisCompat;
 import com.efkrdnz.magical.entity.blast.MagicExplosionEntity;
 import com.efkrdnz.magical.magic.blast.BlastLook;
 import com.efkrdnz.magical.magic.blast.BlastLook.Feature;
+import com.efkrdnz.magical.magic.blast.BlastSignature.Kind;
 import com.efkrdnz.magical.magic.blast.BlastTimeline;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -25,6 +26,8 @@ import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.ShaderProgram;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -42,7 +45,9 @@ import org.lwjgl.opengl.GL11;
  * the finished frame ({@link RendScene#frame()}), the way Resound shows a sound. The shock front is
  * a lens - the picture pushed out ahead of it and drawn in behind - an implosion's charge pinches
  * the world toward its heart, a hot fireball shimmers, and a front that runs over the camera
- * ripples the whole screen once.
+ * ripples the whole screen once. Radiance whites the screen out for anyone facing it with nothing in
+ * the way, and a viewer inside a black cloud sees the world dim round them. The frame is copied once
+ * for the whole pass, however many blasts are in view.
  */
 @EventBusSubscriber(modid = MagicalMod.MODID, value = Dist.CLIENT)
 public final class BlastShock {
@@ -54,6 +59,8 @@ public final class BlastShock {
     static final int LENS = 1;
     static final int HAZE = 2;
     static final int SCREEN = 3;
+    static final int WHITEOUT = 4;
+    static final int DIM = 5;
     private static final double FARTHEST = 192.0D;
     private static final int MOST = 12;
     /** The shell's billboard is this much bigger than the shell, so the push ahead of it has room. */
@@ -80,7 +87,7 @@ public final class BlastShock {
         List<Thing> things = new ArrayList<>();
         for (Entity entity : minecraft.level.entitiesForRendering()) {
             if (entity instanceof MagicExplosionEntity blast && blast.position().distanceTo(eye) < FARTHEST + blast.timeline().reach()) {
-                gather(things, blast, eye, partial);
+                gather(things, blast, eye, partial, camera);
             }
         }
         if (things.isEmpty()) {
@@ -99,8 +106,10 @@ public final class BlastShock {
             Vector3f left = new Vector3f(camera.getLeftVector());
             Vector3f up = new Vector3f(camera.getUpVector());
             Vector3f look = new Vector3f(camera.getLookVector());
+            // One copy of the frame for the whole pass: a copy per blast was a full-screen blit each.
+            int frame = RendScene.frame();
             for (int i = nearest.size() - 1; i >= 0; i--) {
-                draw(nearest.get(i), time, left, up, look);
+                draw(nearest.get(i), frame, time, left, up, look);
             }
         } finally {
             modelView.popMatrix();
@@ -108,7 +117,7 @@ public final class BlastShock {
         }
     }
 
-    private static void gather(List<Thing> things, MagicExplosionEntity blast, Vec3 eye, float partial) {
+    private static void gather(List<Thing> things, MagicExplosionEntity blast, Vec3 eye, float partial, Camera camera) {
         BlastTimeline t = blast.timeline();
         BlastLook look = BlastLook.of(blast.spec().attribute());
         float age = blast.age(partial);
@@ -141,6 +150,29 @@ public final class BlastShock {
                 things.add(new Thing(-1.0D, SCREEN, four(phase, 0, strength, 0), four(0, 0, 0, 0), eye, 0.0F));
             }
         }
+        Kind kind = t.signature().kind();
+        if (kind == Kind.RADIANCE) {
+            whiteout(things, blast, t, age, eye, centre, far, camera);
+        }
+        if (t.collapses()) {
+            float c = t.collapse(age);
+            float hole = size * (0.08F + 0.3F * c * c * (3.0F - 2.0F * c));
+            if (c > 0.0F && age < t.snapAge() + 4) {
+                // The hole bends the picture round it: strongest just outside its edge.
+                float half = hole * 4.0F;
+                things.add(new Thing(far - 0.01D, LENS, four(1.0F / 4.0F, half, hole * 1.6F * c, (float) far),
+                        four(tint[0], tint[1], tint[2], 0.0F), centre, half));
+            }
+        }
+        if ((t.collapses() && t.smoke(age) > 0.05F) || (kind == Kind.ABYSS && t.lingering(age))) {
+            // Inside a black cloud the world goes dim round the viewer.
+            double cloud = t.cloudRadius(age) * (t.collapses() ? 0.7D * (1.0D - t.collapse(age)) : 1.0D);
+            if (far < cloud) {
+                float depth = (float) (1.0D - far / cloud);
+                float dim = Math.min(0.75F, depth * 1.2F) * t.smoke(age);
+                things.add(new Thing(-2.0D, DIM, four(0, 0, 0, 0), four(0, 0, 0, dim), eye, 0.0F));
+            }
+        }
         float hot = t.fireballFade(age) * t.heat(age);
         if (hot > 0.05F && age > 1.0F) {
             float radius = t.fireballRadius(age);
@@ -149,10 +181,34 @@ public final class BlastShock {
         }
     }
 
-    private static void draw(Thing thing, double ticks, Vector3f left, Vector3f up, Vector3f look) {
+    /** Radiance: a viewer facing the flash with nothing between sees white; looking away, or behind a wall, much less. */
+    private static void whiteout(List<Thing> things, MagicExplosionEntity blast, BlastTimeline t, float age, Vec3 eye, Vec3 centre,
+                                 double far, Camera camera) {
+        float flash = t.flash(age);
+        if (flash <= 0.01F) {
+            return;
+        }
+        double reach = blast.spec().visualSize() * 12.0D + 24.0D;
+        if (far > reach) {
+            return;
+        }
+        Vec3 to = centre.subtract(eye).normalize();
+        Vector3f look = camera.getLookVector();
+        double facing = Math.max(0.0D, to.x * look.x() + to.y * look.y() + to.z * look.z());
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean hidden = minecraft.level.clip(new ClipContext(eye, centre, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE,
+                minecraft.getCameraEntity())).getType() == HitResult.Type.BLOCK;
+        double near = 1.0D - far / reach;
+        float white = (float) (flash * (0.25D + 0.75D * facing * facing) * near * (hidden ? 0.2D : 1.0D));
+        if (white > 0.01F) {
+            things.add(new Thing(-3.0D, WHITEOUT, four(0, 0, 0, 0), four(1.0F, 0.97F, 0.86F, Math.min(0.92F, white)), eye, 0.0F));
+        }
+    }
+
+    private static void draw(Thing thing, int frame, double ticks, Vector3f left, Vector3f up, Vector3f look) {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, MagicalVertexFormats.POSITION_TEX_COLOR);
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (thing.mode() == SCREEN) {
+        if (thing.mode() >= SCREEN) {
             // A quad just in front of the lens, wide enough for any field of view.
             Vector3f middle = new Vector3f(look).mul(0.3F);
             corners(builder, middle, left, up, 1.5F);
@@ -172,10 +228,9 @@ public final class BlastShock {
         if (built == null) {
             return;
         }
-        int frame = RendScene.frame();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        if (thing.mode() == SCREEN) {
+        if (thing.mode() >= SCREEN) {
             RenderSystem.disableDepthTest();
         } else {
             RenderSystem.enableDepthTest();
