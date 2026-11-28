@@ -57,6 +57,9 @@ public final class MagicStatusService {
             return;
         }
         if (UnwakingCapabilities.rejectsStatus(target, status)) return;
+        // A floor beast sits through less of a hold the higher its rank; an Apex through none.
+        ticks = com.efkrdnz.magical.entity.beast.FloorBeasts.holdTicks(target, status, ticks);
+        if (ticks <= 0) return;
         // No spell lays anything on a body that touches the overworld tower's aura.
         if (sourceSkill != null && com.efkrdnz.magical.tower.site.TowerGuard.touchesAura(target)) {
             return;

@@ -20,6 +20,10 @@ public final class MagicalEntityEvents {
         event.put(MagicalEntities.POLYMORPH_SHELL.get(), com.efkrdnz.magical.entity.fx.PolymorphShellEntity.createAttributes().build());
         event.put(MagicalEntities.FIGMENT.get(), com.efkrdnz.magical.entity.mind.FigmentEntity.createAttributes().build());
         event.put(MagicalEntities.SLEEPER.get(), com.efkrdnz.magical.entity.mind.SleeperEntity.createAttributes().build());
+        event.put(MagicalEntities.THUNDERHORN_WOLF.get(), com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity.createAttributes().build());
+        event.put(MagicalEntities.IRONCLAD_BEAR.get(), com.efkrdnz.magical.entity.beast.IroncladBearEntity.createAttributes().build());
+        event.put(MagicalEntities.ASHMANE_LION.get(), com.efkrdnz.magical.entity.beast.AshmaneLionEntity.createAttributes().build());
+        event.put(MagicalEntities.RIMEPLUME_OWL.get(), com.efkrdnz.magical.entity.beast.RimeplumeOwlEntity.createAttributes().build());
         event.put(MagicalEntities.SOUL_GOLEM.get(), com.efkrdnz.magical.entity.soul.SoulGolemEntity.createAttributes().build());
     }
 }

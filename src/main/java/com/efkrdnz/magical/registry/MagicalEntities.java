@@ -475,6 +475,112 @@ public final class MagicalEntities {
             "unwaking_counter", () -> EntityType.Builder.<com.efkrdnz.magical.boss.unwaking.UnwakingCounterThreatEntity>of(com.efkrdnz.magical.boss.unwaking.UnwakingCounterThreatEntity::new, MobCategory.MISC)
                     .sized(0.1F, 0.1F).clientTrackingRange(4).updateInterval(20).noSave().build(key("unwaking_counter")));
 
+    /** The first floor beast. Base box at scale 1; the rank's scale attribute grows it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity>> THUNDERHORN_WOLF = ENTITY_TYPES.register(
+            "thunderhorn_wolf",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity>of(com.efkrdnz.magical.entity.beast.ThunderhornWolfEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 1.6F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("thunderhorn_wolf")));
+
+    /** A Thunderhorn's bolt. Lightning does not outlive a reload. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.ThunderBoltEntity>> THUNDER_BOLT = ENTITY_TYPES.register(
+            "thunder_bolt",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.ThunderBoltEntity>of(com.efkrdnz.magical.entity.beast.ThunderBoltEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("thunder_bolt")));
+
+    /** A Thunderhorn's trail, pack arc, chain link or charged ground. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.ThunderArcEntity>> THUNDER_ARC = ENTITY_TYPES.register(
+            "thunder_arc",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.ThunderArcEntity>of(com.efkrdnz.magical.entity.beast.ThunderArcEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("thunder_arc")));
+
+    /** The second floor beast. Base box at scale 1 (1.9 at the back); the rank's scale attribute grows it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IroncladBearEntity>> IRONCLAD_BEAR = ENTITY_TYPES.register(
+            "ironclad_bear",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IroncladBearEntity>of(com.efkrdnz.magical.entity.beast.IroncladBearEntity::new, MobCategory.MONSTER)
+                    .sized(1.5F, 1.9F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("ironclad_bear")));
+
+    /** An Ironclad's plate off its body: thrown, or fallen round an Ironfall. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IronPlateEntity>> IRON_PLATE = ENTITY_TYPES.register(
+            "iron_plate",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IronPlateEntity>of(com.efkrdnz.magical.entity.beast.IronPlateEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("iron_plate")));
+
+    /** The ring of stone an Ironclad's slam throws. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.StoneRingEntity>> STONE_RING = ENTITY_TYPES.register(
+            "stone_ring",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.StoneRingEntity>of(com.efkrdnz.magical.entity.beast.StoneRingEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("stone_ring")));
+
+    /** The Ironclad Bear's Fault Line: the ground split toward its quarry, drawn as spikes; edits no block. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.FaultLineEntity>> FAULT_LINE = ENTITY_TYPES.register(
+            "fault_line",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.FaultLineEntity>of(com.efkrdnz.magical.entity.beast.FaultLineEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("fault_line")));
+
+    /** The third floor beast. Base box at scale 1 (1.4 at the shoulder); the rank's scale attribute grows it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.AshmaneLionEntity>> ASHMANE_LION = ENTITY_TYPES.register(
+            "ashmane_lion",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.AshmaneLionEntity>of(com.efkrdnz.magical.entity.beast.AshmaneLionEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 1.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("ashmane_lion")));
+
+    /** An Ashmane's spat ember. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.EmberEntity>> EMBER = ENTITY_TYPES.register(
+            "ember",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.EmberEntity>of(com.efkrdnz.magical.entity.beast.EmberEntity::new, MobCategory.MISC)
+                    .sized(0.35F, 0.35F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("ember")));
+
+    /** An Ashmane's burning ground, or its Sun Roar's ring. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.LionFireEntity>> LION_FIRE = ENTITY_TYPES.register(
+            "lion_fire",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.LionFireEntity>of(com.efkrdnz.magical.entity.beast.LionFireEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("lion_fire")));
+
+    /** The fifth floor beast. Base box on the body, not the wings, at scale 1 (1.94 to the top of the head). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.RimeplumeOwlEntity>> RIMEPLUME_OWL = ENTITY_TYPES.register(
+            "rimeplume_owl",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.RimeplumeOwlEntity>of(com.efkrdnz.magical.entity.beast.RimeplumeOwlEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.9F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(key("rimeplume_owl")));
+
+    /** A Rimeplume's ice quill, in flight or stuck in the ground. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IceQuillEntity>> ICE_QUILL = ENTITY_TYPES.register(
+            "ice_quill",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IceQuillEntity>of(com.efkrdnz.magical.entity.beast.IceQuillEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("ice_quill")));
+
+    /** The ice a body is frozen solid in. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.FrostShellEntity>> FROST_SHELL = ENTITY_TYPES.register(
+            "frost_shell",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.FrostShellEntity>of(com.efkrdnz.magical.entity.beast.FrostShellEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(1).noSave().noSummon()
+                    .build(key("frost_shell")));
+
+    /** A Rimeplume's ice thrust up out of the ground: Frostfall's nova, or what the Glacial Gaze leaves. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.beast.IceSpikesEntity>> ICE_SPIKES = ENTITY_TYPES.register(
+            "ice_spikes",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.beast.IceSpikesEntity>of(com.efkrdnz.magical.entity.beast.IceSpikesEntity::new, MobCategory.MISC)
+                    .sized(0.2F, 0.2F).clientTrackingRange(8).updateInterval(20).noSave().noSummon()
+                    .build(key("ice_spikes")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<TrainingDummyEntity>> TRAINING_DUMMY = ENTITY_TYPES.register(
             "training_dummy",
             () -> EntityType.Builder.<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)

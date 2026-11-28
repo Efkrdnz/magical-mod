@@ -68,12 +68,15 @@ public final class AuraDispel {
     /**
      * Entities of this mod that the aura leaves alone: the aura and the other set pieces, bosses and
      * practice targets (their spells are dispelled, not them), a dreamer's sleeping body, a wrenched
-     * weapon, which is somebody's real item on its way home, and a thrown shell, which is one too.
+     * weapon, which is somebody's real item on its way home, a thrown shell, which is one too, and
+     * the floor beasts.
      */
     static final Set<String> SPARED = Set.of(
             "tower_aura", "unstable_core", "rift_shard", "confluence",
             "training_dummy", "magic_opponent", "unwaking_god",
-            "sleeper", "wrenched_item", "thrown_shell");
+            "sleeper", "wrenched_item", "thrown_shell",
+            // A floor beast is an animal, not a spell: its bolts and trails are dispelled, it is not.
+            "thunderhorn_wolf", "ironclad_bear", "ashmane_lion", "rimeplume_owl");
 
     /** How often the Mind's scenes are looked over for one that reaches into the aura. */
     private static final int SCENE_SWEEP = 10;
