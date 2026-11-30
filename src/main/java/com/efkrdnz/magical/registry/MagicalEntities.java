@@ -164,7 +164,7 @@ public final class MagicalEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<SpaceSubspaceEntity>> SPACE_SUBSPACE = ENTITY_TYPES.register(
             "space_subspace",
             () -> EntityType.Builder.<SpaceSubspaceEntity>of(SpaceSubspaceEntity::new, MobCategory.MISC)
-                    .sized(32.0F, 32.0F)
+                    .sized(64.0F, 64.0F)
                     .clientTrackingRange(SpellEntityVisibility.TRACKING_RANGE_CHUNKS)
                     .updateInterval(1)
                     .build(key("space_subspace")));

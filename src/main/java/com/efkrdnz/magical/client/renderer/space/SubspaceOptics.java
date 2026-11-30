@@ -85,6 +85,30 @@ public final class SubspaceOptics {
     public static final double NOTCH_DIM = 0.72;
     /** The panel a law glyph is embossed on, so the glyph has ground of its own to sit against. */
     public static final double BOSS_LIFT = 0.060;
+    /** Where the medallion a glyph sits in is rimmed, as a fraction of its half-width. */
+    public static final double BOSS_RIM = 0.86;
+
+    /**
+     * The skirt: a curtain of haze where the wall stands on the world, gone by the springing
+     * course. It is a function of height on the shell and of nothing else, so the inside branch
+     * can carry it - and it is what turns the world beyond the wall into a distance, which is the
+     * whole of what makes the inside read as a space of its own and not a cage of lines.
+     */
+    public static final double A_SKIRT = 0.28;
+    /** How fast the skirt thins, per unit of sine-latitude above the footprint. */
+    public static final double SKIRT_FALLOFF = 5.0;
+    /** The light hugging the footprint, where the curtain is thickest. */
+    public static final double SKIRT_GLOW = 0.5;
+
+    /**
+     * The stars set in the pane. Fixed on the shell - nothing moves - and laid on a grid in three
+     * dimensions rather than in bearing and height, so they do not crowd toward the oculus.
+     */
+    public static final double STAR_GRID = 40.0;
+    /** The share of grid cells that hold a star. */
+    public static final double STAR_CHANCE = 0.12;
+    public static final double PX_STAR = 2.4;
+    public static final double A_STAR = 0.62;
 
     /** Where the pane stops, as the height the shader reads back off the shell. */
     public static final double APERTURE_SIN = Math.sin(Math.toRadians(SubspaceVault.OCULUS_LATITUDE_DEGREES));
@@ -117,6 +141,8 @@ public final class SubspaceOptics {
     public static final int GLAZE = 0xDCEBFF;
     /** The light in the groove of a stroke the sun has caught. */
     public static final int BURNISH = 0x57BCFF;
+    /** The skirt: a cold mist, paler than the sky it hangs in front of. */
+    public static final int HAZE = 0xA9C8F0;
 
     private SubspaceOptics() {}
 

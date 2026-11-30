@@ -15,8 +15,8 @@ import java.util.List;
 
 public final class SpaceAuthorityService {
     public static final int MAX_CHARGE_TICKS = 60;
-    private static final float BASE_RADIUS = 5.0F;
-    private static final float MAX_RADIUS = 16.0F;
+    private static final float BASE_RADIUS = 10.0F;
+    private static final float MAX_RADIUS = 32.0F;
 
     private SpaceAuthorityService() {}
 

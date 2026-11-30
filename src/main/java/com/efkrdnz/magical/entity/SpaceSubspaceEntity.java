@@ -779,7 +779,7 @@ public final class SpaceSubspaceEntity extends DomainEntity {
     // ---------------------------------------------------------------- boundary
 
     /** Largest radius a subspace can have, so callers can bound their search for one. */
-    public static final float MAX_RADIUS = 16.0F;
+    public static final float MAX_RADIUS = 32.0F;
 
     /** True when this subspace is set to bounce projectiles rather than let them land. */
     public boolean hasProjectileBlockRicochet() {

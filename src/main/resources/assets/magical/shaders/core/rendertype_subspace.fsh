@@ -47,6 +47,14 @@ const float PX_GLYPH = 6.6;
 const float PX_RIPPLE = 6.0;
 const float NOTCH_DIM = 0.72;
 const float BOSS_LIFT = 0.06;
+const float BOSS_RIM = 0.86;
+const float A_SKIRT = 0.28;
+const float SKIRT_FALLOFF = 5.0;
+const float SKIRT_GLOW = 0.5;
+const float STAR_GRID = 40.0;
+const float STAR_CHANCE = 0.12;
+const float PX_STAR = 2.4;
+const float A_STAR = 0.62;
 const float APERTURE_SIN = 0.9781476007338057;
 const float DASH_CYCLES = 72.0;
 const float GLOW_CEILING = 0.3;
@@ -58,6 +66,7 @@ const float MIN_GRAD = 0.0001;
 const vec3 BODY = vec3(18.0, 26.0, 38.0) / 255.0;
 const vec3 GLAZE = vec3(220.0, 235.0, 255.0) / 255.0;
 const vec3 BURNISH = vec3(87.0, 188.0, 255.0) / 255.0;
+const vec3 HAZE = vec3(169.0, 200.0, 240.0) / 255.0;
 
 const int GRAVITY_LEVEL = 0;
 const int GRAVITY_INVERTED = 1;
@@ -108,6 +117,39 @@ float markForm(int change, vec2 p) {
     return sdSegment(p, vec2(-0.55, 0.0), vec2(0.55, 0.0));
 }
 
+// A point on the shell as a direction from its centre, rebuilt off the mesh own coordinates.
+vec3 shellPoint(vec2 uv) {
+    float phi = uv.x * MAGIC_TWO_PI;
+    float ny = uv.y * 2.0 - 1.0;
+    float s = sqrt(max(0.0, 1.0 - ny * ny));
+    return vec3(sin(phi) * s, ny, -cos(phi) * s);
+}
+
+float starHash(vec3 c) {
+    return fract(sin(dot(c, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+// How much of a star covers this fragment. The stars sit on a grid in three dimensions, one at
+// most to a cell and kept off the cell walls, and each is sized in pixels by the derivative of the
+// continuous coordinate rather than of the distance, which jumps at every cell wall and would draw
+// the grid itself.
+float shellStar(vec2 uv) {
+    vec3 p = shellPoint(uv) * STAR_GRID;
+    vec3 cell = floor(p);
+    float h = starHash(cell);
+    if (h > STAR_CHANCE) {
+        return 0.0;
+    }
+    vec3 offset = vec3(starHash(cell + 17.0), starHash(cell + 31.0), starHash(cell + 53.0));
+    vec3 centre = normalize(cell + 0.25 + 0.5 * offset) * STAR_GRID;
+    float pixel = max(length(fwidth(p)), MIN_GRAD);
+    float size = PX_STAR * (0.55 + 0.9 * h / STAR_CHANCE);
+    float d = length(p - centre) / pixel;
+    // Most stars are faint and a few are bright, as in a real sky; a field of equal points is snow.
+    float magnitude = 0.25 + 0.75 * offset.x * offset.x;
+    return magnitude * (1.0 - smoothstep(size * 0.5 - 0.6, size * 0.5 + 0.6, d));
+}
+
 void main() {
     int kind = magicA.x;
     float sunLift = float(magicA.y) / 63.0;
@@ -134,17 +176,32 @@ void main() {
             float pane = sealedWall ? A_PANE + SEAL_LIFT : A_PANE;
             float delivered = pane + (rim - pane) * pow(max(0.0, 1.0 - c), k);
             alpha = 1.0 - sqrt(max(0.0, 1.0 - delivered));
+            material = BODY;
         } else {
             // --- membrane, from inside: no view-angle term ---
             // A domain is a sphere centred on its caster, so from here every sight line runs along
-            // the surface normal and any function of the angle between them is a constant. The old
-            // wall was an inverted Fresnel and it varied by ten decimal places of nothing. The pane
-            // is a tint and carries no reading; the vault standing on it is what is seen.
-            alpha = sealedWall ? A_PANE + SEAL_LIFT : A_PANE;
-            alpha *= 1.0 - step(APERTURE_SIN, abs(texCoord0.y * 2.0 - 1.0));
+            // the surface normal and any function of the angle between them is a constant. So the
+            // wall is read by where on it a fragment is, and by nothing else: a pane that tints, a
+            // skirt of haze where it stands on the world - which is what makes everything past it
+            // a distance - and stars set in it, fixed, thinning toward the ground.
+            float ny = texCoord0.y * 2.0 - 1.0;
+            float foot = -phase * 0.25;
+            float above = max(0.0, ny - foot);
+            float skirt = exp(-above * SKIRT_FALLOFF);
+            float haze = A_SKIRT * skirt;
+            float pane = sealedWall ? A_PANE + SEAL_LIFT : A_PANE;
+            // By day the stars are only a trace, so the wall is a sky of its own at night and never
+            // a flurry of snow at noon.
+            float star = A_STAR * shellStar(texCoord0) * smoothstep(foot + 0.04, 0.32, ny)
+                    * (0.3 + 0.7 * sunLift);
+            alpha = 1.0 - (1.0 - pane) * (1.0 - haze) * (1.0 - star);
+            vec3 tint = BODY * pane + HAZE * haze * (1.0 - pane) + GLAZE * star * (1.0 - pane) * (1.0 - haze);
+            material = alpha > 1.0e-5 ? tint / alpha : BODY;
+            glow = (SKIRT_GLOW * skirt * skirt * skirt + star) * (0.35 + 0.65 * sunLift);
+            alpha *= 1.0 - step(APERTURE_SIN, abs(ny));
+            glow *= 1.0 - step(APERTURE_SIN, abs(ny));
             // --- end membrane, from inside ---
         }
-        material = BODY;
     } else if (kind == KIND_BOSS) {
         // A law glyph, embossed on a panel raised out of the pane. The settle runs its form out
         // from its own centre once and then stops: a law arriving is a thing that happens, not a
@@ -161,7 +218,13 @@ void main() {
         float lit = smoothstep(-GLYPH_LIGHT_SPREAD, GLYPH_LIGHT_SPREAD, dot(facing, normalize(GLYPH_LIGHT)));
 
         float ink = band * settle * mix(A_SHADOW, A_HIGHLIGHT, lit);
-        float panel = BOSS_LIFT * settle * (1.0 - smoothstep(0.82, 1.0, max(abs(p.x), abs(p.y))));
+        // A round medallion with a rim, not a square: a square panel reads as a grey tile hung in
+        // the sky, and a disc with an edge reads as a seal set in the wall.
+        float reach = length(p);
+        float panel = BOSS_LIFT * settle * (1.0 - smoothstep(BOSS_RIM - 0.04, BOSS_RIM, reach));
+        float rim = pixelLine(reach - BOSS_RIM, PX_GLYPH * 0.6) * settle;
+        ink = max(ink, rim * mix(A_SHADOW, A_HIGHLIGHT, lit));
+        band = max(band, rim);
         alpha = ink + panel * (1.0 - ink);
         material = alpha > 1.0e-5
                 ? (mix(BODY, accent, lit) * ink + BODY * panel * (1.0 - ink)) / alpha

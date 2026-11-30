@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class SubspaceVaultTest {
 
     /** The radii the skill can actually raise, from {@code BASE_RADIUS} to {@code MAX_RADIUS}. */
-    private static final double[] RADII = {5.0, 6.5, 8.0, 10.0, 12.0, 14.0, 16.0};
+    private static final double[] RADII = {5.0, 6.5, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0, 24.0, 28.0, 32.0};
 
     /**
      * The floor a stroke must clear against any background at all, in eight-bit levels.
@@ -148,8 +148,13 @@ class SubspaceVaultTest {
     @DisplayName("nothing is drawn on the aiming line")
     void theAimingLineIsClear() {
         for (double radius : RADII) {
+            // The footprint is the line the wall makes on the ground, and the ground of a wide
+            // domain is near the horizon in perspective: at radius 32 it is two and a half degrees
+            // under the eye, not four. It lies behind anything standing inside the domain, so it is
+            // held only to stay below the sight line by a clear two degrees.
+            double footprint = SubspaceVault.apparentElevationDegrees(SubspaceVault.footprintLatitudeDegrees(radius), radius);
+            assertTrue(footprint <= -2.0, "the footprint rides up onto the sight line at R=" + radius + ": " + footprint);
             double[] latitudes = {
-                    SubspaceVault.footprintLatitudeDegrees(radius),
                     SubspaceVault.springLatitudeDegrees(radius),
                     SubspaceVault.bossLatitudeDegrees(radius),
                     SubspaceVault.OCULUS_LATITUDE_DEGREES};

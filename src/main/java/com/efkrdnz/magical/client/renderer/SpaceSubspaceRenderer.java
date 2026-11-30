@@ -142,7 +142,10 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
         int segments = SubspaceLod.segments(state.rung);
         int rings = SubspaceLod.rings(state.rung);
         int flags = (state.sealed ? 1 : 0) | (state.inside ? 0 : 2);
-        int packed = MagicVertex.pack(SubspaceKind.MEMBRANE, sunStep(state), flags, 0.0F, 0, 0);
+        // The phase carries where the wall meets the floor, so the skirt can stand on it: a quarter
+        // of the footprint's depth below the centre, in the shell own height.
+        float foot = (float) (SubspaceVault.FOOTPRINT_DROP / Math.max(1.0F, radius)) * 4.0F;
+        int packed = MagicVertex.pack(SubspaceKind.MEMBRANE, sunStep(state), flags, foot, 0, 0);
 
         if (state.inside) {
             emit(consumer, poseStack, FxMesh.globeInverted(segments, rings), radius, SubspaceOptics.BODY, state.opacity, packed);

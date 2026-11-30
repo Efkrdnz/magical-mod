@@ -205,7 +205,7 @@ public final class Feuds {
                 .requires(source -> source.hasPermission(2))
                 .then(net.minecraft.commands.Commands.literal("feud").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
-                    List<LivingEntity> near = player.serverLevel().getEntitiesOfClass(LivingEntity.class,
+                    List<LivingEntity> near = com.efkrdnz.magical.magic.service.Bodies.of(player.serverLevel(), LivingEntity.class,
                             player.getBoundingBox().inflate(32.0D), e -> e != player && e.isAlive() && !(e instanceof Player));
                     near.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(player)));
                     if (near.size() < 2) {
