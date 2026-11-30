@@ -287,7 +287,7 @@ public final class RendGameTests {
     }
 
     /** Left in Storage: a slit onto the wielder's other storage that anybody may reach into, until both buttons shut it. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 140, batch = "kinesis_rend_13")
+    @GameTest(template = TEMPLATE, timeoutTicks = 140, batch = "kinesis_rend_22")
     public static void aSharedSlitStandsForAnybodyUntilBothButtonsShutIt(GameTestHelper helper) {
         ServerPlayer player = render(helper, "rend-share-test");
         mode(player, StanceMode.STORAGE);
@@ -328,7 +328,7 @@ public final class RendGameTests {
     }
 
     /** The middle button in Crack mode: a slash held open in the air, and a lesser shatter out of it. */
-    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "kinesis_rend_14")
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "kinesis_rend_23")
     public static void aChopSlashesTheAirAndRupturesWhatIsBeforeIt(GameTestHelper helper) {
         ServerPlayer player = render(helper, "rend-chop-test");
         Husk husk = husk(helper, new BlockPos(2, 1, 8));
