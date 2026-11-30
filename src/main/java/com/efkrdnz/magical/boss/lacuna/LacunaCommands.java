@@ -31,12 +31,12 @@ public final class LacunaCommands {
                         .then(Commands.literal("clear")
                                 .executes(c -> clear(c.getSource(), List.of(c.getSource().getEntityOrException())))
                                 .then(Commands.argument("targets", EntityArgument.entities())
-                                        .executes(c -> clear(c.getSource(), EntityArgument.getEntities(c, "targets")))))
+                                        .executes(c -> clear(c.getSource(), EntityArgument.getOptionalEntities(c, "targets")))))
                         .then(Commands.argument("factor", DoubleArgumentType.doubleArg(Diminution.SMALLEST, Diminution.WHOLE))
                                 .executes(c -> diminish(c.getSource(), List.of(c.getSource().getEntityOrException()),
                                         DoubleArgumentType.getDouble(c, "factor")))
                                 .then(Commands.argument("targets", EntityArgument.entities())
-                                        .executes(c -> diminish(c.getSource(), EntityArgument.getEntities(c, "targets"),
+                                        .executes(c -> diminish(c.getSource(), EntityArgument.getOptionalEntities(c, "targets"),
                                                 DoubleArgumentType.getDouble(c, "factor")))))));
     }
 
