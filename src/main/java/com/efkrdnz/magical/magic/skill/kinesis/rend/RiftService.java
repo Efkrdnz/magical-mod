@@ -86,6 +86,20 @@ public final class RiftService {
     private static final Map<UUID, Long> COOLING = new HashMap<>();
     private static final Set<ResourceKey<Level>> DIRTY = new HashSet<>();
 
+    /** A cross torn in the air: its two bars, held open until a tick and then left to close. */
+    private record Cross(List<com.efkrdnz.magical.entity.rend.TearEntity> bars, long until) {}
+
+    private static final List<Cross> CROSSES = new ArrayList<>();
+    /** Wielders whose cross is open and who step through it at a tick. */
+    private static final Map<UUID, Long> STEPPING = new HashMap<>();
+    /** Ticks from the cross opening to its wielder going through it, and how long it stands in all. */
+    public static final int STEP_IN = 7;
+    public static final int CROSS_TICKS = 16;
+    /** How far ahead of the eyes the cross is torn, and its bars. */
+    private static final double CROSS_AHEAD = 1.8D;
+    private static final float BAR_LONG = 2.6F;
+    private static final float BAR_THIN = 0.5F;
+
     private RiftService() {}
 
     // ---- what others ask ----
@@ -109,13 +123,54 @@ public final class RiftService {
     /** A button in Rift mode: out in the world it steps in; inside, the left pulls in, the right steps out. */
     public static void press(ServerPlayer player, int side) {
         Rift rift = RIFTS.get(player.getUUID());
+        if (STEPPING.containsKey(player.getUUID())) {
+            return;
+        }
         if (rift == null) {
-            enter(player);
+            open(player);
         } else if (side == HandPair.LEFT) {
             pull(player, rift);
         } else {
+            cross(player, ahead(player), player.getLookAngle().reverse(), 1.0F, CROSS_TICKS - STEP_IN);
             leave(player.getServer(), player.getUUID(), true);
         }
+    }
+
+    private static Vec3 ahead(ServerPlayer player) {
+        return player.getEyePosition().add(player.getLookAngle().scale(CROSS_AHEAD)).add(0.0D, -0.25D, 0.0D);
+    }
+
+    /**
+     * Tears a cross in the air - a tall bar and a wide one through the same middle - facing {@code way}, and
+     * holds it open for {@code ticks}, after which it closes on its own. Everybody sees it, in the world or not.
+     */
+    private static void cross(ServerPlayer owner, Vec3 middle, Vec3 way, float scale, int ticks) {
+        ServerLevel level = owner.serverLevel();
+        Vec3 facing = way.lengthSqr() < 1.0E-6D ? new Vec3(0.0D, 0.0D, 1.0D) : way.normalize();
+        List<com.efkrdnz.magical.entity.rend.TearEntity> bars = List.of(
+                com.efkrdnz.magical.entity.rend.TearEntity.mouth(owner, level, middle, facing, BAR_THIN * scale, BAR_LONG * scale),
+                com.efkrdnz.magical.entity.rend.TearEntity.mouth(owner, level, middle, facing, BAR_LONG * scale, BAR_THIN * scale));
+        CROSSES.add(new Cross(bars, level.getGameTime() + ticks));
+        level.playSound(null, middle.x, middle.y, middle.z, MagicalSounds.REND_CRACK.get(), SoundSource.PLAYERS, 1.1F, 1.3F);
+    }
+
+    /** The button out in the world: the cross is torn now, paid for now, and stepped through a moment later. */
+    private static void open(ServerPlayer player) {
+        Component refused = refusal(player);
+        long now = player.serverLevel().getGameTime();
+        if (refused == null && COOLING.getOrDefault(player.getUUID(), 0L) > now) {
+            refused = Component.translatable("message.magical.skill_cooling");
+        }
+        if (refused == null && !pay(player, RiftRules.ENTER)) {
+            refused = Component.translatable("message.magical.not_enough_mana");
+        }
+        if (refused != null) {
+            player.displayClientMessage(refused, true);
+            return;
+        }
+        COOLING.put(player.getUUID(), now + RiftRules.COOLDOWN);
+        cross(player, ahead(player), player.getLookAngle().reverse(), 1.0F, CROSS_TICKS);
+        STEPPING.put(player.getUUID(), now + STEP_IN);
     }
 
     /** Why a rift may not be here, or null. */
@@ -144,23 +199,15 @@ public final class RiftService {
         return true;
     }
 
+    /** Through the cross: in the Rift now, the cross left to close behind. */
     private static void enter(ServerPlayer player) {
-        Component refused = refusal(player);
-        long now = player.serverLevel().getGameTime();
-        if (refused == null && COOLING.getOrDefault(player.getUUID(), 0L) > now) {
-            refused = Component.translatable("message.magical.skill_cooling");
-        }
-        if (refused == null && !pay(player, RiftRules.ENTER)) {
-            refused = Component.translatable("message.magical.not_enough_mana");
-        }
-        if (refused != null) {
-            player.displayClientMessage(refused, true);
+        if (refusal(player) != null || !com.efkrdnz.magical.magic.skill.kinesis.ReadyHands.in(player, com.efkrdnz.magical.magic.kinesis.StanceMode.RIFT)) {
             return;
         }
+        com.efkrdnz.magical.magic.kinesis.KinesisService.impel(player, player.getLookAngle().multiply(1.0D, 0.0D, 1.0D).scale(0.45D));
         Rift rift = new Rift(player.getUUID(), player.level().dimension());
         RIFTS.put(player.getUUID(), rift);
         PLANE.put(player.getUUID(), player.getUUID());
-        COOLING.put(player.getUUID(), now + RiftRules.COOLDOWN);
         forgetHunters(player.serverLevel(), player);
         crossing(player.serverLevel(), player, true);
         player.displayClientMessage(Component.translatable("message.magical.kinesis.rift.entered"), true);
@@ -197,6 +244,8 @@ public final class RiftService {
             other.displayClientMessage(Component.translatable("message.magical.kinesis.rift.pulled_in"), true);
         }
         crossing(player.serverLevel(), body, true);
+        Vec3 toward = player.getEyePosition().subtract(body.getBoundingBox().getCenter());
+        cross(player, body.getBoundingBox().getCenter(), toward, Math.max(0.6F, body.getBbHeight() / 2.2F), 10);
         DIRTY.add(rift.level);
     }
 
@@ -281,6 +330,30 @@ public final class RiftService {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
+        if (!CROSSES.isEmpty()) {
+            CROSSES.removeIf(cross -> {
+                boolean held = !cross.bars().isEmpty() && server.overworld().getGameTime() < cross.until();
+                if (held) {
+                    cross.bars().forEach(bar -> {
+                        if (!bar.isRemoved()) {
+                            bar.keep();
+                        }
+                    });
+                }
+                return !held;
+            });
+        }
+        if (!STEPPING.isEmpty()) {
+            for (Map.Entry<UUID, Long> entry : List.copyOf(STEPPING.entrySet())) {
+                ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+                if (player == null) {
+                    STEPPING.remove(entry.getKey());
+                } else if (player.serverLevel().getGameTime() >= entry.getValue()) {
+                    STEPPING.remove(entry.getKey());
+                    enter(player);
+                }
+            }
+        }
         if (!RIFTS.isEmpty()) {
             for (Rift rift : new ArrayList<>(RIFTS.values())) {
                 tick(server, rift);
@@ -413,6 +486,8 @@ public final class RiftService {
 
     @SubscribeEvent
     public static void onStopping(ServerStoppingEvent event) {
+        STEPPING.clear();
+        CROSSES.clear();
         RIFTS.clear();
         PLANE.clear();
         COOLING.clear();
@@ -421,6 +496,8 @@ public final class RiftService {
 
     /** For a test: forgets every rift with no word to anyone. */
     public static void clear() {
+        STEPPING.clear();
+        CROSSES.clear();
         RIFTS.clear();
         PLANE.clear();
         COOLING.clear();

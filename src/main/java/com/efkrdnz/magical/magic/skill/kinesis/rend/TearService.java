@@ -64,6 +64,8 @@ public final class TearService {
     private static final double SHUT_REACH = 32.0D;
     private static final double SHUT_AIM = 0.6D;
     private static final double CUT_THICK = 0.3D;
+    /** Both buttons within this many ticks of each other, in Gate mode, shut every gate. */
+    private static final int BOTH_WINDOW = 4;
 
     private static final Map<UUID, TearService> WIELDERS = new HashMap<>();
 
@@ -81,6 +83,7 @@ public final class TearService {
     private final GateService gates = new GateService();
     private Shut shut;
     private long nextCut;
+    private long lastPress = Long.MIN_VALUE / 2;
 
     private TearService() {}
 
@@ -172,12 +175,34 @@ public final class TearService {
         if (tears != null && tears.ripping != null) {
             return;
         }
+        long now = player.serverLevel().getGameTime();
+        if (goal == Kind.GATE && tears != null && now - tears.lastPress <= BOTH_WINDOW) {
+            // The second of two buttons together, the first having gone to clap one shut: every gate is shut.
+            tears.closeGates(player);
+            return;
+        }
+        if (tears != null) {
+            tears.lastPress = now;
+        }
         TearEntity aimed = tears == null ? null : tears.aimed(player);
         if (aimed != null) {
             shut(player, aimed);
             return;
         }
         begin(player, goal);
+    }
+
+    /** Every gate of this wielder's, both ends, shut at once. */
+    private void closeGates(ServerPlayer player) {
+        int standing = gates.standing().size();
+        if (standing == 0) {
+            player.displayClientMessage(Component.translatable("message.magical.kinesis.rend.no_gates"), true);
+            return;
+        }
+        gates.close();
+        Vec3 at = player.getEyePosition();
+        player.serverLevel().playSound(null, at.x, at.y, at.z, MagicalSounds.REND_SHUT.get(), SoundSource.PLAYERS, 1.2F, 0.8F);
+        player.displayClientMessage(Component.translatable("message.magical.kinesis.rend.gates_shut", standing), true);
     }
 
     static void begin(ServerPlayer player, Kind goal) {
@@ -196,6 +221,7 @@ public final class TearService {
         Vec3 at = eye.add(look.scale(Math.min(AHEAD, open))).add(0.0D, -UNDER_EYE, 0.0D);
         TearService tears = of(player);
         tears.goal = goal;
+        tears.lastPress = player.serverLevel().getGameTime();
         tears.ripping = TearEntity.rip(player, at, player.getYRot(), stats.size(), stats.speed());
         player.serverLevel().playSound(null, at.x, at.y, at.z, MagicalSounds.KINESIS_THROW.get(), SoundSource.PLAYERS, 0.8F, 0.7F);
     }
@@ -224,7 +250,12 @@ public final class TearService {
                 tears.say(player);
             }
             default -> {
-                // A press of a hand that is in the air up to the wrist.
+                // The other button at once, in Gate mode: every gate of the wielder's is shut, and nothing is torn.
+                if (tears.goal == Kind.GATE && tears.ripping.tickCount <= BOTH_WINDOW) {
+                    tears.ripping.close();
+                    tears.ripping = null;
+                    tears.closeGates(player);
+                }
             }
         }
         return true;
@@ -304,6 +335,10 @@ public final class TearService {
 
     private void say(ServerPlayer player) {
         TearSize reached = ripping.reached(0.0F);
+        if (goal == Kind.GATE && reached.kind() != Kind.GATE) {
+            player.displayClientMessage(Component.translatable("message.magical.kinesis.rend.pulling.not_yet"), true);
+            return;
+        }
         Component line = switch (reached.kind()) {
             case NONE -> null;
             case SLIT, DOOR -> Component.translatable("message.magical.kinesis.rend.pulling." + reached.kind().name().toLowerCase(java.util.Locale.ROOT));
@@ -348,31 +383,31 @@ public final class TearService {
         open(player, tear, reached.atMost(kind));
     }
 
-    /** The largest opening this wielder may have here and can pay for; it has been paid for. */
+    /**
+     * The opening this wielder asked for, if it may stand here and can be paid for; it has been paid for.
+     * Nothing smaller is opened in its place: a refused gate is no door, so the modes never stand in for
+     * each other.
+     */
     private Kind paid(ServerPlayer player, TearEntity tear, TearSize size) {
-        Kind reached = size.kind();
+        Kind kind = size.kind() == goal ? goal : Kind.NONE;
+        if (kind == Kind.NONE) {
+            return Kind.NONE;
+        }
         MagicSkillResolvedStats stats = CrackService.stats(player, MagicContent.REND_TEAR);
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        long now = player.serverLevel().getGameTime();
-        Component refused = Component.translatable("message.magical.not_enough_mana");
-        for (int i = reached.ordinal(); i > 0; i--) {
-            Kind kind = Kind.values()[i];
-            Component no = kind == Kind.SLIT ? null : gates.refusal(player, tear, size.atMost(kind));
-            if (no == null && clocks.getOrDefault(kind, 0L) > now) {
-                no = Component.translatable("message.magical.skill_cooling");
-            }
-            if (no != null) {
-                refused = i == reached.ordinal() ? no : refused;
-            } else if (MagicSinService.spendManaForSkill(player, state, kind.mana(stats.costScale()))) {
-                state.sync(player);
-                if (kind != reached) {
-                    player.displayClientMessage(refused, true);
-                }
-                return kind;
-            }
+        Component no = kind == Kind.SLIT ? null : gates.refusal(player, tear, size);
+        if (no == null && clocks.getOrDefault(kind, 0L) > player.serverLevel().getGameTime()) {
+            no = Component.translatable("message.magical.skill_cooling");
         }
-        player.displayClientMessage(refused, true);
-        return Kind.NONE;
+        if (no == null && !MagicSinService.spendManaForSkill(player, state, kind.mana(stats.costScale()))) {
+            no = Component.translatable("message.magical.not_enough_mana");
+        }
+        if (no != null) {
+            player.displayClientMessage(no, true);
+            return Kind.NONE;
+        }
+        state.sync(player);
+        return kind;
     }
 
     private void open(ServerPlayer player, TearEntity tear, TearSize size) {

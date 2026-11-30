@@ -38,6 +38,11 @@ public final class RiftGameTests {
         return on.getHealth() < before;
     }
 
+    private static long near(GameTestHelper helper, ServerPlayer player) {
+        return helper.getLevel().getEntitiesOfClass(com.efkrdnz.magical.entity.rend.TearEntity.class, player.getBoundingBox().inflate(8.0D),
+                tear -> tear.state() == com.efkrdnz.magical.entity.rend.TearEntity.State.MOUTH).size();
+    }
+
     private static void finish(GameTestHelper helper, ServerPlayer player) {
         RiftService.leave(player.server, player.getUUID(), false);
         RiftService.cool(player.getUUID());
@@ -69,12 +74,17 @@ public final class RiftGameTests {
         RendGameTests.mode(player, StanceMode.RIFT);
         Husk pulled = husk(helper, new BlockPos(2, 1, 6));
         Husk outside = husk(helper, new BlockPos(4, 1, 2));
+        int[] mana = new int[1];
         helper.runAtTickTime(3, () -> {
             RiftService.cool(player.getUUID());
-            int mana = RendGameTests.state(player).mana();
+            mana[0] = RendGameTests.state(player).mana();
             KinesisHand.gesture(player, KinesisGesture.RIGHT);
-            helper.assertTrue(RiftService.inRift(player), "a button in Rift did not step in");
-            helper.assertTrue(RendGameTests.state(player).mana() < mana, "stepping in was free");
+            helper.assertTrue(!RiftService.inRift(player), "it was in the Rift before it stepped through the cross");
+            helper.assertTrue(near(helper, player) == 2, "no cross was torn in the air: " + near(helper, player) + " bars");
+        });
+        helper.runAtTickTime(3 + RiftService.STEP_IN + 1, () -> {
+            helper.assertTrue(RiftService.inRift(player), "it never stepped through the cross");
+            helper.assertTrue(RendGameTests.state(player).mana() < mana[0], "stepping in was free");
             helper.assertTrue(!struck(helper, player, outside), "a blow from the Rift reached out into the world");
             outside.setTarget(player);
             helper.assertTrue(outside.getTarget() == null, "something of the world hunts what is in the Rift");
@@ -98,6 +108,8 @@ public final class RiftGameTests {
         helper.runAtTickTime(3, () -> {
             RiftService.cool(player.getUUID());
             KinesisHand.gesture(player, KinesisGesture.RIGHT);
+        });
+        helper.runAtTickTime(3 + RiftService.STEP_IN + 1, () -> {
             helper.assertTrue(RiftService.inRift(player), "it did not step in");
             RendGameTests.state(player).setMana(0);
         });
@@ -106,11 +118,39 @@ public final class RiftGameTests {
             RendGameTests.state(player).setMana(RendGameTests.state(player).maxMana());
             RiftService.cool(player.getUUID());
             KinesisHand.gesture(player, KinesisGesture.RIGHT);
+        });
+        helper.runAtTickTime(30 + RiftService.STEP_IN + 1, () -> {
             helper.assertTrue(RiftService.inRift(player), "it did not step in again");
             KinesisHand.gesture(player, KinesisGesture.MODE_NEXT);
         });
-        helper.runAtTickTime(34, () -> {
+        helper.runAtTickTime(30 + RiftService.STEP_IN + 4, () -> {
             helper.assertTrue(!RiftService.inRift(player), "the hands turned to something else and it stayed in");
+            finish(helper, player);
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "kinesis_rift_5")
+    public static void bothButtonsInGateShutEveryGateAndARefusedGateIsNoDoor(GameTestHelper helper) {
+        ServerPlayer player = RendGameTests.render(helper, "rend-gates-shut-test");
+        RendGameTests.mode(player, StanceMode.GATE);
+        helper.runAtTickTime(3, () -> {
+            com.efkrdnz.magical.magic.skill.kinesis.rend.TearService.conjure(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.GATE);
+            helper.assertTrue(!com.efkrdnz.magical.magic.skill.kinesis.rend.TearService.standing(player).isEmpty(), "no gate was conjured");
+            player.setYRot(180.0F);
+            KinesisHand.gesture(player, KinesisGesture.LEFT);
+            KinesisHand.gesture(player, KinesisGesture.RIGHT);
+            helper.assertTrue(com.efkrdnz.magical.magic.skill.kinesis.rend.TearService.standing(player).isEmpty(), "both buttons left a gate standing");
+            helper.assertTrue(com.efkrdnz.magical.magic.skill.kinesis.rend.TearService.ripping(player) == null, "both buttons tore as well");
+        });
+        helper.runAtTickTime(12, () -> {
+            RendGameTests.state(player).setMana(0);
+            KinesisHand.gesture(player, KinesisGesture.LEFT);
+            helper.assertTrue(com.efkrdnz.magical.magic.skill.kinesis.rend.TearService.ripping(player) != null, "a button in Gate tore nothing");
+        });
+        helper.runAtTickTime(58, () -> {
+            KinesisHand.gesture(player, KinesisGesture.LEFT_UP);
+            helper.assertTrue(com.efkrdnz.magical.magic.skill.kinesis.rend.TearService.standing(player).isEmpty(),
+                    "a gate it could not pay for opened something smaller instead");
             finish(helper, player);
         });
     }

@@ -3877,9 +3877,9 @@
   "hud.magical.kinesis.mode.pocket": "Pocket",
   "hud.magical.kinesis.mode.pocket.hint": "click tears a door into your pocket room",
   "hud.magical.kinesis.mode.gate": "Gate",
-  "hud.magical.kinesis.mode.gate.hint": "hold to pull a gate wide, scroll to choose where it leads",
+  "hud.magical.kinesis.mode.gate.hint": "hold to pull a gate wide, scroll to choose where; both clicks shut every gate",
   "hud.magical.kinesis.mode.rift": "Rift",
-  "hud.magical.kinesis.mode.rift.hint": "click to step into the Rift; inside, left pulls in, right steps out",
+  "hud.magical.kinesis.mode.rift.hint": "click to tear a cross and step through; inside, left pulls in, right steps out",
   "hud.magical.kinesis.mode.squeeze": "Squeeze",
   "hud.magical.kinesis.mode.squeeze.hint": "in your own subspace, scroll or click to move its wall",
   "hud.magical.kinesis.mode.pull": "Pull",
@@ -3898,5 +3898,8 @@
   "message.magical.kinesis.rift.pulled_in": "You are pulled into the Rift.",
   "message.magical.kinesis.rift.spent": "Your mana runs out, and the world takes you back.",
   "message.magical.kinesis.reap.siphon_nothing": "Nothing there to drink from.",
-  "message.magical.kinesis.reap.siphon_broken": "The draught breaks."
+  "message.magical.kinesis.reap.siphon_broken": "The draught breaks.",
+  "message.magical.kinesis.rend.pulling.not_yet": "Pulling... not yet a gate",
+  "message.magical.kinesis.rend.no_gates": "No gate of yours stands.",
+  "message.magical.kinesis.rend.gates_shut": "Every gate shut (%s)."
 }

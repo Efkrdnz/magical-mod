@@ -251,9 +251,10 @@ public final class RendGameTests {
             int paid = state(player).maxMana() - state(player).mana();
             int door = Kind.DOOR.mana(MagicContent.REND_TEAR.resolve(MagicSkillTuning.DEFAULT).costScale());
             boolean hasRoom = player.server.getLevel(com.efkrdnz.magical.magic.SpacePocketService.POCKET_DIMENSION) != null;
-            int slit = Kind.SLIT.mana(MagicContent.REND_TEAR.resolve(MagicSkillTuning.DEFAULT).costScale());
-            helper.assertTrue(paid == (hasRoom ? door : slit), "a door cost " + paid);
-            helper.assertTrue(TearService.standing(player).size() == 1, "nothing stands open");
+            // With no pocket dimension (the test server drops datapack dimensions) the door is refused, and
+            // nothing smaller opens in its place.
+            helper.assertTrue(paid == (hasRoom ? door : 0), "a door cost " + paid);
+            helper.assertTrue(TearService.standing(player).size() == (hasRoom ? 1 : 0), "what stands open is wrong");
         });
         helper.runAtTickTime(60, () -> done(helper, player));
     }
@@ -271,7 +272,6 @@ public final class RendGameTests {
         TearEntity[] tear = new TearEntity[1];
         helper.runAtTickTime(4, () -> {
             press(player, KinesisGesture.LEFT);
-            press(player, KinesisGesture.RIGHT);
             tear[0] = TearService.ripping(player);
         });
         helper.runAtTickTime(32, () -> {
@@ -290,12 +290,9 @@ public final class RendGameTests {
     public static void aGateLetGoOfBeforeItIsOneCostsNothing(GameTestHelper helper) {
         ServerPlayer player = render(helper, "rend-tap-test");
         mode(player, StanceMode.GATE);
-        helper.runAtTickTime(4, () -> {
-            press(player, KinesisGesture.LEFT);
-            press(player, KinesisGesture.RIGHT);
-        });
+        helper.runAtTickTime(4, () -> press(player, KinesisGesture.LEFT));
         helper.runAtTickTime(8, () -> {
-            press(player, KinesisGesture.RIGHT_UP);
+            press(player, KinesisGesture.LEFT_UP);
             helper.assertTrue(state(player).mana() == state(player).maxMana(), "a tap cost something");
             helper.assertTrue(TearService.standing(player).isEmpty(), "a tap left an opening");
             helper.assertTrue(CrackService.cracks(player).standing().isEmpty(), "the punch it began as still landed");
