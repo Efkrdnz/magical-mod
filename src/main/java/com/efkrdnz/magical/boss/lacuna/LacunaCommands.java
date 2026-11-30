@@ -2,6 +2,7 @@ package com.efkrdnz.magical.boss.lacuna;
 
 import com.efkrdnz.magical.MagicalMod;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,6 +28,19 @@ public final class LacunaCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("magical-debug")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("globe")
+                        .then(Commands.literal("raise")
+                                .executes(c -> raise(c.getSource(), GlobeShape.DEFAULT, Diminution.GLOBE))
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(GlobeShape.SMALLEST, GlobeShape.LARGEST))
+                                        .executes(c -> raise(c.getSource(), IntegerArgumentType.getInteger(c, "radius"), Diminution.GLOBE))
+                                        .then(Commands.argument("factor", DoubleArgumentType.doubleArg(Diminution.SMALLEST, Diminution.WHOLE))
+                                                .executes(c -> raise(c.getSource(), IntegerArgumentType.getInteger(c, "radius"),
+                                                        DoubleArgumentType.getDouble(c, "factor"))))))
+                        .then(Commands.literal("factor")
+                                .then(Commands.argument("factor", DoubleArgumentType.doubleArg(Diminution.SMALLEST, Diminution.WHOLE))
+                                        .executes(c -> factor(c.getSource(), DoubleArgumentType.getDouble(c, "factor")))))
+                        .then(Commands.literal("close").executes(c -> close(c.getSource())))
+                        .then(Commands.literal("show").executes(c -> show(c.getSource()))))
                 .then(Commands.literal("diminish")
                         .then(Commands.literal("clear")
                                 .executes(c -> clear(c.getSource(), List.of(c.getSource().getEntityOrException())))
@@ -64,5 +78,49 @@ public final class LacunaCommands {
         int whole = count;
         source.sendSuccess(() -> Component.literal("Set " + whole + " whole"), false);
         return count;
+    }
+
+    private static int raise(CommandSourceStack source, int radius, double factor) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer player = source.getPlayerOrException();
+        LacunaGlobeEntity globe = LacunaGlobeEntity.raise(player.serverLevel(), player.blockPosition().below(), radius, factor);
+        source.sendSuccess(() -> Component.literal("Raised a globe of radius " + globe.radius() + " at " + Diminution.clamp(factor)), false);
+        return 1;
+    }
+
+    private static int factor(CommandSourceStack source, double factor) {
+        int count = 0;
+        for (LacunaGlobeEntity globe : LacunaGlobeEntity.live()) {
+            if (globe.level() == source.getLevel()) {
+                globe.setFactor(factor);
+                count++;
+            }
+        }
+        int changed = count;
+        source.sendSuccess(() -> Component.literal("Set " + changed + " globe(s) to " + Diminution.clamp(factor)), false);
+        return count;
+    }
+
+    private static int close(CommandSourceStack source) {
+        int count = 0;
+        for (LacunaGlobeEntity globe : List.copyOf(LacunaGlobeEntity.live())) {
+            if (globe.level() == source.getLevel()) {
+                globe.close();
+                count++;
+            }
+        }
+        int closed = count;
+        source.sendSuccess(() -> Component.literal("Closed " + closed + " globe(s)"), false);
+        return count;
+    }
+
+    private static int show(CommandSourceStack source) {
+        for (LacunaGlobeEntity globe : LacunaGlobeEntity.live()) {
+            source.sendSuccess(() -> Component.literal(String.format("Globe at %.0f %.0f %.0f, radius %d, factor %.3f, %s",
+                    globe.getX(), globe.getY(), globe.getZ(), globe.radius(), globe.factor(), globe.formed() ? "formed" : "forming")), false);
+        }
+        if (LacunaGlobeEntity.live().isEmpty()) {
+            source.sendSuccess(() -> Component.literal("No globe stands"), false);
+        }
+        return LacunaGlobeEntity.live().size();
     }
 }

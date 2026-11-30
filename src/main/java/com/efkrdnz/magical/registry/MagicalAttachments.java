@@ -111,6 +111,27 @@ public final class MagicalAttachments {
                     })
                     .build());
 
+    /**
+     * Where a player stood when the Lacuna's globe took them, saved with them, so one the server
+     * loses track of inside it (a logout, a crash) comes back whole at that spot rather than in
+     * ground that has since been given back. Not copied on death: a respawn is already elsewhere.
+     */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.efkrdnz.magical.magic.mind.DreamReturn>> LACUNA_RETURN = ATTACHMENTS.register(
+            "lacuna_return",
+            () -> AttachmentType.builder(com.efkrdnz.magical.magic.mind.DreamReturn::new)
+                    .serialize(new IAttachmentSerializer<CompoundTag, com.efkrdnz.magical.magic.mind.DreamReturn>() {
+                        @Override
+                        public com.efkrdnz.magical.magic.mind.DreamReturn read(IAttachmentHolder holder, CompoundTag tag, net.minecraft.core.HolderLookup.Provider provider) {
+                            return com.efkrdnz.magical.magic.mind.DreamReturn.load(tag);
+                        }
+
+                        @Override
+                        public CompoundTag write(com.efkrdnz.magical.magic.mind.DreamReturn attachment, net.minecraft.core.HolderLookup.Provider provider) {
+                            return attachment.save();
+                        }
+                    })
+                    .build());
+
     /** Skill-applied combat statuses on any living entity; transient (never serialized). */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.efkrdnz.magical.magic.status.MagicStatusData>> MAGIC_STATUS = ATTACHMENTS.register(
             "magic_status",

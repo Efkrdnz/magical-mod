@@ -3854,5 +3854,7 @@
   "screen.magical.inscription.pen.reads": "The pen reads: %s",
   "screen.magical.inscription.pen.reads_one_of": "The pen reads: %s (%s of %s, wheel for another)",
   "inscription.magical.engrave.unreadable": "What is cut into this can no longer be read. Scrape it clean first.",
-  "inscription.magical.engrave.letters_only": "Lettering alone is no engraving: cut at least one mark."
+  "inscription.magical.engrave.letters_only": "Lettering alone is no engraving: cut at least one mark.",
+  "block.magical.lacuna_floor": "Lacuna Floor",
+  "block.magical.lacuna_shell": "Lacuna Shell"
 }

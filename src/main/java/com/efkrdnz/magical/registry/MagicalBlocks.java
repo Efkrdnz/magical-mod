@@ -193,6 +193,33 @@ public final class MagicalBlocks {
                     .sound(SoundType.WOOD)
                     .noOcclusion());
 
+    /** The Lacuna's floor: one flat disc right across its globe, unbreakable, giving no loot. */
+    public static final DeferredBlock<Block> LACUNA_FLOOR = BLOCKS.registerBlock(
+            "lacuna_floor",
+            Block::new,
+            BlockBehaviour.Properties.of()
+                    .setId(ResourceKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "lacuna_floor")))
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .sound(SoundType.DEEPSLATE_TILES)
+                    .lightLevel(state -> 10)
+                    .isValidSpawn((state, level, pos, type) -> false));
+
+    /** What holds the Lacuna's globe shut: invisible, unbreakable, giving no loot. */
+    public static final DeferredBlock<com.efkrdnz.magical.block.LacunaShellBlock> LACUNA_SHELL = BLOCKS.registerBlock(
+            "lacuna_shell",
+            com.efkrdnz.magical.block.LacunaShellBlock::new,
+            BlockBehaviour.Properties.of()
+                    .setId(ResourceKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "lacuna_shell")))
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .noOcclusion()
+                    .isViewBlocking((state, level, pos) -> false)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isValidSpawn((state, level, pos, type) -> false)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+
     private MagicalBlocks() {}
 
     public static void register(IEventBus modEventBus) {

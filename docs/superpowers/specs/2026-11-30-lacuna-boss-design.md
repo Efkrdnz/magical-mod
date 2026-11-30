@@ -39,7 +39,9 @@ arena is the boss's own construct, an entity drawn small with its own collision.
    arithmetic pinned by a test), `DiminutionService` applying it as transient modifiers to any
    living body, and `/magical-debug diminish <factor> | clear` to stand in a shrunk body and
    judge whether the illusion holds before anything is built on it.
-2. **The globe.** `LacunaGlobeEntity`: a sphere of real radius R hung where the fight starts,
+2. **The globe** (built 2026-11-30; as below, with one change: the room is sealed by an invisible
+   unbreakable shell rather than by teleporting bodies back, so nothing walks in or out while it
+   stands, and the floor wears a 128-pixel texture so a shrunk eye sees normal texels). `LacunaGlobeEntity`: a sphere of real radius R hung where the fight starts,
    its inside hollowed to a flat floor (borrowed, given back), its wall drawn as sky at infinity
    (screen-locked like the Nebula Veil) so the eye reads a horizon and not a wall 12 blocks
    off; from outside, a snow globe with the tiny fight visible through refracting glass.

@@ -1,0 +1,111 @@
+#version 150
+
+uniform vec4 ColorModulator;
+uniform float LacunaTime;
+
+in vec3 viewRay;
+in vec3 shellNormal;
+in vec4 vertexColor;
+
+out vec4 fragColor;
+
+// Mirrored in LacunaWall: the sky turns once round its pole over SKY_PERIOD ticks, which the clock's
+// wrap divides, so it never jumps.
+const float SKY_PERIOD = 24000.0;
+const float TWO_PI = 6.2831853;
+
+const vec3 ZENITH = vec3(6.0, 4.0, 20.0) / 255.0;
+const vec3 HORIZON = vec3(74.0, 46.0, 128.0) / 255.0;
+const vec3 BELOW = vec3(12.0, 8.0, 28.0) / 255.0;
+const vec3 NEBULA_A = vec3(120.0, 60.0, 200.0) / 255.0;
+const vec3 NEBULA_B = vec3(40.0, 150.0, 190.0) / 255.0;
+const vec3 RIM = vec3(170.0, 140.0, 255.0) / 255.0;
+
+float hash(vec3 p) {
+    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+float noise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash(i);
+    float n100 = hash(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash(i + vec3(1.0, 1.0, 1.0));
+    return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+            mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+}
+
+float fbm(vec3 p) {
+    float sum = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 5; i++) {
+        sum += noise(p) * amp;
+        p = p * 2.03 + vec3(1.7, 9.2, 4.1);
+        amp *= 0.5;
+    }
+    return sum;
+}
+
+// A star field on the sphere of directions: one star at most to a cell, sized by the derivative of
+// the continuous direction so the cells' own walls are never drawn.
+float stars(vec3 dir, float density, float chance) {
+    vec3 p = dir * density;
+    vec3 cell = floor(p);
+    float h = hash(cell);
+    if (h > chance) {
+        return 0.0;
+    }
+    vec3 centre = cell + 0.25 + 0.5 * vec3(hash(cell + 17.0), hash(cell + 31.0), hash(cell + 53.0));
+    float pixel = max(length(fwidth(p)), 1.0e-4);
+    float d = length(p - normalize(centre) * density) / pixel;
+    float size = 1.2 + 1.6 * h / chance;
+    float twinkle = 0.75 + 0.25 * sin(LacunaTime * 0.05 + h * 97.0);
+    return (1.0 - smoothstep(size * 0.5 - 0.6, size * 0.5 + 0.6, d)) * twinkle;
+}
+
+vec3 sky(vec3 dir, bool withStars) {
+    // The sky turns slowly about its pole.
+    float turn = TWO_PI * fract(LacunaTime / SKY_PERIOD);
+    float c = cos(turn);
+    float s = sin(turn);
+    vec3 d = vec3(dir.x * c - dir.z * s, dir.y, dir.x * s + dir.z * c);
+
+    float up = d.y;
+    vec3 colour = up >= 0.0 ? mix(HORIZON, ZENITH, pow(clamp(up, 0.0, 1.0), 0.45)) : mix(HORIZON, BELOW, clamp(-up * 6.0, 0.0, 1.0));
+    float clouds = fbm(d * 2.2);
+    float wisps = fbm(d * 5.0 + vec3(clouds * 2.0));
+    float nebula = smoothstep(0.42, 0.78, clouds) * (0.55 + 0.45 * wisps);
+    colour += mix(NEBULA_A, NEBULA_B, smoothstep(0.3, 0.7, wisps)) * nebula * 0.55;
+    // A band of light right round the horizon: the edge of a world that goes on.
+    colour += HORIZON * 0.6 * exp(-abs(up) * 18.0);
+    if (withStars) {
+        float field = stars(d, 70.0, 0.18) + stars(d, 160.0, 0.10) * 0.6;
+        colour += vec3(0.92, 0.9, 1.0) * field * smoothstep(-0.05, 0.12, up);
+    }
+    return colour;
+}
+
+void main() {
+    vec3 dir = normalize(viewRay);
+    bool inside = vertexColor.r > 0.5;
+    if (inside) {
+        // From inside the wall is the sky of another world, opaque: nothing of the world outside,
+        // which would be eight times too big, is seen through it.
+        fragColor = vec4(sky(dir, true), 1.0) * ColorModulator;
+        return;
+    }
+    // From outside it is glass round a world in miniature: clear across the middle, a rim of light at
+    // the silhouette, and that world's sky caught faintly in it - its clouds, not its stars, which at
+    // that size are a shimmer of static on the glass.
+    float facing = abs(dot(normalize(shellNormal), -dir));
+    float rim = pow(1.0 - facing, 3.0);
+    float alpha = clamp(0.06 + 0.7 * rim, 0.0, 0.85) * vertexColor.a;
+    vec3 colour = mix(sky(reflect(dir, normalize(shellNormal)), false), RIM, rim * 0.6);
+    fragColor = vec4(colour * alpha, alpha) * ColorModulator;
+}

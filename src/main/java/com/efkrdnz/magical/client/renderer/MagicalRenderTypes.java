@@ -49,6 +49,10 @@ public final class MagicalRenderTypes {
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_mana_flow"),
             MagicalVertexFormats.POSITION_TEX_COLOR,
             ShaderDefines.EMPTY);
+    private static final ShaderProgram LACUNA_WALL_PROGRAM = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_lacuna_wall"),
+            MagicalVertexFormats.POSITION_TEX_COLOR,
+            ShaderDefines.EMPTY);
     private static final ShaderProgram UNSTABLE_CORE_PROGRAM = new ShaderProgram(
             ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_unstable_core"),
             MagicalVertexFormats.POSITION_TEX_COLOR,
@@ -124,6 +128,8 @@ public final class MagicalRenderTypes {
     private static RenderType sacrificialCore;
     private static RenderType nebulaVeil;
     private static RenderType unstableCore;
+    private static RenderType lacunaSky;
+    private static RenderType lacunaGlass;
     private static RenderType manaFlow;
     private static RenderType riftShard;
     private static RenderType riftCorona;
@@ -157,6 +163,7 @@ public final class MagicalRenderTypes {
         event.registerShader(ASTRAL_GATE_PROGRAM);
         event.registerShader(NEBULA_VEIL_PROGRAM);
         event.registerShader(UNSTABLE_CORE_PROGRAM);
+        event.registerShader(LACUNA_WALL_PROGRAM);
         event.registerShader(MANA_FLOW_PROGRAM);
         event.registerShader(RIFT_SHARD_PROGRAM);
         event.registerShader(RIFT_CORONA_PROGRAM);
@@ -319,6 +326,53 @@ public final class MagicalRenderTypes {
                     state);
         }
         return manaFlow;
+    }
+
+    /**
+     * The Lacuna's globe seen from inside: an opaque sky that writes depth, so whatever stands
+     * outside the globe, terrain or body, is hidden behind it while what is inside draws over it.
+     */
+    public static RenderType lacunaSky() {
+        if (lacunaSky == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(new com.efkrdnz.magical.client.renderer.lacuna.LacunaShaderState(LACUNA_WALL_PROGRAM))
+                    .setTransparencyState(RenderStateShard.NO_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
+                    .createCompositeState(false);
+            lacunaSky = RenderType.create("magical_lacuna_sky", MagicalVertexFormats.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS,
+                    262144, false, false, state);
+        }
+        return lacunaSky;
+    }
+
+    /** The Lacuna's globe seen from outside: glass round a world in miniature, premultiplied. */
+    public static RenderType lacunaGlass() {
+        if (lacunaGlass == null) {
+            RenderType.CompositeState state = RenderType.CompositeState.builder()
+                    .setShaderState(new com.efkrdnz.magical.client.renderer.lacuna.LacunaShaderState(LACUNA_WALL_PROGRAM))
+                    .setTransparencyState(new RenderStateShard.TransparencyStateShard("magical_lacuna_premultiplied", () -> {
+                        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                        com.mojang.blaze3d.systems.RenderSystem.blendFuncSeparate(
+                                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+                    }, () -> {
+                        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+                        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+                    }))
+                    .setCullState(RenderStateShard.CULL)
+                    .setLightmapState(RenderStateShard.NO_LIGHTMAP)
+                    .setOverlayState(RenderStateShard.NO_OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false);
+            lacunaGlass = RenderType.create("magical_lacuna_glass", MagicalVertexFormats.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS,
+                    262144, false, true, state);
+        }
+        return lacunaGlass;
     }
 
     public static RenderType unstableCore() {

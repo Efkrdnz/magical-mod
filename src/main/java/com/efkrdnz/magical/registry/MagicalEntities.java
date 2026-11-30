@@ -229,6 +229,16 @@ public final class MagicalEntities {
                     .build(key("tower_aura")));
 
     /** A magical altar's impossible heart; {@code Size} in the summon NBT scales it (UnstableCoreEntity). */
+    /** The Lacuna's globe: a room that is enormous inside, because everything in it is shrunk (LacunaGlobeEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity>> LACUNA_GLOBE = ENTITY_TYPES.register(
+            "lacuna_globe",
+            () -> EntityType.Builder.<com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity>of(com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 1.0F)
+                    .noSummon()
+                    .clientTrackingRange(16)
+                    .updateInterval(20)
+                    .build(key("lacuna_globe")));
+
     public static final DeferredHolder<EntityType<?>, EntityType<UnstableCoreEntity>> UNSTABLE_CORE = ENTITY_TYPES.register(
             "unstable_core",
             () -> EntityType.Builder.<UnstableCoreEntity>of(UnstableCoreEntity::new, MobCategory.MISC)
