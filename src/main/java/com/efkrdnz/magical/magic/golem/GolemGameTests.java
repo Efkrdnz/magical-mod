@@ -237,17 +237,17 @@ public final class GolemGameTests {
     }
 
     @GameTest(template = "unwaking_empty", timeoutTicks = 200, batch = "golem_12", skyAccess = true)
-    public static void aPrimordialAndWaterTitanRaisesTheCycloneOfItsThirdAttribute(GameTestHelper helper) {
+    public static void aPrimordialAndWindTitanRaisesTheCycloneOfItsThirdAttribute(GameTestHelper helper) {
         calm(helper);
         Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 1, 4));
         husk.setNoAi(true);
-        GolemEntity titan = stormTitan(helper, List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER, MagicAttribute.FIRE), new BlockPos(0, 1, 0));
+        GolemEntity titan = stormTitan(helper, List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WIND, MagicAttribute.FIRE), new BlockPos(0, 1, 0));
         GolemEntity kin = golem(helper, MagicAttribute.WATER, 1, new BlockPos(4, 1, 0), false);
         titan.setTarget(husk);
         GolemEntity fireStone = stormTitan(helper, List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.FIRE, MagicAttribute.DARK), new BlockPos(0, 1, 4));
         fireStone.setTarget(husk);
-        helper.assertTrue(!fireStone.call("cyclone"), "without Water a titan raises no storm");
-        helper.assertTrue(titan.call("cyclone"), "a Primordial and Water titan must be able to call the Cyclone");
+        helper.assertTrue(!fireStone.call("cyclone"), "without Wind a titan raises no storm");
+        helper.assertTrue(titan.call("cyclone"), "a Primordial and Wind titan must be able to call the Cyclone");
         // the stage's chunks were only just held, so the titan starts ticking when they are: wait for
         // its storm rather than for a tick (a storm forms over 140, so it is still forming when seen)
         boolean[] done = new boolean[1];
@@ -272,6 +272,25 @@ public final class GolemGameTests {
             } finally {
                 calm(helper);
             }
+        });
+    }
+
+    @GameTest(template = "unwaking_empty", timeoutTicks = 40, batch = "golem_13")
+    public static void theWindRoundAWindGolemTurnsAnArrowAside(GameTestHelper helper) {
+        GolemEntity golem = golem(helper, MagicAttribute.WIND, 1, new BlockPos(2, 1, 1), false);
+        ServerLevel level = helper.getLevel();
+        net.minecraft.world.entity.projectile.Arrow arrow = EntityType.ARROW.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        Vec3 from = helper.absoluteVec(new Vec3(2.5D, 2.2D, 4.5D));
+        arrow.moveTo(from.x, from.y, from.z, 0.0F, 0.0F);
+        arrow.setDeltaMovement(0.0D, 0.0D, -1.6D);
+        level.addFreshEntity(arrow);
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(golem.getHealth() == golem.getMaxHealth(), "an arrow landed on a wind golem: " + golem.getHealth()
+                    + ", by " + (golem.getLastDamageSource() == null ? "nothing" : golem.getLastDamageSource().getMsgId()
+                    + " direct " + golem.getLastDamageSource().getDirectEntity()) + ", arrow owner " + arrow.getOwner()
+                    + ", deflects " + golem.nature().deflects() + ", arrow v " + arrow.getDeltaMovement());
+            helper.assertTrue(arrow.getOwner() == golem, "the arrow it turned aside is the golem's now");
+            helper.succeed();
         });
     }
 

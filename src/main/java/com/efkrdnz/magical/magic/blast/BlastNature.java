@@ -58,6 +58,8 @@ public record BlastNature(
         put(MagicAttribute.PRIMORDIAL, new BlastNature(1.2F, 1.5F, false, 0, 0, false, 0.0F, 1.0F, Affliction.STAGGER, 40, false));
         put(MagicAttribute.ELDRITCH, new BlastNature(0.9F, 0.9F, false, 0, 0, false, 0.0F, 1.0F, Affliction.DARKNESS, 120, false));
         put(MagicAttribute.SWORD, new BlastNature(1.1F, 0.9F, false, 0, 0, false, 0.0F, 1.0F, Affliction.NONE, 0, false));
+        // Air: it throws hardest of all, takes only what is loose, and blows a fire out.
+        put(MagicAttribute.WIND, new BlastNature(2.2F, 0.45F, false, 0, 0, true, 0.0F, 1.0F, Affliction.STAGGER, 30, false));
     }
 
     private static void put(MagicAttribute attribute, BlastNature nature) {

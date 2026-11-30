@@ -58,6 +58,8 @@ public record GolemSignature(Shape shape, int count, int gap, float spread, floa
         put(MagicAttribute.PRIMORDIAL, Shape.LINE, 7, 3, 0.0F, 0.55F);
         put(MagicAttribute.ELDRITCH, Shape.MAW, 1, 18, 0.0F, 1.3F);
         put(MagicAttribute.SWORD, Shape.RAIN, 7, 2, 2.5F, 0.35F);
+        // Squall: a quick ring of gusts bursting out of it, every one a Tempest that throws.
+        put(MagicAttribute.WIND, Shape.RING, 10, 2, 5.0F, 0.4F);
     }
 
     private static void put(MagicAttribute attribute, Shape shape, int count, int gap, float spread, float share) {

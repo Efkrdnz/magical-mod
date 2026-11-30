@@ -18,7 +18,8 @@ import java.util.Map;
  *   <li>Deluge (Water) a travelling wall of water; Fracture (Spatial) scatters bodies; Requiem (Soul)
  *       lifts souls; Hemorrhage (Blood) and Abyss (Eldritch) linger as a cloud that keeps biting;
  *       Cascade (Chaos) sets off more blasts; Quake (Primordial) throws bodies up; Sigil (Arcane) and
- *       Bladestorm (Sword) are the plain front with their own look.</li>
+ *       Bladestorm (Sword) are the plain front with their own look; Tempest (Wind) throws hardest,
+ *       twisting what it throws, and its afterwind is a whirlwind that spins and lifts what is near.</li>
  * </ul>
  *
  * @param frontShare     share of the damage the travelling front deals as it passes
@@ -44,7 +45,7 @@ public record BlastSignature(
         boolean souls) {
 
     public enum Kind {
-        SIGIL, INFERNO, DELUGE, FRACTURE, REQUIEM, RADIANCE, COLLAPSE, HEMORRHAGE, CASCADE, QUAKE, ABYSS, BLADESTORM
+        SIGIL, INFERNO, DELUGE, FRACTURE, REQUIEM, RADIANCE, COLLAPSE, HEMORRHAGE, CASCADE, QUAKE, ABYSS, BLADESTORM, TEMPEST
     }
 
     /** The plain front, for anything with no sequence of its own. */
@@ -66,6 +67,8 @@ public record BlastSignature(
         put(MagicAttribute.PRIMORDIAL, new BlastSignature(Kind.QUAKE, 1.0F, false, 0, 0, 0, 0, 0.9F, 0.0F, false));
         put(MagicAttribute.ELDRITCH, new BlastSignature(Kind.ABYSS, 0.7F, false, 0, 0, 140, 0, 0.0F, 0.0F, false));
         put(MagicAttribute.SWORD, new BlastSignature(Kind.BLADESTORM, 1.0F, false, 0, 0, 0, 0, 0.0F, 0.0F, false));
+        // The front throws hardest and twists what it throws; its afterwind is a whirl, not a draw.
+        put(MagicAttribute.WIND, new BlastSignature(Kind.TEMPEST, 1.0F, false, 60, 0, 0, 0, 0.5F, 0.0F, false));
     }
 
     private static void put(MagicAttribute attribute, BlastSignature signature) {

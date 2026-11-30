@@ -173,4 +173,15 @@ class GolemCoreTest {
         GolemNature both = GolemNature.combined(List.of(MagicAttribute.FIRE, MagicAttribute.SWORD, MagicAttribute.BLOOD));
         assertTrue(both.fireproof() && both.sweeps() && both.lifesteal() > 0.0F, "a titan has every trait of its attributes");
     }
+
+    @Test
+    void windBlowsAwayWhatHangsInTheAirAndASpatialFoldHoldsNoWind() {
+        assertTrue(MagicAttribute.WIND.counters(MagicAttribute.BLOOD) && MagicAttribute.WIND.counters(MagicAttribute.ELDRITCH));
+        assertTrue(MagicAttribute.SPATIAL.counters(MagicAttribute.WIND));
+        assertEquals(GolemResistance.WEAK, GolemResistance.factor(MagicAttribute.WIND, MagicAttribute.SPATIAL));
+        assertEquals(GolemResistance.RESISTED, GolemResistance.factor(MagicAttribute.WIND, MagicAttribute.BLOOD));
+        GolemNature wind = GolemNature.of(MagicAttribute.WIND);
+        assertTrue(wind.deflects() && wind.volley() > 1, "a wind golem turns arrows aside and throws a fan of gusts");
+        assertTrue(GolemNature.combined(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WIND)).deflects());
+    }
 }

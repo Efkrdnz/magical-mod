@@ -1061,6 +1061,7 @@ public class GolemEntity extends Monster implements Leveled {
             case FIRE -> SoundEvents.BLAZE_SHOOT;
             case WATER -> SoundEvents.DROWNED_SHOOT;
             case DARK, ELDRITCH -> SoundEvents.WITHER_SHOOT;
+            case WIND -> SoundEvents.BREEZE_SHOOT;
             default -> SoundEvents.EVOKER_CAST_SPELL;
         };
     }
@@ -1167,6 +1168,25 @@ public class GolemEntity extends Monster implements Leveled {
         return super.hurtServer(level, source, amount);
     }
 
+    /**
+     * The wind round a Wind golem turns an arrow or a thrown thing aside before it lands, and it is the
+     * golem's from then on ({@code GolemEvents} cancels the impact). A golem's own bolts are magic,
+     * not thrown things, and fly through; a verse or a blast is no projectile and never asks.
+     */
+    public boolean turnsAside(net.minecraft.world.entity.projectile.Projectile shot) {
+        if (!nature().deflects() || !(level() instanceof ServerLevel level) || shot instanceof GolemBoltEntity) {
+            return false;
+        }
+        if (shot.getOwner() == this) {
+            // Already turned: still inside the body the tick after, it passes through rather than land.
+            return true;
+        }
+        shot.deflect(net.minecraft.world.entity.projectile.ProjectileDeflection.REVERSE, this, this, false);
+        level.sendParticles(ParticleTypes.GUST, shot.getX(), shot.getY(), shot.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.playSound(null, shot.getX(), shot.getY(), shot.getZ(), SoundEvents.BREEZE_DEFLECT, SoundSource.HOSTILE, 1.0F, 1.0F);
+        return true;
+    }
+
     private void regenerate(ServerLevel level) {
         if (getHealth() >= getMaxHealth() || !isAlive()) {
             return;
@@ -1250,7 +1270,7 @@ public class GolemEntity extends Monster implements Leveled {
             case DARK -> BossEvent.BossBarColor.PURPLE;
             case CHAOS -> BossEvent.BossBarColor.PINK;
             case ELDRITCH -> BossEvent.BossBarColor.GREEN;
-            case SWORD -> BossEvent.BossBarColor.WHITE;
+            case SWORD, WIND -> BossEvent.BossBarColor.WHITE;
         };
     }
 
@@ -1378,6 +1398,7 @@ public class GolemEntity extends Monster implements Leveled {
             case PRIMORDIAL -> ParticleTypes.WHITE_ASH;
             case ELDRITCH -> ParticleTypes.SCULK_SOUL;
             case SWORD -> ParticleTypes.CRIT;
+            case WIND -> ParticleTypes.GUST;
         };
     }
 

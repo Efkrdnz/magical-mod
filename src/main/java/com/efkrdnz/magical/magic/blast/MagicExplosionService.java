@@ -73,6 +73,12 @@ public final class MagicExplosionService {
             ResourceLocation.fromNamespaceAndPath("magical", "magic_explosion"));
     /** No douse looks further than this for fire to put out. */
     private static final int DOUSE_REACH = 10;
+    /** How far a Tempest turns what it throws aside, against straight out (1 is forty-five degrees). */
+    private static final double TEMPEST_TWIST = 0.6D;
+    /** A Tempest's afterwind: how hard it spins bodies round, against the draw in, and how hard it lifts them. */
+    private static final double WHIRL_SWIRL = 4.0D;
+    private static final double WHIRL_LIFT = 0.09D;
+
     /** How far past its radius an implosion's charge, an afterwind or a collapse reaches. */
     private static final double PULL_REACH = 1.6D;
     /** Ticks between the bites of a lingering cloud. */
@@ -123,7 +129,12 @@ public final class MagicExplosionService {
         blast.spentOn(0, System.nanoTime() - start);
         BlastSignature signature = t.signature();
         if (t.afterwind(age) > 0.0F && age % 2 == 0) {
-            draw(level, blast, t.afterwind(age) * 0.06D, true);
+            if (signature.kind() == Kind.TEMPEST) {
+                // A whirlwind: barely drawn in, spun hard and carried up.
+                pull(level, blast, t.afterwind(age) * 0.03D, WHIRL_SWIRL, t.afterwind(age) * WHIRL_LIFT);
+            } else {
+                draw(level, blast, t.afterwind(age) * 0.06D, true);
+            }
         }
         if (signature.kind() == Kind.INFERNO && age == Math.round(t.shockTicks()) && blast.spec().destruction() > 0.0F
                 && mayDig(level, blast.owner())) {
@@ -270,6 +281,10 @@ public final class MagicExplosionService {
             float tilt = BlastCrater.unit(seed, body.getId(), 3, 9) * 0.8F + 0.2F;
             out = new Vec3(Math.cos(a) * (1.0D - tilt), tilt, Math.sin(a) * (1.0D - tilt)).normalize();
         }
+        if (signature.kind() == Kind.TEMPEST && distance >= 0.3D) {
+            // A wind does not throw straight: what it throws is turned aside, always the same way round.
+            out = out.add(new Vec3(-out.z, 0.0D, out.x).scale(TEMPEST_TWIST)).normalize();
+        }
         Vec3 push = out.scale(speed).add(0.0D, 0.25D * speed + 0.1D + lift, 0.0D);
         KinesisService.impel(body, body.getDeltaMovement().add(push));
     }
@@ -324,6 +339,11 @@ public final class MagicExplosionService {
     }
 
     private static void pull(ServerLevel level, MagicExplosionEntity blast, double strength, double swirl) {
+        pull(level, blast, strength, swirl, 0.0D);
+    }
+
+    /** As {@link #pull(ServerLevel, MagicExplosionEntity, double, double)}, carrying each body {@code lift} up as well. */
+    private static void pull(ServerLevel level, MagicExplosionEntity blast, double strength, double swirl, double lift) {
         long start = System.nanoTime();
         BlastSpec spec = blast.spec();
         Vec3 centre = blast.position();
@@ -345,7 +365,8 @@ public final class MagicExplosionService {
             Vec3 dir = in.scale(1.0D / distance);
             Vec3 around = new Vec3(-dir.z, 0.0D, dir.x).scale(swirl);
             double force = strength * Math.min(1.0D, distance / 2.0D) * resistance(body);
-            KinesisService.impel(body, body.getDeltaMovement().scale(0.7D).add(dir.add(around).scale(force)));
+            Vec3 up = new Vec3(0.0D, lift * Math.min(1.0D, distance / 2.0D) * resistance(body), 0.0D);
+            KinesisService.impel(body, body.getDeltaMovement().scale(0.7D).add(dir.add(around).scale(force)).add(up));
         }
         blast.spentOn(1, System.nanoTime() - start);
     }
@@ -646,6 +667,7 @@ public final class MagicExplosionService {
             case PRIMORDIAL -> SoundEvents.RAVAGER_ROAR;
             case ELDRITCH -> SoundEvents.ELDER_GUARDIAN_CURSE;
             case SWORD -> SoundEvents.ANVIL_LAND;
+            case WIND -> SoundEvents.BREEZE_WIND_CHARGE_BURST.value();
         };
         level.playSound(null, c.x, c.y, c.z, layer, SoundSource.HOSTILE, volume * 0.6F, pitch * 0.8F);
         if (tempo > 1.6F) {

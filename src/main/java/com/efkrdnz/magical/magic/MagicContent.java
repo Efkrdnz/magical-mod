@@ -277,7 +277,7 @@ public final class MagicContent {
     // circle into a Day half that burns and a Night half that freezes.
     public static final MagicSkillDefinition EQUINOX = register("equinox", MagicSchool.FIRE, MagicSkillType.BURST, 4, 5, 420.0F, 0.0F, 1.0F, 240, 6000, 240, 0.0F, 0, 0xFF8A3D);
     // Tier 5: a held tornado, sky-tall, that wears every block near it away and throws it back down.
-    public static final MagicSkillDefinition CYCLONE = register("cyclone", MagicSchool.WATER, MagicSkillType.BURST, 4, 5, 700.0F, 0.0F, 1.0F, 280, 7200, 400, 0.0F, 0, 0x6FA8C8);
+    public static final MagicSkillDefinition CYCLONE = register("cyclone", MagicSchool.WATER, MagicSkillType.BURST, 4, 5, 700.0F, 0.0F, 1.0F, 280, 7200, 400, 0.0F, 0, 0x6FA8C8, MagicAttribute.WIND);
     // Tier 5: four waves of aging run out from the aimed point; stone goes to sand, and every wave that
     // catches a body takes a slice of its life. Handed out by the unlock commands only.
     public static final MagicSkillDefinition TEN_THOUSAND_YEARS = register("ten_thousand_years", MagicSchool.VOID, MagicSkillType.BURST, 4, 5, 480.0F, 0.0F, 1.0F, 250, 6000, 880, 0.0F, 0, 0xB8A07E, MagicAttribute.DARK);

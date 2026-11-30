@@ -23,6 +23,7 @@ import java.util.Map;
  * @param fireproof  fire and lava do nothing to it
  * @param sweeps     its blow cuts everything round what it hit
  * @param nightMight its blows land harder where it is dark
+ * @param deflects   the wind round it turns an arrow or a thrown thing aside before it lands
  */
 public record GolemNature(
         float physical,
@@ -33,7 +34,8 @@ public record GolemNature(
         boolean blinks,
         boolean fireproof,
         boolean sweeps,
-        float nightMight) {
+        float nightMight,
+        boolean deflects) {
 
     /** What a golem's stone mends in. */
     public enum Regen {
@@ -60,22 +62,24 @@ public record GolemNature(
 
     static {
         // Runes hold it together: three bolts a cast, a body of ordinary stone.
-        put(MagicAttribute.ARCANE, new GolemNature(0.85F, Regen.NONE, 0.0F, 3, false, false, false, false, 0.0F));
-        put(MagicAttribute.FIRE, new GolemNature(0.85F, Regen.NONE, 0.0F, 1, false, false, true, false, 0.0F));
+        put(MagicAttribute.ARCANE, new GolemNature(0.85F, Regen.NONE, 0.0F, 3, false, false, false, false, 0.0F, false));
+        put(MagicAttribute.FIRE, new GolemNature(0.85F, Regen.NONE, 0.0F, 1, false, false, true, false, 0.0F, false));
         // Water closes over its own wounds wherever it is wet.
-        put(MagicAttribute.WATER, new GolemNature(0.9F, Regen.WATER, 0.0F, 1, false, false, false, false, 0.0F));
-        put(MagicAttribute.SPATIAL, new GolemNature(0.9F, Regen.NONE, 0.0F, 1, false, true, false, false, 0.0F));
+        put(MagicAttribute.WATER, new GolemNature(0.9F, Regen.WATER, 0.0F, 1, false, false, false, false, 0.0F, false));
+        put(MagicAttribute.SPATIAL, new GolemNature(0.9F, Regen.NONE, 0.0F, 1, false, true, false, false, 0.0F, false));
         // Soul feeds on what dies near it.
-        put(MagicAttribute.SOUL, new GolemNature(1.0F, Regen.KILLS, 0.0F, 1, false, false, false, false, 0.0F));
-        put(MagicAttribute.DIVINE, new GolemNature(0.85F, Regen.DAYLIGHT, 0.0F, 1, false, false, false, false, 0.0F));
-        put(MagicAttribute.DARK, new GolemNature(0.85F, Regen.DARKNESS, 0.0F, 1, false, false, false, false, 0.35F));
-        put(MagicAttribute.BLOOD, new GolemNature(1.0F, Regen.NONE, 0.3F, 1, false, false, false, false, 0.0F));
-        put(MagicAttribute.CHAOS, new GolemNature(1.0F, Regen.NONE, 0.0F, 2, true, false, false, false, 0.0F));
+        put(MagicAttribute.SOUL, new GolemNature(1.0F, Regen.KILLS, 0.0F, 1, false, false, false, false, 0.0F, false));
+        put(MagicAttribute.DIVINE, new GolemNature(0.85F, Regen.DAYLIGHT, 0.0F, 1, false, false, false, false, 0.0F, false));
+        put(MagicAttribute.DARK, new GolemNature(0.85F, Regen.DARKNESS, 0.0F, 1, false, false, false, false, 0.35F, false));
+        put(MagicAttribute.BLOOD, new GolemNature(1.0F, Regen.NONE, 0.3F, 1, false, false, false, false, 0.0F, false));
+        put(MagicAttribute.CHAOS, new GolemNature(1.0F, Regen.NONE, 0.0F, 2, true, false, false, false, 0.0F, false));
         // The world's own stone: a blade barely marks it.
-        put(MagicAttribute.PRIMORDIAL, new GolemNature(0.55F, Regen.NONE, 0.0F, 1, false, false, false, false, 0.0F));
-        put(MagicAttribute.ELDRITCH, new GolemNature(0.9F, Regen.DARKNESS, 0.0F, 1, false, false, false, false, 0.0F));
+        put(MagicAttribute.PRIMORDIAL, new GolemNature(0.55F, Regen.NONE, 0.0F, 1, false, false, false, false, 0.0F, false));
+        put(MagicAttribute.ELDRITCH, new GolemNature(0.9F, Regen.DARKNESS, 0.0F, 1, false, false, false, false, 0.0F, false));
         // Edges for a body: it turns blades and its blow cuts wide.
-        put(MagicAttribute.SWORD, new GolemNature(0.65F, Regen.NONE, 0.0F, 1, false, false, false, true, 0.0F));
+        put(MagicAttribute.SWORD, new GolemNature(0.65F, Regen.NONE, 0.0F, 1, false, false, false, true, 0.0F, false));
+        // A body of moving air: light, a fan of four gusts a cast, and arrows turned aside round it.
+        put(MagicAttribute.WIND, new GolemNature(1.0F, Regen.NONE, 0.0F, 4, false, false, false, false, 0.0F, true));
     }
 
     private static void put(MagicAttribute attribute, GolemNature nature) {
@@ -106,6 +110,7 @@ public record GolemNature(
         boolean fireproof = first.fireproof;
         boolean sweeps = first.sweeps;
         float nightMight = first.nightMight;
+        boolean deflects = first.deflects;
         for (int i = 1; i < attributes.size(); i++) {
             GolemNature n = of(attributes.get(i));
             physical = Math.min(physical, n.physical);
@@ -117,8 +122,9 @@ public record GolemNature(
             fireproof |= n.fireproof;
             sweeps |= n.sweeps;
             nightMight = Math.max(nightMight, n.nightMight);
+            deflects |= n.deflects;
         }
-        return new GolemNature(physical, regen, lifesteal, volley, shuffles, blinks, fireproof, sweeps, nightMight);
+        return new GolemNature(physical, regen, lifesteal, volley, shuffles, blinks, fireproof, sweeps, nightMight, deflects);
     }
 
     static boolean complete() {

@@ -146,11 +146,11 @@ public final class GolemSpells {
     }
 
     /**
-     * Primordial and Water raise the Cyclone: it is the Water school's Tier 5 storm and was the
-     * Primordial school's before that, the ground torn up and the wind that carries it.
+     * Primordial and Wind raise the Cyclone, the Wind storm: the ground torn up and the air that
+     * carries it.
      */
     public static boolean raisesCyclone(Collection<MagicAttribute> attributes) {
-        return attributes.contains(MagicAttribute.PRIMORDIAL) && attributes.contains(MagicAttribute.WATER);
+        return attributes.contains(MagicAttribute.PRIMORDIAL) && attributes.contains(MagicAttribute.WIND);
     }
 
     /** How deep the third attribute makes the storm (1.5x, where a fed storm runs 1x to 2x). */
@@ -163,7 +163,7 @@ public final class GolemSpells {
      */
     public static StormElement stormOf(java.util.List<MagicAttribute> attributes) {
         for (MagicAttribute attribute : attributes) {
-            if (attribute != MagicAttribute.PRIMORDIAL && attribute != MagicAttribute.WATER) {
+            if (attribute != MagicAttribute.PRIMORDIAL && attribute != MagicAttribute.WIND) {
                 return stormElement(attribute);
             }
         }
@@ -184,6 +184,8 @@ public final class GolemSpells {
             case PRIMORDIAL -> StormElement.STONE;
             case ELDRITCH -> StormElement.DEEP;
             case SWORD -> StormElement.STEEL;
+            // A wind storm fed wind is only more of itself.
+            case WIND -> StormElement.DUST;
         };
     }
 

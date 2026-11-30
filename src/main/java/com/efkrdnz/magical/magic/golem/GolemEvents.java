@@ -37,6 +37,15 @@ public final class GolemEvents {
 
     private GolemEvents() {}
 
+    /** A Wind golem's air turns a thrown thing aside before it lands ({@link GolemEntity#turnsAside}). */
+    @SubscribeEvent
+    public static void onProjectileImpact(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        if (event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit
+                && hit.getEntity() instanceof GolemEntity golem && golem.turnsAside(event.getProjectile())) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity dead = event.getEntity();

@@ -178,6 +178,37 @@ public final class BlastParticles {
                     }
                 }
             }
+            case TEMPEST -> {
+                // The front: dust thrown along the ground, turned aside as the bodies are.
+                if (floor != null && !t.frontDone(age)) {
+                    double r = t.groundRadius(age);
+                    int count = Math.round(8 * scale);
+                    for (int i = 0; i < count; i++) {
+                        double a = (i + emit.random.nextDouble()) * Math.PI * 2.0D / count;
+                        Vec3 at = floor.add(Math.cos(a) * r, 0.2D, Math.sin(a) * r);
+                        double vx = Math.cos(a) - 0.6D * Math.sin(a);
+                        double vz = Math.sin(a) + 0.6D * Math.cos(a);
+                        ParticleOptions options = i % 3 == 0 && memo.palette.length > 0
+                                ? new BlockParticleOption(ParticleTypes.BLOCK, memo.palette[i % memo.palette.length]) : ParticleTypes.POOF;
+                        emit.emit(options, at, vx * 0.35D, 0.08D, vz * 0.35D);
+                    }
+                }
+                // The afterwind: a funnel of dust climbing and turning round the heart.
+                float wind = t.afterwind(age);
+                if (wind > 0.05F && floor != null) {
+                    double height = size * 3.0D;
+                    for (int i = 0; i < Math.round(5 * scale * wind); i++) {
+                        double h = emit.random.nextDouble();
+                        double r = size * (0.5D + 1.1D * h);
+                        double a = emit.random.nextDouble() * Math.PI * 2.0D;
+                        Vec3 at = floor.add(Math.cos(a) * r, h * height, Math.sin(a) * r);
+                        double spin = 0.45D * wind;
+                        ParticleOptions options = i % 4 == 0 ? ParticleTypes.GUST
+                                : new TintedParticleOptions(MagicalParticles.WISP.get(), look.smoke(), 0.9F + 0.3F * size);
+                        emit.emit(options, at, -Math.sin(a) * spin, 0.12D + 0.1D * h, Math.cos(a) * spin);
+                    }
+                }
+            }
             case DELUGE -> {
                 // Spray off the crest of the wall.
                 if (floor != null && t.groundFade(age) > 0.05F) {
@@ -296,6 +327,7 @@ public final class BlastParticles {
             case PRIMORDIAL -> alt ? ParticleTypes.DUST_PLUME : new TintedParticleOptions(MagicalParticles.MOTE.get(), look.flame(), 0.9F);
             case ELDRITCH -> alt ? ParticleTypes.SCULK_SOUL : new TintedParticleOptions(MagicalParticles.WISP.get(), look.flame(), 1.0F);
             case SWORD -> alt ? ParticleTypes.CRIT : new TintedParticleOptions(MagicalParticles.SHARD.get(), look.flame(), 1.0F);
+            case WIND -> alt ? ParticleTypes.GUST : new TintedParticleOptions(MagicalParticles.WISP.get(), look.smoke(), 1.0F);
         };
     }
 

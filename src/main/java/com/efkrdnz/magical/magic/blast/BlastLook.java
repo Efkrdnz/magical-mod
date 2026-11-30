@@ -54,6 +54,8 @@ public record BlastLook(int core, int flame, int rim, int smoke, float smokeDens
         put(MagicAttribute.PRIMORDIAL, 0xFFF0C0, 0xE0A050, 0x7A5A2A, 0x6A5A42, 1.00F, Feature.HEAVY_DEBRIS, Feature.MUSHROOM);
         put(MagicAttribute.ELDRITCH, 0xDCFFEA, 0x2FBF9E, 0x0F5A48, 0x0A2420, 0.75F, Feature.INVERTED, Feature.RAYS);
         put(MagicAttribute.SWORD, 0xFFFFFF, 0xD9E4EE, 0x7C8A96, 0x3A3E44, 0.40F, Feature.RAYS);
+        // Pale air and the dust it carries: a dome of wind, streaks thrown out of it.
+        put(MagicAttribute.WIND, 0xF6FFFA, 0xB6EED4, 0x5FB894, 0xD6DFD2, 0.30F, Feature.DOME, Feature.RAYS);
     }
 
     private static void put(MagicAttribute attribute, int core, int flame, int rim, int smoke, float density, Feature... features) {

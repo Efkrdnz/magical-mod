@@ -89,23 +89,29 @@ class GolemSpellsTest {
     }
 
     @Test
-    void primordialAndWaterRaiseTheStormAndTheThirdAttributeIsWhatItIsMadeOf() {
-        assertTrue(GolemSpells.raisesCyclone(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER)));
-        assertFalse(GolemSpells.raisesCyclone(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.FIRE)));
-        assertEquals(StormElement.DUST, GolemSpells.stormOf(List.of(MagicAttribute.WATER, MagicAttribute.PRIMORDIAL)));
-        assertEquals(StormElement.EMBER, GolemSpells.stormOf(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER, MagicAttribute.FIRE)));
-        assertEquals(StormElement.STEEL, GolemSpells.stormOf(List.of(MagicAttribute.SWORD, MagicAttribute.PRIMORDIAL, MagicAttribute.WATER)));
-        assertEquals(null, GolemSpells.stormOf(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER, MagicAttribute.CHAOS)));
+    void primordialAndWindRaiseTheStormAndTheThirdAttributeIsWhatItIsMadeOf() {
+        assertTrue(GolemSpells.raisesCyclone(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WIND)));
+        assertFalse(GolemSpells.raisesCyclone(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER)), "water carries no storm");
+        assertEquals(StormElement.DUST, GolemSpells.stormOf(List.of(MagicAttribute.WIND, MagicAttribute.PRIMORDIAL)));
+        assertEquals(StormElement.EMBER, GolemSpells.stormOf(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WIND, MagicAttribute.FIRE)));
+        assertEquals(StormElement.TIDE, GolemSpells.stormOf(List.of(MagicAttribute.WATER, MagicAttribute.PRIMORDIAL, MagicAttribute.WIND)));
+        assertEquals(StormElement.STEEL, GolemSpells.stormOf(List.of(MagicAttribute.SWORD, MagicAttribute.PRIMORDIAL, MagicAttribute.WIND)));
+        assertEquals(null, GolemSpells.stormOf(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WIND, MagicAttribute.CHAOS)));
         for (MagicAttribute attribute : MagicAttribute.values()) {
             StormElement element = GolemSpells.stormElement(attribute);
             assertEquals(attribute == MagicAttribute.CHAOS, element == null, attribute + " has no storm");
-            assertTrue(element != StormElement.DUST, attribute + " makes a calm storm");
+            assertEquals(attribute == MagicAttribute.WIND, element == StormElement.DUST, attribute + ": only wind makes a plain storm");
         }
         for (int turn = 0; turn < 64; turn++) {
             StormElement next = GolemSpells.chaosStorm(42L, turn);
             assertTrue(next != StormElement.DUST, "chaos turned its storm calm");
             assertEquals(next, GolemSpells.chaosStorm(42L, turn));
         }
+    }
+
+    @Test
+    void theCycloneIsWind() {
+        assertEquals(MagicAttribute.WIND, MagicContent.CYCLONE.attribute());
     }
 
     private static List<ResourceLocation> skills(List<GolemSpells.Combo> combos) {

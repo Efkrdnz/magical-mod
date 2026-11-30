@@ -14,7 +14,12 @@ public enum MagicAttribute {
     PRIMORDIAL,
     ELDRITCH,
     /** The Sword school. An edge is a shape argument, which is why its arms are the two schools that refuse shape. */
-    SWORD;
+    SWORD,
+    /**
+     * Air in motion. No school of its own: a skill is Wind by naming it (the Cyclone). Last, so every
+     * ordinal written before it existed still reads the attribute it was.
+     */
+    WIND;
 
     public static MagicAttribute fromSchool(MagicSchool school) {
         return switch (school) {
@@ -46,7 +51,8 @@ public enum MagicAttribute {
             case ARCANE -> incoming == SPATIAL;
             // A cut lands where the swing went, and a spatial answer is that the target was
             // never there: you cannot cut what is not where you swung.
-            case SPATIAL -> incoming == ARCANE || incoming == SWORD;
+            // A fold holds no air to move, which is why a vacuum puts the wind out.
+            case SPATIAL -> incoming == ARCANE || incoming == SWORD || incoming == WIND;
             case SOUL -> incoming == DARK || incoming == BLOOD;
             case WATER -> incoming == FIRE;
             case FIRE -> incoming == WATER;
@@ -60,6 +66,8 @@ public enum MagicAttribute {
             case SWORD -> incoming == ELDRITCH || incoming == CHAOS;
             // Nothing answers the world's own oldest power in kind.
             case PRIMORDIAL -> false;
+            // Wind scatters what hangs in the air: a mist of blood, the cloud of the deep.
+            case WIND -> incoming == BLOOD || incoming == ELDRITCH;
         };
     }
 }
