@@ -231,4 +231,40 @@ public final class InscriptionRunGameTests {
         helper.assertTrue(circuit != null && ChargeCodec.of(again).equals(ChargeCodec.of(stack)), "what came back is " + ChargeCodec.of(again));
         helper.succeed();
     }
+
+    /**
+     * A blow the barrier takes whole still lands: nothing reaches health, so no damage event
+     * carries a number, and Struck used to hear nothing at all. Riposte answers a husk's blow
+     * on a full barrier, and the wielder's health never moves.
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "inscription_run_9")
+    public static void aBlowTheBarrierTakesIsStillABlow(GameTestHelper helper) {
+        com.efkrdnz.magical.inscription.core.DesignText.Read riposte;
+        try (java.io.InputStream in = InscriptionRunGameTests.class.getResourceAsStream("/data/magical/inscription_designs/riposte.json")) {
+            riposte = com.efkrdnz.magical.inscription.core.DesignText.read(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException | NullPointerException missing) {
+            helper.fail("riposte.json is not shipped");
+            return;
+        }
+        helper.assertTrue(riposte.ok(), "riposte.json does not read: " + riposte.problem());
+        ServerPlayer player = holding(helper, riposte.drawing());
+        fill(player.getMainHandItem());
+        PlayerMagicState state = state(player);
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(3, 2, 6));
+        husk.setNoAi(true);
+        int[] before = new int[1];
+        helper.runAtTickTime(10, () -> {
+            before[0] = full(player.getMainHandItem());
+            state.setBarrier(1000);
+            float health = player.getHealth();
+            helper.assertTrue(state.barrier() > 4, "the barrier did not fill: " + state.barrier());
+            player.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(husk), 4.0F);
+            helper.assertTrue(player.getHealth() == health, "the barrier did not take the blow");
+        });
+        helper.runAtTickTime(60, () -> {
+            // The shard flies into the husk and is gone long before this, so the slot it spent is the proof.
+            helper.assertTrue(full(player.getMainHandItem()) < before[0], "a blow on the barrier did not trip Struck");
+            helper.succeed();
+        });
+    }
 }

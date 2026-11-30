@@ -315,6 +315,7 @@ public final class MagicGameplayEvents {
         }
         // A GUARD-forged weapon soaks part of anything that lands while its window is open.
         damage *= 1.0F - ForgeComboService.guardReduction(player, player.serverLevel().getGameTime());
+        float landing = damage;
         damage = absorbWithManaSkin(state, damage);
         damage = MagicSinService.beforeBarrierDamage(player, state, event.getSource(), damage);
         damage = ClassPassiveEffects.incomingDamage(player, state, event.getSource(), damage);
@@ -338,6 +339,11 @@ public final class MagicGameplayEvents {
             event.setCanceled(true);
             state.sync(player);
             return;
+        }
+        if (landing > 0.0F && remaining <= 0.0F) {
+            // The barrier or the skin took all of it, so no damage event will carry a number for
+            // the inscriptions to hear; a blow that landed on the barrier is still a blow.
+            com.efkrdnz.magical.inscription.InscriptionEvents.landed(player, event.getSource());
         }
         event.getContainer().setNewDamage(remaining);
         state.sync(player);

@@ -83,15 +83,25 @@ public final class InscriptionEvents {
         if (event.getNewDamage() <= 0.0F) {
             return;
         }
-        DamageSource source = event.getSource();
-        if (event.getEntity() instanceof ServerPlayer hurt && !InscriptionBurst.under(hurt)) {
+        landed(event.getEntity(), event.getSource());
+    }
+
+    /**
+     * A blow that landed on a body, whether its health took it or not: the victim's STRUCK and the
+     * striker's STRIKE. Called from {@link #onDamage} for what reaches health, and from
+     * {@code MagicGameplayEvents.onIncomingDamage} when the barrier or Mana Skin took the whole of
+     * it - there nothing reaches health, no damage event carries a number above zero, and a
+     * wielder struck through their barrier was never told they had been struck.
+     */
+    public static void landed(LivingEntity victim, DamageSource source) {
+        if (victim instanceof ServerPlayer hurt && !InscriptionBurst.under(hurt)) {
             InscriptionRuntimes.struckBy(hurt, source.getEntity() instanceof LivingEntity striker ? striker : null);
             for (Place place : Place.all()) {
                 InscriptionRuntimes.happened(hurt, place, Trigger.STRUCK);
             }
         }
-        if (source.getEntity() instanceof ServerPlayer striker && striker != event.getEntity()) {
-            struck(striker, source, event.getEntity());
+        if (source.getEntity() instanceof ServerPlayer striker && striker != victim) {
+            struck(striker, source, victim);
         }
     }
 
