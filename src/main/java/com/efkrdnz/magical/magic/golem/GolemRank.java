@@ -75,8 +75,14 @@ public record GolemRank(int rank) {
         return health() / vitality();
     }
 
+    /** A blow, and the unit every blast it sets off is measured in: 9 to 33 for ranks 1-5, times its {@link #might()}. */
     public float melee() {
-        return 8.0F + 5.0F * k();
+        return (9.0F + 6.0F * k()) * might();
+    }
+
+    /** A titan is a boss and hits like one: 1.3 at rank 6, 1.6 at rank 7, 1 for every common golem. */
+    public float might() {
+        return titan() ? 1.0F + 0.3F * (rank - TITAN_MIN + 1) : 1.0F;
     }
 
     public float armor() {
@@ -124,7 +130,7 @@ public record GolemRank(int rank) {
 
     public BlastSpec slam(MagicAttribute attribute, boolean griefing) {
         float destruction = griefing ? 0.75F + 0.75F * k() : 0.0F;
-        return new BlastSpec(attribute, melee() * 0.9F, 3.0F + 1.25F * k(), destruction, 1.2F + 0.5F * k());
+        return new BlastSpec(attribute, melee() * 1.1F, 3.0F + 1.25F * k(), destruction, 1.2F + 0.5F * k());
     }
 
     // ---- the bolt: an orb of its attribute, lobbed at what is far ----
@@ -143,13 +149,13 @@ public record GolemRank(int rank) {
     }
 
     public BlastSpec bolt(MagicAttribute attribute) {
-        return new BlastSpec(attribute, melee() * 0.55F, 1.5F + 0.5F * k(), 0.0F, 0.7F + 0.25F * k());
+        return new BlastSpec(attribute, melee() * 0.7F, 1.5F + 0.5F * k(), 0.0F, 0.7F + 0.25F * k());
     }
 
     // ---- the death: what is left of it goes all at once ----
 
     public BlastSpec death(MagicAttribute attribute, boolean griefing) {
         float destruction = griefing ? 1.5F + 1.5F * k() : 0.0F;
-        return new BlastSpec(attribute, melee() * 2.0F, 5.0F + 2.5F * k(), destruction, 2.5F + 2.0F * k());
+        return new BlastSpec(attribute, melee() * 2.5F, 5.0F + 2.5F * k(), destruction, 2.5F + 2.0F * k());
     }
 }

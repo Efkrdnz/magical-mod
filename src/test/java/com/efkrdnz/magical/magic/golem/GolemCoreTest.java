@@ -21,8 +21,10 @@ class GolemCoreTest {
         GolemRank five = GolemRank.of(5);
         assertEquals(60.0F, one.health());
         assertEquals(960.0F, five.health());
-        assertEquals(8.0F, one.melee());
-        assertEquals(28.0F, five.melee());
+        assertEquals(9.0F, one.melee());
+        assertEquals(33.0F, five.melee());
+        assertEquals(39.0F * 1.3F, GolemRank.of(6).melee(), 1.0E-4F);
+        assertEquals(45.0F * 1.6F, GolemRank.of(7).melee(), 1.0E-4F);
         assertEquals(1.0F, one.scale(), 1.0E-6F);
         assertEquals(2.2F, five.scale(), 1.0E-6F);
         assertEquals(1.0F, five.knockbackResistance(), 1.0E-6F);

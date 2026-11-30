@@ -45,6 +45,10 @@ public final class MagicalItems {
 
     /** Right-click a block to place a practice dummy on it. */
     // One egg for every golem: the attribute is chosen at random and the rank by the difficulty (GolemEntity.finalizeSpawn).
+    /** An operator's wand that sets two creatures on each other; in the Operator Utilities tab. */
+    public static final DeferredItem<com.efkrdnz.magical.battle.BattleWandItem> BATTLE_WAND =
+            ITEMS.registerItem("battle_wand", com.efkrdnz.magical.battle.BattleWandItem::new,
+                    new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> GOLEM_SPAWN_EGG =
             ITEMS.registerItem("golem_spawn_egg", p -> new net.minecraft.world.item.SpawnEggItem(MagicalEntities.GOLEM.get(), p), new Item.Properties());
     // A titan of two or three attributes at random (GolemTitanEntity.chooseAtRandom).

@@ -70,7 +70,8 @@ public final class CycloneClient {
         if (level.getGameTime() % 100 == 0) {
             DEBRIS.keySet().removeIf(id -> !(level.getEntity(id) instanceof CycloneEntity));
         }
-        if (player.isSpectator() || player.getAbilities().flying) {
+        // A storm catches a flier too: Mana Flight, an elytra or creative flight are no shelter from it.
+        if (player.isSpectator()) {
             return;
         }
         for (CycloneEntity storm : level.getEntitiesOfClass(CycloneEntity.class,

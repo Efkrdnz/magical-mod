@@ -294,6 +294,34 @@ public final class GolemGameTests {
         });
     }
 
+    @GameTest(template = "unwaking_empty", timeoutTicks = 120, batch = "golem_14", skyAccess = true)
+    public static void aTitanIsNotMovedByItsOwnStorm(GameTestHelper helper) {
+        calm(helper);
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 1, 4));
+        husk.setNoAi(true);
+        GolemEntity titan = stormTitan(helper, List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WIND, MagicAttribute.FIRE), new BlockPos(2, 1, 2));
+        titan.setTarget(husk);
+        Vec3 start = titan.position();
+        helper.assertTrue(titan.call("cyclone"), "call");
+        double[] worst = new double[1];
+        boolean[] formed = new boolean[1];
+        helper.onEachTick(() -> {
+            com.efkrdnz.magical.entity.apex.CycloneEntity storm = titan.storm();
+            if (storm != null && !formed[0]) {
+                storm.formNow();
+                formed[0] = true;
+            }
+            worst[0] = Math.max(worst[0], titan.position().distanceTo(start));
+        });
+        helper.runAfterDelay(100, () -> {
+            com.efkrdnz.magical.entity.apex.CycloneEntity storm = titan.storm();
+            String where = storm == null ? "no storm" : "storm at " + storm.position() + " phase " + storm.phase();
+            calm(helper);
+            helper.assertTrue(worst[0] < 0.5D, "a titan was moved by its own storm: " + worst[0] + " (" + where + ", start " + start + ", now " + titan.position() + ", husk moved " + husk.position() + ")");
+            helper.succeed();
+        });
+    }
+
     private static void expect(GameTestHelper helper, GolemEntity golem, float taken, String what) {
         float lost = golem.getMaxHealth() - golem.getHealth();
         helper.assertTrue(Math.abs(lost - taken) < 0.01F, what + ": took " + lost + ", expected " + taken);

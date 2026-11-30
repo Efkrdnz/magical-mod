@@ -129,6 +129,8 @@ public class GolemEntity extends Monster implements Leveled {
     /** Ticks a blow's swing lasts on the client. */
     public static final int BLOW_TICKS = 10;
     /** Ticks a cast rears before what it called leaves. */
+    /** What each of a titan's attributes puts into a slam, against a common golem's whole blow. */
+    public static final float TITAN_SLAM_SHARE = 0.8F;
     public static final int CAST_TICKS = 10;
     /** Within this, players are told what a titan calls and hear its roar. */
     public static final double ANNOUNCE_REACH = 64.0D;
@@ -513,7 +515,9 @@ public class GolemEntity extends Monster implements Leveled {
     /** Golems stand together: no golem's blast, bolt or blow is meant for another. */
     @Override
     protected boolean considersEntityAsAlly(Entity entity) {
-        return entity instanceof GolemEntity || super.considersEntityAsAlly(entity);
+        // Golems are each other's allies until a Battle Wand sets two of them on each other.
+        return entity instanceof GolemEntity && !com.efkrdnz.magical.battle.Feuds.feuding(this, entity)
+                || super.considersEntityAsAlly(entity);
     }
 
     @Override
@@ -1009,7 +1013,9 @@ public class GolemEntity extends Monster implements Leveled {
     /** The ground at its fists goes: one blast a fist, in a titan's attributes in turn. */
     private void landSlam(ServerLevel level) {
         List<MagicAttribute> attributes = attributes();
-        float share = attributes.size() == 1 ? 1.0F : 1.3F / attributes.size();
+        // A titan's slam is a full blow of each of its attributes, a little less than whole so three
+        // at once is a boss's blow and not three of them.
+        float share = attributes.size() == 1 ? 1.0F : TITAN_SLAM_SHARE;
         Vec3 forward = Vec3.directionFromRotation(0.0F, yBodyRot);
         Vec3 side = new Vec3(-forward.z, 0.0D, forward.x);
         for (int i = 0; i < attributes.size(); i++) {
