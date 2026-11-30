@@ -154,7 +154,18 @@ void main() {
         fragColor = vec4(colour, 1.0) * ColorModulator;
         return;
     }
-    if (mode > 0.25) {
+    if (mode > 0.1 && mode < 0.4) {
+        // The cloud the arena is made in: mist drifting over a shell, thicker in its folds.
+        vec3 n = normalize(shellNormal);
+        float density = fbm(n * 2.6 + vec3(LacunaTime * 0.01, LacunaTime * 0.004, 0.0));
+        float wisp = fbm(n * 7.0 - vec3(0.0, LacunaTime * 0.015, 0.0));
+        float d = clamp(density * 0.8 + wisp * 0.4, 0.0, 1.0);
+        vec3 colour = mix(vec3(0.36, 0.33, 0.46), vec3(0.88, 0.86, 0.95), d);
+        float alpha = clamp(0.45 + 0.65 * d, 0.0, 1.0) * vertexColor.a;
+        fragColor = vec4(colour * alpha, alpha) * ColorModulator;
+        return;
+    }
+    if (mode >= 0.4) {
         // A ring round the body: u runs round it, v across it.
         float across = ringUv.y;
         float band = smoothstep(0.0, 0.3, across) * (1.0 - smoothstep(0.7, 1.0, across));

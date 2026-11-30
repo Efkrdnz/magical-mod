@@ -1,5 +1,6 @@
 package com.efkrdnz.magical.client.renderer.lacuna;
 
+import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.boss.lacuna.LacunaEntity;
 import com.efkrdnz.magical.client.renderer.MagicalRenderTypes;
 import com.efkrdnz.magical.client.renderer.fx.FxMesh;
@@ -8,89 +9,104 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 import org.joml.Matrix4f;
 
 /**
- * The Lacuna is a hole in the world: a sphere through which another, darker space is seen - read off
- * the view ray, so it lies at infinity behind its own skin - with a burning rim, and two rings of
- * light turning round it. Cracks open across it as it is hurt. All through the globe's own
- * {@code rendertype_lacuna_wall}, told apart by the vertex blue: 255 the body, 128 a ring.
+ * The Lacuna as a mage: a robed figure whose face is a hole into a starfield, its eyes and sigils
+ * burning, a halo of light behind its head and three small holes in the world turning round it -
+ * the same space its arena's sky is made of, through {@code rendertype_lacuna_wall}. Cracks run over
+ * the orbs as it is hurt.
  */
-public final class LacunaRenderer extends EntityRenderer<LacunaEntity, LacunaRenderer.State> {
+public final class LacunaRenderer extends HumanoidMobRenderer<LacunaEntity, LacunaRenderState, LacunaModel> {
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "textures/entity/lacuna/lacuna.png");
+    private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "textures/entity/lacuna/lacuna_glow.png");
     private static final int VERTEX = 5;
-    private static final int RING_SEGMENTS = 48;
+    private static final int RING_SEGMENTS = 40;
 
     public LacunaRenderer(EntityRendererProvider.Context context) {
-        super(context);
+        super(context, new LacunaModel(context.bakeLayer(LacunaModel.LAYER)), 0.6F);
+        addLayer(new Glow(this));
     }
 
     @Override
-    public State createRenderState() {
-        return new State();
+    public LacunaRenderState createRenderState() {
+        return new LacunaRenderState();
     }
 
     @Override
-    protected AABB getBoundingBoxForCulling(LacunaEntity entity) {
-        return entity.getBoundingBox().inflate(entity.getBbWidth() * 1.2D);
+    public ResourceLocation getTextureLocation(LacunaRenderState state) {
+        return TEXTURE;
     }
 
     @Override
-    public void extractRenderState(LacunaEntity entity, State state, float partialTick) {
+    public void extractRenderState(LacunaEntity entity, LacunaRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
-        state.radius = entity.getBbWidth() * 0.5F;
-        state.time = entity.tickCount + partialTick;
+        state.casting = entity.casting();
         float health = entity.getHealth() / Math.max(1.0F, entity.getMaxHealth());
         state.crack = Mth.clamp((0.75F - health) / 0.75F, 0.0F, 1.0F);
         state.dying = entity.deathTime > 0 ? Mth.clamp((entity.deathTime + partialTick) / 20.0F, 0.0F, 1.0F) : 0.0F;
-        state.hurt = entity.hurtTime > 0;
+        state.time = entity.tickCount + partialTick;
+        state.bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
     }
 
     @Override
-    public void render(State state, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        float r = state.radius * (1.0F - state.dying);
-        if (r <= 0.01F) {
+    public void render(LacunaRenderState state, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        super.render(state, poseStack, buffer, packedLight);
+        float s = state.scale * (1.0F - state.dying);
+        if (s <= 0.01F) {
             return;
         }
-        poseStack.pushPose();
-        poseStack.translate(0.0F, state.radius, 0.0F);
-        Matrix4f pose = poseStack.last().pose();
         int crack = state.dying > 0.0F ? 255 : Math.round(state.crack * 255.0F);
-        VertexConsumer body = DeferredWorldShaders.buffer(buffer, MagicalRenderTypes.lacunaSky());
-        float[] mesh = FxMesh.globe(32, 16);
-        int red = state.hurt ? 64 : 0;
-        for (int i = 0; i + VERTEX <= mesh.length; i += VERTEX) {
-            body.addVertex(pose, mesh[i] * r, mesh[i + 1] * r, mesh[i + 2] * r)
-                    .setUv(mesh[i + 3], mesh[i + 4])
-                    .setColor(red, crack, 255, 255);
-        }
         VertexConsumer glass = DeferredWorldShaders.buffer(buffer, MagicalRenderTypes.lacunaGlass());
-        ring(poseStack, glass, r, state.time * 0.9F, 22.0F, 1.25F, 1.95F);
-        ring(poseStack, glass, r, -state.time * 1.4F, -61.0F, 1.55F, 1.75F);
+        // The halo behind the head, turned with the body.
+        poseStack.pushPose();
+        poseStack.translate(0.0F, 1.72F * s, 0.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(-state.bodyYaw));
+        poseStack.translate(0.0F, 0.0F, -0.32F * s);
+        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ring(poseStack, glass, 0.42F * s, state.time * 1.2F, 0.78F, 1.0F);
+        ring(poseStack, glass, 0.42F * s, -state.time * 2.0F, 1.08F, 1.16F);
         poseStack.popPose();
-        super.render(state, poseStack, buffer, packedLight);
+        // Three small holes in the world turning round it at the chest.
+        VertexConsumer body = DeferredWorldShaders.buffer(buffer, MagicalRenderTypes.lacunaSky());
+        float[] mesh = FxMesh.globe(20, 10);
+        float r = (state.casting ? 0.26F : 0.2F) * s;
+        for (int i = 0; i < 3; i++) {
+            float a = state.time * 0.05F + i * Mth.TWO_PI / 3.0F;
+            float orbit = (state.casting ? 1.25F : 0.95F) * s;
+            float x = Mth.cos(a) * orbit;
+            float z = Mth.sin(a) * orbit;
+            float y = (1.05F + Mth.sin(state.time * 0.08F + i * 2.1F) * 0.12F) * s;
+            Matrix4f pose = poseStack.last().pose();
+            for (int k = 0; k + VERTEX <= mesh.length; k += VERTEX) {
+                body.addVertex(pose, x + mesh[k] * r, y + mesh[k + 1] * r, z + mesh[k + 2] * r)
+                        .setUv(mesh[k + 3], mesh[k + 4])
+                        .setColor(0, crack, 255, 255);
+            }
+        }
     }
 
-    /** A flat ring round the body, tilted and turning; u runs round it, v across it. */
-    private static void ring(PoseStack poseStack, VertexConsumer consumer, float r, float spin, float tilt, float inner, float outer) {
+    /** A flat ring, tilted and turning; u runs round it, v across it, both windings. */
+    private static void ring(PoseStack poseStack, VertexConsumer consumer, float r, float spin, float inner, float outer) {
         poseStack.pushPose();
-        poseStack.mulPose(Axis.ZP.rotationDegrees(tilt));
         poseStack.mulPose(Axis.YP.rotationDegrees(spin));
         Matrix4f pose = poseStack.last().pose();
-        for (int s = 0; s < RING_SEGMENTS; s++) {
-            float a0 = s * Mth.TWO_PI / RING_SEGMENTS;
-            float a1 = (s + 1) * Mth.TWO_PI / RING_SEGMENTS;
-            float u0 = s / (float) RING_SEGMENTS;
-            float u1 = (s + 1) / (float) RING_SEGMENTS;
+        for (int k = 0; k < RING_SEGMENTS; k++) {
+            float a0 = k * Mth.TWO_PI / RING_SEGMENTS;
+            float a1 = (k + 1) * Mth.TWO_PI / RING_SEGMENTS;
+            float u0 = k / (float) RING_SEGMENTS;
+            float u1 = (k + 1) / (float) RING_SEGMENTS;
             vertex(consumer, pose, a0, r * inner, u0, 0.0F);
             vertex(consumer, pose, a0, r * outer, u0, 1.0F);
             vertex(consumer, pose, a1, r * outer, u1, 1.0F);
             vertex(consumer, pose, a1, r * inner, u1, 0.0F);
-            // The glass culls back faces and a ring is flat, so its far side is wound the other way.
             vertex(consumer, pose, a1, r * inner, u1, 0.0F);
             vertex(consumer, pose, a1, r * outer, u1, 1.0F);
             vertex(consumer, pose, a0, r * outer, u0, 1.0F);
@@ -103,11 +119,17 @@ public final class LacunaRenderer extends EntityRenderer<LacunaEntity, LacunaRen
         consumer.addVertex(pose, Mth.cos(angle) * radius, 0.0F, Mth.sin(angle) * radius).setUv(u, v).setColor(0, 0, 128, 255);
     }
 
-    public static final class State extends EntityRenderState {
-        private float radius;
-        private float time;
-        private float crack;
-        private float dying;
-        private boolean hurt;
+    /** The eyes and the gold sigils, full bright. */
+    private static final class Glow extends EyesLayer<LacunaRenderState, LacunaModel> {
+        private static final RenderType TYPE = RenderType.eyes(GLOW);
+
+        Glow(RenderLayerParent<LacunaRenderState, LacunaModel> parent) {
+            super(parent);
+        }
+
+        @Override
+        public RenderType renderType() {
+            return TYPE;
+        }
     }
 }

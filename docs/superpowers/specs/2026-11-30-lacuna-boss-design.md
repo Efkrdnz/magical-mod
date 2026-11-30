@@ -73,3 +73,20 @@ arena is the boss's own construct, an entity drawn small with its own collision.
   breath goes lower, briefly.
 - Transient modifiers are not saved: a logout inside must be recovered by the attachment, not by
   the modifiers.
+
+## Revision, 2026-11-30: no shrinking, a mage, the encounter
+
+After phase 3 the user asked for the shrinking to be dropped and the arena made a normal space,
+larger; for the boss to be a person, a mage, not a ball; and for the arena to be the spell it casts
+when it locks onto someone, a cloud closing round them that becomes the sphere. So:
+
+- Every part of the shrinking is gone (`Diminution`, `DiminutionService`, spell size scaling). The
+  arena is radius 32, floor 55 across, carved faster under a cloud that hides the making.
+- The Lacuna is a robed humanoid mage (a void face, a halo, three small holes in the world round it)
+  that drifts until it locks onto a player, casts for 50 ticks, raises the arena round them and steps
+  in. It casts from a book of Spatial, Arcane and Soul skills between its moves, and blinks when pressed.
+- The breaths are now a pull and a push; the kaiju is a golem pulled through a rift; the un-scaling is
+  an echo, the player's own last spell thrown back; the monolith is a 3x3x7 pillar.
+- Phase 4: the Hollow Star (echo shards, crying obsidian, a nether star) calls it under open sky; it
+  drops a Lacuna Heart (+25 max mana), echo shards and amethyst, and gives every player in the arena a
+  skill they lacked. It sits after the Wither and below the Unwaking.

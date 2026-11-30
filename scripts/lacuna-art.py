@@ -1,8 +1,5 @@
-"""Art for the Lacuna's globe.
-
-The floor is 128 pixels a side, eight times a vanilla block's texture, because the eye that walks
-on it is shrunk to an eighth: each of its texels is the size of a vanilla texel to that eye, and
-the giveaway the first capture found (the ground's pixels eight times too big) is gone.
+"""Art for the Lacuna's arena floor: one slab of night stone a block, 16 pixels like any vanilla
+block, with a seam of violet light along some of its joints.
 
 Run from the repository root: python scripts/lacuna-art.py
 """
@@ -13,7 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 TEXTURES = ROOT / "src/main/resources/assets/magical/textures/block"
-SIZE = 128
+SIZE = 16
 TILE = 16
 
 
@@ -54,7 +51,7 @@ def floor():
                     r, g, b, _ = px[x, y]
                     px[x, y] = (clamp(r + 50), clamp(g + 30), clamp(b + 80), 255)
     # A few specks of light, like dust that has caught a star.
-    for _ in range(60):
+    for _ in range(2):
         x, y = rng.randrange(SIZE), rng.randrange(SIZE)
         px[x, y] = (200, 190, 255, 255)
     img.save(TEXTURES / "lacuna_floor.png")

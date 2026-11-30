@@ -24,17 +24,23 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One real block the Lacuna drops through its wall: to a body an eighth of its size an eight-block
- * monolith. It falls, crushes what it lands on, then stands - solid, something to hide behind - and
- * crumbles. It is never a block in the world, so it leaves nothing behind in the ground the globe
- * gives back. Never saved.
+ * A pillar of stone the Lacuna drops through the sky of its arena: {@link #WIDE} blocks square and
+ * {@link #TALL} high. It falls, crushes what it lands on and throws what stands near, then stands -
+ * solid, something to hide behind - and crumbles. It is never blocks in the world, so it leaves
+ * nothing behind in the ground the arena gives back. Never saved.
  */
 public final class LacunaMonolithEntity extends Entity {
     private static final EntityDataAccessor<BlockState> BLOCK = SynchedEntityData.defineId(LacunaMonolithEntity.class, EntityDataSerializers.BLOCK_STATE);
     private static final EntityDataAccessor<Boolean> LANDED = SynchedEntityData.defineId(LacunaMonolithEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> WIDTH = SynchedEntityData.defineId(LacunaMonolithEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> HEIGHT = SynchedEntityData.defineId(LacunaMonolithEntity.class, EntityDataSerializers.INT);
 
     /** What a landing does to whatever is under it. */
-    public static final float CRUSH = 14.0F;
+    public static final float CRUSH = 20.0F;
+    public static final int WIDE = 3;
+    public static final int TALL = 7;
+    /** How far out from its foot the landing throws what stands near. */
+    public static final double SHOCK = 5.0D;
     /** Ticks it stands after landing before it crumbles. */
     public static final int STANDS = 240;
     private static final double GRAVITY = 0.04D;
@@ -51,6 +57,9 @@ public final class LacunaMonolithEntity extends Entity {
         LacunaMonolithEntity monolith = new LacunaMonolithEntity(MagicalEntities.LACUNA_MONOLITH.get(), level);
         monolith.setPos(at.x, at.y, at.z);
         monolith.entityData.set(BLOCK, block);
+        monolith.entityData.set(WIDTH, WIDE);
+        monolith.entityData.set(HEIGHT, TALL);
+        monolith.refreshDimensions();
         monolith.owner = owner == null ? null : owner.getUUID();
         level.addFreshEntity(monolith);
         return monolith;
@@ -60,6 +69,29 @@ public final class LacunaMonolithEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(BLOCK, Blocks.OBSIDIAN.defaultBlockState());
         builder.define(LANDED, false);
+        builder.define(WIDTH, 1);
+        builder.define(HEIGHT, 1);
+    }
+
+    public int width() {
+        return entityData.get(WIDTH);
+    }
+
+    public int height() {
+        return entityData.get(HEIGHT);
+    }
+
+    @Override
+    public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
+        return net.minecraft.world.entity.EntityDimensions.fixed(width() - 0.02F, height() - 0.02F);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (WIDTH.equals(key) || HEIGHT.equals(key)) {
+            refreshDimensions();
+        }
     }
 
     public BlockState block() {
@@ -86,8 +118,8 @@ public final class LacunaMonolithEntity extends Entity {
             return;
         }
         if (level() instanceof ServerLevel level && ++standing > STANDS) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block()), getX(), getY() + 0.5D, getZ(),
-                    40, 0.3D, 0.4D, 0.3D, 0.05D);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block()), getX(), getY() + height() * 0.5D, getZ(),
+                    120, width() * 0.4D, height() * 0.35D, width() * 0.4D, 0.08D);
             level.playSound(null, getX(), getY(), getZ(), block().getSoundType().getBreakSound(), SoundSource.BLOCKS, 1.0F, 0.6F);
             discard();
         }
@@ -104,21 +136,22 @@ public final class LacunaMonolithEntity extends Entity {
             }
         }
         // The shock that runs out over the floor: what stands near is thrown off its feet.
-        for (LivingEntity body : Bodies.of(level, LivingEntity.class, getBoundingBox().inflate(1.4D, 0.4D, 1.4D), LivingEntity::isAlive)) {
+        for (LivingEntity body : Bodies.of(level, LivingEntity.class, getBoundingBox().inflate(SHOCK, 0.5D, SHOCK), LivingEntity::isAlive)) {
             if (body == source || body instanceof LacunaEntity) {
                 continue;
             }
             Vec3 away = body.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
             if (away.lengthSqr() > 1.0E-4D) {
-                Vec3 push = away.normalize().scale(0.12D).add(0.0D, 0.06D, 0.0D);
+                Vec3 push = away.normalize().scale(0.9D).add(0.0D, 0.45D, 0.0D);
                 body.push(push.x, push.y, push.z);
                 body.hurtMarked = true;
             }
         }
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block()), getX(), getY() + 0.05D, getZ(),
-                60, 0.6D, 0.05D, 0.6D, 0.1D);
-        level.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.05D, getZ(), 6, 0.6D, 0.02D, 0.6D, 0.01D);
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 2.0F, 0.45F);
+                160, width() * 0.6D, 0.1D, width() * 0.6D, 0.2D);
+        level.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.05D, getZ(), 30, width() * 0.8D, 0.05D, width() * 0.8D, 0.05D);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3.0F, 0.35F);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 2.0F, 0.6F);
     }
 
     @Override

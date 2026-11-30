@@ -56,6 +56,14 @@ public final class MagicalItems {
             ITEMS.registerItem("golem_titan_spawn_egg", p -> new net.minecraft.world.item.SpawnEggItem(MagicalEntities.GOLEM_TITAN.get(), p), new Item.Properties());
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> LACUNA_SPAWN_EGG =
             ITEMS.registerItem("lacuna_spawn_egg", p -> new net.minecraft.world.item.SpawnEggItem(MagicalEntities.LACUNA.get(), p), new Item.Properties());
+    /** Calls the Lacuna (HollowStarItem). */
+    public static final DeferredItem<com.efkrdnz.magical.item.HollowStarItem> HOLLOW_STAR =
+            ITEMS.registerItem("hollow_star", com.efkrdnz.magical.item.HollowStarItem::new,
+                    new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC));
+    /** What the Lacuna leaves when it falls (LacunaHeartItem). */
+    public static final DeferredItem<com.efkrdnz.magical.item.LacunaHeartItem> LACUNA_HEART =
+            ITEMS.registerItem("lacuna_heart", com.efkrdnz.magical.item.LacunaHeartItem::new,
+                    new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<com.efkrdnz.magical.item.TrainingDummyItem> TRAINING_DUMMY =
             ITEMS.registerItem("training_dummy", com.efkrdnz.magical.item.TrainingDummyItem::new, new Item.Properties());
 

@@ -161,6 +161,8 @@ public final class MagicalCreativeTabs {
             event.accept(MagicalItems.GOLEM_SPAWN_EGG);
             event.accept(MagicalItems.GOLEM_TITAN_SPAWN_EGG);
             event.accept(MagicalItems.LACUNA_SPAWN_EGG);
+            event.accept(MagicalItems.HOLLOW_STAR);
+            event.accept(MagicalItems.LACUNA_HEART);
         }
     }
 }

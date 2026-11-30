@@ -3858,10 +3858,18 @@
   "block.magical.lacuna_floor": "Lacuna Floor",
   "block.magical.lacuna_shell": "Lacuna Shell",
   "entity.magical.lacuna": "The Lacuna",
-  "entity.magical.lacuna_monolith": "Monolith",
   "item.magical.lacuna_spawn_egg": "The Lacuna Spawn Egg",
-  "message.magical.lacuna.breathe_in": "The Lacuna breathes in. The world grows.",
-  "message.magical.lacuna.breathe_out": "The Lacuna breathes out. The horizon rushes in.",
-  "message.magical.lacuna.kaiju": "Something whole is let in.",
-  "message.magical.lacuna.unscale": "The Lacuna un-scales your %s."
+  "entity.magical.lacuna_monolith": "Pillar",
+  "message.magical.lacuna.breathe_in": "The Lacuna breathes in. Everything is drawn to it.",
+  "message.magical.lacuna.breathe_out": "The Lacuna breathes out.",
+  "message.magical.lacuna.rift": "A rift opens in the sky, and something is pulled through.",
+  "message.magical.lacuna.echo": "The Lacuna throws your %s back at you.",
+  "message.magical.lacuna.seen": "The Lacuna has seen you.",
+  "message.magical.lacuna.called": "Something steps down out of the dark.",
+  "message.magical.lacuna.no_sky": "The Hollow Star needs the open sky.",
+  "message.magical.lacuna.already": "A Lacuna is already near.",
+  "message.magical.lacuna.fallen": "The Lacuna falls, and the sky breaks.",
+  "message.magical.lacuna.heart": "Your mana deepens by %s.",
+  "item.magical.hollow_star": "Hollow Star",
+  "item.magical.lacuna_heart": "Lacuna Heart"
 }

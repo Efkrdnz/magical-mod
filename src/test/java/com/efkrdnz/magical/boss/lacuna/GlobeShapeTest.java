@@ -65,10 +65,11 @@ class GlobeShapeTest {
     }
 
     @Test
-    @DisplayName("the Lacuna's globe is enormous to an eye shrunk to an eighth")
-    void theGlobeIsEnormousInside() {
+    @DisplayName("the Lacuna's arena has room for a fight")
+    void theArenaHasRoomForAFight() {
         GlobeShape shape = new GlobeShape(GlobeShape.DEFAULT);
-        assertTrue(shape.apparentFloorWidth(Diminution.GLOBE) > 200.0, "the floor is " + shape.apparentFloorWidth(Diminution.GLOBE));
+        assertTrue(shape.floorWidth() > 50.0, "the floor is " + shape.floorWidth());
+        assertTrue(shape.radius() - shape.floorOffset() >= 40, "the dome is too low");
         assertTrue(shape.holds(0.0, 1.0, 0.0));
         assertFalse(shape.holds(0.0, shape.floorOffset() - 1.0, 0.0), "below the floor is not the room");
         assertFalse(shape.holds(GlobeShape.DEFAULT, 1.0, 0.0), "the wall is not the room");

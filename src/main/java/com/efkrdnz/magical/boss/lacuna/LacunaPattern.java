@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * What the Lacuna does next. Three phases by its health, each a fixed rotation of moves, so the
  * fight is learnable: the first is folds, a volley through the wall, a monolith and the two
- * breaths; the second lets a whole-sized creature in; the third un-scales a player's own spell.
- * Pure, pinned by {@code BreathTest}.
+ * breaths; the second opens a rift and pulls a golem through; the third throws a player's own spell
+ * back at them. Between moves it casts from its own book. Pure, pinned by {@code LacunaPatternTest}.
  */
 public final class LacunaPattern {
 
@@ -35,26 +35,26 @@ public final class LacunaPattern {
     public enum Move {
         /** A fold of space where a player stands, after a ring warns of it. */
         FOLD,
-        /** Real arrows through the wall: ballista bolts. */
+        /** Arrows loosed through the wall from somewhere else. */
         VOLLEY,
-        /** A real block dropped in: a monolith. */
+        /** A pillar of stone dropped through the sky onto a player. */
         MONOLITH,
-        /** Everyone shrinks to a sixteenth. */
+        /** Everything in the arena is drawn toward the Lacuna, then struck. */
         BREATHE_IN,
-        /** Everyone grows to a quarter. */
+        /** Everything near the Lacuna is thrown away, and the floor folds where it lands. */
         BREATHE_OUT,
-        /** A whole-sized creature let in: a kaiju. */
-        KAIJU,
-        /** A player's own last spell cast back at its true size. */
-        UNSCALE
+        /** A rift opens in the wall and a golem is pulled through it. */
+        RIFT,
+        /** A player's own last spell thrown back at them. */
+        ECHO
     }
 
     private static final List<Move> FIRST = List.of(Move.FOLD, Move.VOLLEY, Move.FOLD, Move.MONOLITH,
             Move.BREATHE_IN, Move.FOLD, Move.VOLLEY, Move.BREATHE_OUT);
-    private static final List<Move> SECOND = List.of(Move.FOLD, Move.KAIJU, Move.VOLLEY, Move.MONOLITH,
+    private static final List<Move> SECOND = List.of(Move.FOLD, Move.RIFT, Move.VOLLEY, Move.MONOLITH,
             Move.BREATHE_IN, Move.FOLD, Move.MONOLITH, Move.BREATHE_OUT, Move.VOLLEY);
-    private static final List<Move> THIRD = List.of(Move.UNSCALE, Move.FOLD, Move.MONOLITH, Move.BREATHE_IN,
-            Move.VOLLEY, Move.UNSCALE, Move.KAIJU, Move.FOLD, Move.BREATHE_OUT, Move.MONOLITH);
+    private static final List<Move> THIRD = List.of(Move.ECHO, Move.FOLD, Move.MONOLITH, Move.BREATHE_IN,
+            Move.VOLLEY, Move.ECHO, Move.RIFT, Move.FOLD, Move.BREATHE_OUT, Move.MONOLITH);
 
     private LacunaPattern() {}
 

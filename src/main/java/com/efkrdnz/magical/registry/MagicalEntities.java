@@ -228,7 +228,7 @@ public final class MagicalEntities {
                     .updateInterval(20)
                     .build(key("tower_aura")));
 
-    /** The Lacuna's globe: a room that is enormous inside, because everything in it is shrunk (LacunaGlobeEntity). */
+    /** The Lacuna's arena: a sealed sphere of another world's sky (LacunaGlobeEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity>> LACUNA_GLOBE = ENTITY_TYPES.register(
             "lacuna_globe",
             () -> EntityType.Builder.<com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity>of(com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity::new, MobCategory.MISC)
@@ -237,16 +237,16 @@ public final class MagicalEntities {
                     .clientTrackingRange(16)
                     .updateInterval(20)
                     .build(key("lacuna_globe")));
-    /** The Lacuna: a hole in the world that fights in its own globe at half its size (LacunaEntity). */
+    /** The Lacuna: a mage that seals the player it locks onto in an arena of another sky (LacunaEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.boss.lacuna.LacunaEntity>> LACUNA = ENTITY_TYPES.register(
             "lacuna",
             () -> EntityType.Builder.<com.efkrdnz.magical.boss.lacuna.LacunaEntity>of(com.efkrdnz.magical.boss.lacuna.LacunaEntity::new, MobCategory.MONSTER)
-                    .sized(2.4F, 2.4F)
-                    .eyeHeight(1.2F)
+                    .sized(0.6F, 1.95F)
+                    .eyeHeight(1.62F)
                     .fireImmune()
                     .clientTrackingRange(16)
                     .build(key("lacuna")));
-    /** A real block the Lacuna drops into its globe: a monolith to a shrunk eye (LacunaMonolithEntity). */
+    /** A pillar of stone the Lacuna drops through the sky of its arena (LacunaMonolithEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.boss.lacuna.LacunaMonolithEntity>> LACUNA_MONOLITH = ENTITY_TYPES.register(
             "lacuna_monolith",
             () -> EntityType.Builder.<com.efkrdnz.magical.boss.lacuna.LacunaMonolithEntity>of(com.efkrdnz.magical.boss.lacuna.LacunaMonolithEntity::new, MobCategory.MISC)

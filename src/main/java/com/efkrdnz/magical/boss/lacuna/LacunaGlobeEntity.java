@@ -8,6 +8,7 @@ import com.efkrdnz.magical.registry.MagicalAttachments;
 import com.efkrdnz.magical.registry.MagicalBlocks;
 import com.efkrdnz.magical.registry.MagicalEntities;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,6 +21,8 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -31,30 +34,33 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Lacuna's globe: a room a few dozen blocks across that is enormous inside, because every body
- * in it is shrunk ({@link Diminution}). It carves its {@link GlobeShape} out of the world through a
- * reversible edit - the floor and the shell first, so the room is shut before it is emptied - shrinks
- * whatever lives inside it, and on closing gives the ground back and then sets every player down
- * whole where they stood when it took them. Never saved: a server that stops with one standing
- * gives its ground back as an orphaned edit, and the players come back through {@link LacunaEvents}.
+ * The Lacuna's arena: a sealed sphere it raises round the player it has locked onto. A cloud gathers
+ * first and hides the making - the ground inside taken through a reversible edit, the floor and the
+ * shell first so the room is shut before it is emptied - and clears to show a sky of another world on
+ * every side. While it stands nothing walks in or out. When the fight ends the wall cracks, breaks,
+ * and the ground comes back, with every body in it lifted out of anything that came back round it.
+ * Never saved: a server that stops with one standing gives its ground back as an orphaned edit, and
+ * the players are lifted out through {@link LacunaEvents}.
  */
 public final class LacunaGlobeEntity extends Entity {
     private static final EntityDataAccessor<Integer> RADIUS = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Float> FACTOR = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> FORMED = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> CRACK = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.FLOAT);
 
-    /** A body with this tag is let in whole and never shrunk: the Lacuna's intrusions. */
+    /** A body with this tag was let in by the Lacuna and leaves with the arena. */
     public static final String WHOLE_TAG = "magical_lacuna_whole";
-    /** Ticks a bound globe waits with no player in it before it gives up the fight. */
+    /** Ticks a bound arena waits with no player in it before it gives up the fight. */
     public static final int EMPTY_GRACE = 600;
-
-    /** Cells taken a tick while the room is being made. */
-    public static final int CARVE_BUDGET = 256;
-    /** Sweeps for what flowed or fell in while it was being emptied, and the ticks between them. */
+    /** Cells looked at a tick while the room is made, and at most how many of them change. */
+    public static final int CHECKS_PER_TICK = 6144;
+    public static final int EDITS_PER_TICK = 1024;
+    /** The least the cloud stands before it clears, however fast the room was made. */
+    public static final int CLOUD_TICKS = 50;
+    /** Ticks the cloud takes to clear once the room is made. */
+    public static final int CLEAR_TICKS = 30;
     private static final int SETTLE_SWEEPS = 2;
-    private static final int SETTLE_GAP = 20;
-    /** The longest a globe stands with nobody ending it: ten minutes. */
+    private static final int SETTLE_GAP = 10;
+    /** The longest an arena stands with no Lacuna keeping it: ten minutes. */
     public static final int MAX_LIFE = 12000;
 
     private static final Set<LacunaGlobeEntity> LIVE = ConcurrentHashMap.newKeySet();
@@ -69,8 +75,9 @@ public final class LacunaGlobeEntity extends Entity {
     private UUID keeper;
     private final Set<UUID> intrusions = new HashSet<>();
     private int ending = -1;
-    private double endingFrom = Diminution.GLOBE;
     private int empty;
+    /** Client only: ticks since the room was made, which clears the cloud. */
+    private int clearing;
 
     public LacunaGlobeEntity(EntityType<? extends LacunaGlobeEntity> type, Level level) {
         super(type, level);
@@ -78,21 +85,25 @@ public final class LacunaGlobeEntity extends Entity {
     }
 
     /**
-     * Raises a globe whose floor replaces the block {@code ground}, so the room's floor is where
-     * the ground was and its middle is half a radius above it.
+     * Raises an arena whose floor replaces the block {@code ground}, so the floor is where the
+     * ground was and the middle is half a radius above it.
      */
-    public static LacunaGlobeEntity raise(ServerLevel level, BlockPos ground, int radius, double factor) {
+    public static LacunaGlobeEntity raise(ServerLevel level, BlockPos ground, int radius) {
         GlobeShape shape = new GlobeShape(radius);
         BlockPos centre = ground.above(-shape.floorOffset());
         LacunaGlobeEntity globe = new LacunaGlobeEntity(MagicalEntities.LACUNA_GLOBE.get(), level);
         globe.setPos(centre.getX() + 0.5D, centre.getY() + 0.5D, centre.getZ() + 0.5D);
         globe.entityData.set(RADIUS, shape.radius());
-        globe.entityData.set(FACTOR, (float) Diminution.clamp(factor));
         level.addFreshEntity(globe);
         return globe;
     }
 
-    /** The globe standing in this body's level that has taken it, or null. */
+    /** Every arena standing on this server. */
+    public static Set<LacunaGlobeEntity> live() {
+        return LIVE;
+    }
+
+    /** The arena standing in this body's level that holds it, or null. */
     public static LacunaGlobeEntity holding(LivingEntity body) {
         for (LacunaGlobeEntity globe : LIVE) {
             if (globe.level() == body.level() && globe.holds(body.getUUID())) {
@@ -102,53 +113,19 @@ public final class LacunaGlobeEntity extends Entity {
         return null;
     }
 
-    /** Whether a body keeps its own size in a globe: the Lacuna itself and what it let in whole. */
-    public static boolean keepsItsSize(LivingEntity body) {
-        return body instanceof LacunaEntity || body.getTags().contains(WHOLE_TAG);
-    }
-
-    /** Binds the globe to the Lacuna fighting in it: it stands as long as that fight does. */
+    /** Binds the arena to the Lacuna fighting in it: it stands as long as that fight does. */
     public void bind(LacunaEntity lacuna) {
         keeper = lacuna.getUUID();
     }
 
-    /** Something the Lacuna let in, taken away again when the globe closes. */
+    /** Something the Lacuna let in, taken away again when the arena closes. */
     public void intrude(Entity entity) {
         intrusions.add(entity.getUUID());
-    }
-
-    /** How cracked the wall is, 0 whole to 1 about to break. */
-    public float crack() {
-        return entityData.get(CRACK);
-    }
-
-    /** Whether the globe is ending: cracking, then growing everyone back. */
-    public boolean ending() {
-        return ending >= 0;
-    }
-
-    /** Starts the end: the wall cracks, everyone grows back whole, and then the ground comes back. */
-    public void shatter() {
-        if (ending < 0 && !closed) {
-            ending = 0;
-            endingFrom = factor();
-        }
-    }
-
-    /** Every body this globe has taken. */
-    public Set<UUID> held() {
-        return java.util.Collections.unmodifiableSet(held);
-    }
-
-    /** Every globe standing on this server. */
-    public static Set<LacunaGlobeEntity> live() {
-        return LIVE;
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(RADIUS, GlobeShape.DEFAULT);
-        builder.define(FACTOR, (float) Diminution.GLOBE);
         builder.define(FORMED, false);
         builder.define(CRACK, 0.0F);
     }
@@ -161,17 +138,43 @@ public final class LacunaGlobeEntity extends Entity {
         return entityData.get(RADIUS);
     }
 
-    public double factor() {
-        return entityData.get(FACTOR);
-    }
-
-    /** Changes how small everything inside is; the next sweep takes every body there to it. */
-    public void setFactor(double factor) {
-        entityData.set(FACTOR, (float) Diminution.clamp(factor));
-    }
-
     public boolean formed() {
         return entityData.get(FORMED);
+    }
+
+    /** How cracked the wall is, 0 whole to 1 breaking. */
+    public float crack() {
+        return entityData.get(CRACK);
+    }
+
+    /** How thick the cloud is, 0 none to 1 opaque: whole while the room is made, then clearing. Client side. */
+    public float cloud(float partialTick) {
+        if (!formed()) {
+            return Math.min(1.0F, (tickCount + partialTick) / 12.0F);
+        }
+        return Math.max(0.0F, 1.0F - (clearing + partialTick) / CLEAR_TICKS);
+    }
+
+    /** Whether the arena is ending: the wall cracking. */
+    public boolean ending() {
+        return ending >= 0;
+    }
+
+    /** Starts the end: the wall cracks, breaks, and the ground comes back. */
+    public void shatter() {
+        if (ending < 0 && !closed) {
+            ending = 0;
+        }
+    }
+
+    /** Every body this arena holds. */
+    public Set<UUID> held() {
+        return Collections.unmodifiableSet(held);
+    }
+
+    /** The top of the floor, where a body inside stands. */
+    public double floorTop() {
+        return getY() + shape().floorOffset() + 0.5D;
     }
 
     /** Whether a point is in the room, above the floor and inside the shell. */
@@ -179,7 +182,6 @@ public final class LacunaGlobeEntity extends Entity {
         return shape().holds(point.x - getX(), point.y - getY(), point.z - getZ());
     }
 
-    /** Whether this globe has taken a body. */
     public boolean holds(UUID body) {
         return held.contains(body);
     }
@@ -199,6 +201,12 @@ public final class LacunaGlobeEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide()) {
+            if (formed()) {
+                clearing++;
+            }
+            return;
+        }
         if (!(level() instanceof ServerLevel level) || closed) {
             return;
         }
@@ -206,8 +214,11 @@ public final class LacunaGlobeEntity extends Entity {
             carve(level);
         }
         if (ending >= 0) {
-            tickEnding(level);
-            if (closed) {
+            ending++;
+            entityData.set(CRACK, (float) Ending.crack(ending));
+            if (Ending.done(ending)) {
+                level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 6.0F, 0.4F);
+                close();
                 return;
             }
         }
@@ -220,7 +231,7 @@ public final class LacunaGlobeEntity extends Entity {
                 close();
                 return;
             }
-            boolean anyone = held.stream().anyMatch(id -> level.getEntity(id) instanceof ServerPlayer player && player.isAlive());
+            boolean anyone = held.stream().anyMatch(id -> level.getEntity(id) instanceof ServerPlayer player && player.isAlive() && !player.isSpectator());
             empty = anyone || !formed() ? 0 : empty + 1;
             if (empty > EMPTY_GRACE) {
                 close();
@@ -230,48 +241,18 @@ public final class LacunaGlobeEntity extends Entity {
         }
     }
 
-    private void tickEnding(ServerLevel level) {
-        ending++;
-        entityData.set(CRACK, (float) Ending.crack(ending));
-        if (ending == Ending.CRACK) {
-            clearOfTheWall(level);
-            level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.GLASS_BREAK,
-                    net.minecraft.sounds.SoundSource.HOSTILE, 4.0F, 0.5F);
-        }
-        setFactor(Ending.factorAt(endingFrom, ending));
-        if (Ending.done(ending)) {
-            close();
-        }
-    }
-
-    /** Moves every held body far enough from the shell that a whole body grows into the room, not the wall. */
-    private void clearOfTheWall(ServerLevel level) {
-        double floorY = getY() + shape().floorOffset() + 0.5D;
-        double keep = Math.max(1.0D, radius() * 0.6D - Ending.WALL_CLEARANCE);
-        for (UUID id : held) {
-            if (!(level.getEntity(id) instanceof LivingEntity body)) {
-                continue;
-            }
-            double dx = body.getX() - getX();
-            double dz = body.getZ() - getZ();
-            double across = Math.sqrt(dx * dx + dz * dz);
-            if (across <= keep) {
-                continue;
-            }
-            double k = keep / across;
-            body.teleportTo(getX() + dx * k, Math.max(floorY, body.getY()), getZ() + dz * k);
-        }
-    }
-
     private void carve(ServerLevel level) {
         if (plan == null) {
             plan = shape().plan();
             edit = ConjuredTerrainService.begin(level);
         }
         BlockPos centre = centreCell();
-        int budget = CARVE_BUDGET;
-        while (cursor < plan.size() && budget-- > 0) {
-            take(level, centre, plan.get(cursor++));
+        int checks = CHECKS_PER_TICK;
+        int edits = EDITS_PER_TICK;
+        while (cursor < plan.size() && checks-- > 0 && edits > 0) {
+            if (take(level, centre, plan.get(cursor++))) {
+                edits--;
+            }
         }
         if (cursor < plan.size() || tickCount < nextSweep) {
             return;
@@ -286,10 +267,14 @@ public final class LacunaGlobeEntity extends Entity {
             nextSweep = tickCount + SETTLE_GAP;
             return;
         }
-        entityData.set(FORMED, true);
+        if (tickCount >= CLOUD_TICKS) {
+            entityData.set(FORMED, true);
+            level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 6.0F, 0.5F);
+        }
     }
 
-    private void take(ServerLevel level, BlockPos centre, GlobeShape.Placed placed) {
+    /** Takes one cell; whether the world changed. */
+    private boolean take(ServerLevel level, BlockPos centre, GlobeShape.Placed placed) {
         BlockPos pos = centre.offset(placed.dx(), placed.dy(), placed.dz());
         BlockState now = level.getBlockState(pos);
         BlockState becomes = switch (placed.cell()) {
@@ -297,54 +282,46 @@ public final class LacunaGlobeEntity extends Entity {
             case SHELL -> MagicalBlocks.LACUNA_SHELL.get().defaultBlockState();
             default -> Blocks.AIR.defaultBlockState();
         };
-        // A block entity would lose what it holds, and bedrock is not the globe's to borrow.
+        // A block entity would lose what it holds, and bedrock is not the arena's to borrow.
         if (now == becomes || now.hasBlockEntity() || (now.getDestroySpeed(level, pos) < 0.0F && !ours(now))) {
-            return;
+            return false;
         }
         ConjuredTerrainService.replace(level, edit, pos, becomes);
+        return true;
     }
 
     private static boolean ours(BlockState state) {
         return state.is(MagicalBlocks.LACUNA_FLOOR.get()) || state.is(MagicalBlocks.LACUNA_SHELL.get());
     }
 
-    /** Takes every body in the room to the globe's size, and lets go of any that is no longer in it. */
+    /** Remembers every body in the room, and lets go of any that is no longer in it. */
     private void hold(ServerLevel level) {
         double reach = radius() + 1.0D;
         AABB box = new AABB(getX() - reach, getY() - reach, getZ() - reach, getX() + reach, getY() + reach, getZ() + reach);
-        double factor = factor();
         Set<UUID> inside = new HashSet<>();
         for (LivingEntity body : Bodies.of(level, LivingEntity.class, box, LivingEntity::isAlive)) {
-            if (keepsItsSize(body) || !holds(body.position().add(0.0D, 0.01D, 0.0D))) {
+            if (!holds(body.position().add(0.0D, 0.01D, 0.0D))) {
                 continue;
             }
             inside.add(body.getUUID());
             if (held.add(body.getUUID()) && body instanceof ServerPlayer player && !player.hasData(MagicalAttachments.LACUNA_RETURN)) {
                 player.setData(MagicalAttachments.LACUNA_RETURN, DreamReturn.of(player));
             }
-            if (Math.abs(DiminutionService.factor(body) - factor) > 1.0E-4D) {
-                DiminutionService.apply(body, factor);
-            }
         }
         for (UUID id : new ArrayList<>(held)) {
-            if (inside.contains(id)) {
-                continue;
-            }
-            Entity body = level.getEntity(id);
-            if (body instanceof LivingEntity living) {
-                // Out of the room some way the shell did not stop (a command, a teleport): whole again.
+            if (!inside.contains(id) && level.getEntity(id) instanceof LivingEntity living) {
+                // Out of the room some way the shell did not stop (a command, a teleport).
                 held.remove(id);
-                DiminutionService.clear(living);
                 if (living instanceof ServerPlayer player) {
                     player.removeData(MagicalAttachments.LACUNA_RETURN);
-                    LacunaSpells.forget(id);
+                    LacunaEcho.forget(id);
                 }
             }
             // A body the level cannot find has logged out or died; the login sets it right.
         }
     }
 
-    /** Ends the globe: the ground given back, then every body it took set down whole. */
+    /** Ends the arena: the ground given back, and every body it held lifted out of it. */
     public void close() {
         end();
         discard();
@@ -362,16 +339,6 @@ public final class LacunaGlobeEntity extends Entity {
         if (edit != null) {
             ConjuredTerrainService.restore(level, edit);
         }
-        for (UUID id : held) {
-            if (level.getEntity(id) instanceof LivingEntity body) {
-                DiminutionService.clear(body);
-                if (body instanceof ServerPlayer player) {
-                    LacunaEvents.setDown(player);
-                } else {
-                    PrimordialService.unbury(level, body, body.getY());
-                }
-            }
-        }
         for (UUID id : intrusions) {
             Entity intruder = level.getEntity(id);
             if (intruder != null) {
@@ -379,7 +346,16 @@ public final class LacunaGlobeEntity extends Entity {
             }
         }
         intrusions.clear();
-        held.forEach(LacunaSpells::forget);
+        for (UUID id : held) {
+            LacunaEcho.forget(id);
+            if (level.getEntity(id) instanceof LivingEntity body) {
+                if (body instanceof ServerPlayer player) {
+                    LacunaEvents.setDown(player);
+                } else {
+                    PrimordialService.unbury(level, body, body.getY());
+                }
+            }
+        }
         held.clear();
         if (keeper != null && level.getEntity(keeper) instanceof LacunaEntity lacuna && lacuna.isAlive()) {
             lacuna.discard();
@@ -425,6 +401,6 @@ public final class LacunaGlobeEntity extends Entity {
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
-        return distance < 256.0D * 256.0D;
+        return distance < 384.0D * 384.0D;
     }
 }

@@ -34,17 +34,34 @@ class LacunaWallAssetsTest {
     }
 
     @Test
-    @DisplayName("the floor is drawn eight times finer than a block, for the eye that walks on it")
-    void theFloorIsFine() throws IOException {
+    @DisplayName("the floor is drawn at a block's own resolution")
+    void theFloorIsABlock() throws IOException {
         try (InputStream in = LacunaWallAssetsTest.class.getResourceAsStream("/assets/magical/textures/block/lacuna_floor.png")) {
             assertNotNull(in, "no floor texture");
             java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(in);
-            assertEquals(128, image.getWidth());
-            assertEquals(128, image.getHeight());
+            assertEquals(16, image.getWidth());
+            assertEquals(16, image.getHeight());
         }
         for (String block : new String[] {"lacuna_floor", "lacuna_shell"}) {
             assertNotNull(read("/assets/magical/blockstates/" + block + ".json"));
             assertNotNull(read("/assets/magical/models/block/" + block + ".json"));
+        }
+    }
+
+    @Test
+    @DisplayName("the Lacuna's skin, its glow and its two items are all on disk at their sizes")
+    void theMageAndItsItemsAreDrawn() throws IOException {
+        for (String[] row : new String[][] {
+                {"/assets/magical/textures/entity/lacuna/lacuna.png", "64"},
+                {"/assets/magical/textures/entity/lacuna/lacuna_glow.png", "64"},
+                {"/assets/magical/textures/item/hollow_star.png", "16"},
+                {"/assets/magical/textures/item/lacuna_heart.png", "16"}}) {
+            try (InputStream in = LacunaWallAssetsTest.class.getResourceAsStream(row[0])) {
+                assertNotNull(in, "missing " + row[0]);
+                java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(in);
+                assertEquals(Integer.parseInt(row[1]), image.getWidth(), row[0]);
+                assertEquals(Integer.parseInt(row[1]), image.getHeight(), row[0]);
+            }
         }
     }
 }

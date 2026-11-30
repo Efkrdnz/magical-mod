@@ -1,21 +1,28 @@
 package com.efkrdnz.magical.boss.lacuna;
 
+import com.efkrdnz.magical.entity.golem.GolemEntity;
+import com.efkrdnz.magical.magic.MagicAttribute;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicMobCastingService;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
 import com.efkrdnz.magical.magic.PlayerMagicState;
-import com.efkrdnz.magical.magic.MagicAttribute;
 import com.efkrdnz.magical.magic.blast.BlastSpec;
 import com.efkrdnz.magical.magic.blast.MagicExplosionService;
+import com.efkrdnz.magical.magic.golem.GolemSpells;
+import com.efkrdnz.magical.magic.kinesis.KinesisService;
 import com.efkrdnz.magical.magic.visual.name.SkillNames;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -26,12 +33,11 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
@@ -43,52 +49,66 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Lacuna: a hole in the world that takes you into a globe a few dozen blocks across and enormous
- * inside. It raises its {@link LacunaGlobeEntity} where it is called and fights in it at half its size
- * - four times a shrunk player's height - drifting over the floor and coming down to it after each
- * breath. Its moves come from {@link LacunaPattern}: folds of space where a player stands, real
- * arrows through the wall that are ballista bolts at this size, real blocks that land as monoliths,
- * whole-sized creatures let in as kaiju, the {@link Breath} that shrinks or grows everyone, and in its
- * last third a player's own spell cast back at its true size. When it falls the globe cracks and
- * everyone grows back ({@link Ending}). Never saved: a fight that is interrupted is simply over.
+ * The Lacuna: a mage whose face is a hole in the world. It drifts until it sees a player, locks onto
+ * them, and lifts its arms to cast: a cloud gathers round them and clears to show an arena of
+ * another world's sky ({@link LacunaGlobeEntity}), sealed round them and it. Inside it fights from
+ * {@link LacunaPattern} - folds of space where a player stands, arrows through the wall, pillars
+ * dropped through the sky, a breath that drags everything to it and a breath that throws everything
+ * away, a golem pulled through a rift, and in its last third a player's own spell thrown back - and
+ * between those it casts from its own book of Spatial, Arcane and Soul magic, and blinks away from
+ * whoever presses it. When it falls the arena cracks and breaks and the ground comes back. Never
+ * saved: a fight that is interrupted is simply over.
  */
 public final class LacunaEntity extends Monster {
+    private static final EntityDataAccessor<Boolean> CASTING = SynchedEntityData.defineId(LacunaEntity.class, EntityDataSerializers.BOOLEAN);
 
-    /** The Lacuna's own size in its globe. */
-    public static final double SIZE = 0.5;
-    public static final float MAX_HEALTH = 900.0F;
-    /** A fold's reach in real blocks: eight blocks across to a shrunk eye, sixteen while it breathes in. */
-    public static final float FOLD_RADIUS = 1.0F;
-    public static final float FOLD_POWER = 9.0F;
-    public static final int FOLD_WARNING = 36;
-    /** The reach of a spell it could not cast back, which it folds instead. */
-    public static final float UNSCALED_FOLD_RADIUS = 2.4F;
+    public static final float MAX_HEALTH = 1000.0F;
+    public static final double SCALE = 1.4D;
+    /** How far it sees a player to lock onto, and how long it raises its arms before the arena comes. */
+    public static final double LOCK_RANGE = 40.0D;
+    public static final int LOCK_CAST = 50;
+    /** How long it drifts with nobody to lock onto before it leaves. */
+    public static final int WANDER_LIMIT = 1200;
+    public static final float FOLD_RADIUS = 4.0F;
+    public static final float FOLD_POWER = 16.0F;
+    public static final int FOLD_WARNING = 30;
     public static final int VOLLEY_WARNING = 20;
-    public static final int VOLLEY_ARROWS = 4;
-    public static final int MOST_KAIJU = 2;
-    public static final int MOST_MONOLITHS = 6;
-    /** Ticks it stays down on the floor after a breath, where a blade can reach it. */
-    public static final int DESCENT = 90;
+    public static final int VOLLEY_ARROWS = 8;
+    public static final int MOST_GOLEMS = 2;
+    public static final int MOST_MONOLITHS = 4;
+    /** A breath in drags everything toward it this long, then strikes what it drew. */
+    public static final int INHALE_TICKS = 60;
+    public static final double INHALE_PULL = 0.14D;
+    public static final float BREATH_RADIUS = 6.0F;
+    public static final float BREATH_POWER = 22.0F;
+    /** Ticks between two spells from its book, and how near a body must press it before it blinks away. */
+    public static final int SPELL_GAP = 45;
+    public static final double PRESSED = 3.0D;
+    public static final int BLINK_COOLDOWN = 160;
 
     private static final BlockState[] MONOLITHS = {
             Blocks.OBSIDIAN.defaultBlockState(), Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
             Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.END_STONE_BRICKS.defaultBlockState(),
-            Blocks.CRYING_OBSIDIAN.defaultBlockState(), Blocks.PURPUR_PILLAR.defaultBlockState()};
+            Blocks.CRYING_OBSIDIAN.defaultBlockState(), Blocks.PURPUR_BLOCK.defaultBlockState()};
+    private static final List<MagicAttribute> BOOK = List.of(MagicAttribute.SPATIAL, MagicAttribute.ARCANE, MagicAttribute.SOUL);
 
     private LacunaGlobeEntity globe;
     private ServerBossEvent bar;
+    private UUID locked;
+    private int lockAge = -1;
+    private int wandering;
     private int moveTimer = 60;
     private int moveIndex;
     private LacunaPattern.Phase phase = LacunaPattern.Phase.FIRST;
-    private int breathAge = -1;
-    private double breathTarget;
-    private int descent;
-    private double orbit;
+    private int inhale = -1;
+    private int spellTimer = SPELL_GAP;
+    private int blinkCooldown;
     private final List<Pending> pending = new ArrayList<>();
-    private final List<UUID> kaiju = new ArrayList<>();
+    private final List<UUID> golems = new ArrayList<>();
     private final List<UUID> monoliths = new ArrayList<>();
     private PlayerMagicState magic;
     private int globeRadius = GlobeShape.DEFAULT;
+    private UUID summoner;
 
     private record Pending(LacunaPattern.Move move, Vec3 at, UUID target, int[] left, float radius) {}
 
@@ -96,21 +116,39 @@ public final class LacunaEntity extends Monster {
         super(type, level);
         noPhysics = true;
         setNoGravity(true);
-        xpReward = 500;
+        xpReward = 800;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, MAX_HEALTH)
-                .add(Attributes.ARMOR, 10.0D)
+                .add(Attributes.ARMOR, 12.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
                 .add(Attributes.FOLLOW_RANGE, 64.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.2D);
+                .add(Attributes.MOVEMENT_SPEED, 0.2D)
+                .add(Attributes.SCALE, SCALE);
     }
 
-    /** The radius of the globe it will raise, before it is called; a game test asks for a small one. */
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CASTING, false);
+    }
+
+    /** Whether its arms are raised: locking on, or casting from its book. */
+    public boolean casting() {
+        return entityData.get(CASTING);
+    }
+
+    /** The radius of the arena it will raise; a game test asks for a small one. */
     public void setGlobeRadius(int radius) {
         globeRadius = radius;
+    }
+
+    /** The player who called it, whom it looks for first. */
+    public void setSummoner(UUID player) {
+        summoner = player;
     }
 
     public LacunaGlobeEntity globe() {
@@ -128,22 +166,29 @@ public final class LacunaEntity extends Monster {
             return;
         }
         if (globe == null) {
-            call(level);
+            seek(level);
+            return;
         }
-        if (globe == null || globe.isRemoved()) {
+        if (globe.isRemoved()) {
             discard();
             return;
         }
-        if (Math.abs(DiminutionService.factor(this) - SIZE) > 1.0E-4D) {
-            DiminutionService.apply(this, SIZE);
-        }
         tickBar();
-        drift();
+        drift(level);
         if (!globe.formed()) {
             return;
         }
-        tickBreath(level);
+        if (blinkCooldown > 0) {
+            blinkCooldown--;
+        }
+        tickInhale(level);
         tickPending(level);
+        if (--spellTimer <= 0) {
+            castFromBook(level);
+        }
+        if (casting() && spellTimer < SPELL_GAP - 14) {
+            entityData.set(CASTING, false);
+        }
         if (--moveTimer <= 0) {
             phase = LacunaPattern.Phase.of(getHealth() / getMaxHealth());
             perform(level, LacunaPattern.at(phase, moveIndex++));
@@ -151,23 +196,83 @@ public final class LacunaEntity extends Monster {
         }
     }
 
-    /** Raises its globe round where it was called, or takes up one standing there without a keeper. */
-    private void call(ServerLevel level) {
-        BlockPos ground = blockPosition();
-        for (int down = 0; down < 16 && level.getBlockState(ground).isAir(); down++) {
+    // ---- before the arena: drifting, locking on, the cloud ----
+
+    private void seek(ServerLevel level) {
+        ServerPlayer target = locked == null ? null : level.getPlayerByUUID(locked) instanceof ServerPlayer p ? p : null;
+        if (target == null || !target.isAlive() || target.isSpectator() || target.distanceTo(this) > LOCK_RANGE * 1.5D) {
+            locked = null;
+            lockAge = -1;
+            entityData.set(CASTING, false);
+            target = choose(level);
+            if (target == null) {
+                hover(position().add(Math.sin(tickCount * 0.02D) * 0.02D, Math.sin(tickCount * 0.05D) * 0.01D, 0.0D));
+                if (++wandering > WANDER_LIMIT) {
+                    level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.0D, getZ(), 40, 0.4D, 1.0D, 0.4D, 0.1D);
+                    discard();
+                }
+                return;
+            }
+            locked = target.getUUID();
+            lockAge = 0;
+            target.displayClientMessage(Component.translatable("message.magical.lacuna.seen"), true);
+            level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.WARDEN_NEARBY_CLOSEST, SoundSource.HOSTILE, 2.0F, 0.6F);
+        }
+        wandering = 0;
+        setTarget(target);
+        lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        entityData.set(CASTING, true);
+        lockAge++;
+        // The cloud gathers round the one it has seen before the arena takes them.
+        double r = 6.0D - lockAge * 0.08D;
+        for (int i = 0; i < 6; i++) {
+            double a = (lockAge * 0.3D) + i * Math.PI / 3.0D;
+            level.sendParticles(ParticleTypes.CLOUD, target.getX() + Math.cos(a) * r, target.getY() + 0.2D + (i % 3) * 0.8D,
+                    target.getZ() + Math.sin(a) * r, 2, 0.3D, 0.3D, 0.3D, 0.01D);
+        }
+        level.sendParticles(ParticleTypes.ENCHANT, getX(), getY() + getBbHeight() * 0.9D, getZ(), 8, 0.6D, 0.4D, 0.6D, 0.6D);
+        if (lockAge >= LOCK_CAST) {
+            cast(level, target);
+        }
+    }
+
+    /** The player it locks onto: the one who called it if it can, else the nearest in sight. */
+    private ServerPlayer choose(ServerLevel level) {
+        if (summoner != null && level.getPlayerByUUID(summoner) instanceof ServerPlayer called
+                && called.isAlive() && !called.isSpectator() && called.distanceTo(this) <= LOCK_RANGE) {
+            return called;
+        }
+        ServerPlayer best = null;
+        double nearest = LOCK_RANGE * LOCK_RANGE;
+        for (ServerPlayer player : level.players()) {
+            double d = player.distanceToSqr(this);
+            if (player.isAlive() && !player.isSpectator() && d < nearest && hasLineOfSight(player)) {
+                nearest = d;
+                best = player;
+            }
+        }
+        return best;
+    }
+
+    /** The spell that becomes the arena: the sphere raised round the one it locked onto, and it steps in. */
+    private void cast(ServerLevel level, ServerPlayer target) {
+        BlockPos ground = target.blockPosition().below();
+        for (int down = 0; down < 24 && level.getBlockState(ground).isAir(); down++) {
             ground = ground.below();
         }
-        globe = LacunaGlobeEntity.raise(level, ground, globeRadius, Diminution.GLOBE);
+        globe = LacunaGlobeEntity.raise(level, ground, globeRadius);
         globe.bind(this);
-        setPos(globe.getX(), globe.getY(), globe.getZ());
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3.0F, 0.6F);
+        double away = Math.min(14.0D, globe.radius() * 0.45D);
+        Vec3 off = position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D);
+        off = off.lengthSqr() < 1.0E-4D ? new Vec3(0.0D, 0.0D, away) : off.normalize().scale(away);
+        Vec3 into = new Vec3(globe.getX() + off.x, globe.floorTop() + 1.0D, globe.getZ() + off.z);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.0D, getZ(), 40, 0.5D, 1.2D, 0.5D, 0.1D);
+        setPos(into.x, into.y, into.z);
+        entityData.set(CASTING, false);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3.0F, 0.6F);
     }
 
-    // ---- the fight's shape ----
-
-    private double floorTop() {
-        return globe.getY() + globe.shape().floorOffset() + 0.5D;
-    }
+    // ---- the fight ----
 
     private List<ServerPlayer> players(ServerLevel level) {
         List<ServerPlayer> out = new ArrayList<>();
@@ -180,52 +285,68 @@ public final class LacunaEntity extends Monster {
     }
 
     private ServerPlayer pick(ServerLevel level) {
+        if (getTarget() instanceof ServerPlayer current && current.isAlive() && globe.holds(current.getUUID()) && getRandom().nextFloat() < 0.6F) {
+            return current;
+        }
         List<ServerPlayer> players = players(level);
         return players.isEmpty() ? null : players.get(getRandom().nextInt(players.size()));
     }
 
-    /** Hangs over the floor turning slowly round the middle, and comes down to it after a breath. */
-    private void drift() {
-        double r = globe.radius();
+    /** Hangs a little over the floor, keeping some way from its target, and turns to face it. */
+    private void drift(ServerLevel level) {
+        LivingEntity target = getTarget();
         Vec3 goal;
-        if (descent > 0 && getTarget() != null && getTarget().isAlive()) {
-            descent--;
-            Vec3 at = getTarget().position();
-            Vec3 off = at.subtract(globe.position()).multiply(1.0D, 0.0D, 1.0D);
-            double reach = r * 0.45D;
-            if (off.length() > reach) {
-                off = off.normalize().scale(reach);
+        double floor = globe.floorTop() + 0.6D + Math.sin(tickCount * 0.06D) * 0.25D;
+        if (inhale >= 0) {
+            goal = new Vec3(getX(), floor + 2.0D, getZ());
+        } else if (target != null && target.isAlive()) {
+            Vec3 mine = position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D);
+            mine = mine.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : mine.normalize();
+            // Circles its target at a mage's distance, turning slowly round it.
+            double turn = 0.01D;
+            Vec3 side = new Vec3(-mine.z, 0.0D, mine.x).scale(turn);
+            Vec3 at = target.position().add(mine.add(side).normalize().scale(11.0D));
+            Vec3 rel = at.subtract(globe.position()).multiply(1.0D, 0.0D, 1.0D);
+            double keep = globe.shape().floorWidth() * 0.5D - 4.0D;
+            if (rel.length() > keep) {
+                rel = rel.normalize().scale(keep);
             }
-            goal = new Vec3(globe.getX() + off.x, floorTop() + 0.05D, globe.getZ() + off.z);
+            goal = new Vec3(globe.getX() + rel.x, floor, globe.getZ() + rel.z);
+            if (target.distanceTo(this) < PRESSED && blinkCooldown <= 0) {
+                blink(level);
+                return;
+            }
         } else {
-            orbit += 0.004D;
-            double bob = Math.sin(tickCount * 0.05D) * 0.4D;
-            goal = new Vec3(globe.getX() + Math.cos(orbit) * r * 0.3D, floorTop() + r * 0.25D + bob, globe.getZ() + Math.sin(orbit) * r * 0.3D);
+            goal = new Vec3(getX(), floor, getZ());
         }
-        Vec3 now = position();
-        Vec3 next = now.add(goal.subtract(now).scale(0.035D));
-        setPos(next.x, next.y, next.z);
-        setDeltaMovement(Vec3.ZERO);
-        if (getTarget() != null) {
-            lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, getTarget().getEyePosition());
+        hover(position().add(goal.subtract(position()).scale(0.05D)));
+        if (target != null) {
+            lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+            yBodyRot = getYRot();
         }
     }
 
-    private void perform(ServerLevel level, LacunaPattern.Move move) {
-        ServerPlayer target = pick(level);
-        if (target == null) {
-            return;
+    private void hover(Vec3 next) {
+        setPos(next.x, next.y, next.z);
+        setDeltaMovement(Vec3.ZERO);
+    }
+
+    /** Steps through space to the far side of the arena from whoever pressed it. */
+    private void blink(ServerLevel level) {
+        blinkCooldown = BLINK_COOLDOWN;
+        LivingEntity target = getTarget();
+        Vec3 from = position();
+        Vec3 away = target == null ? new Vec3(1.0D, 0.0D, 0.0D) : position().subtract(target.position()).multiply(1.0D, 0.0D, 1.0D);
+        away = away.lengthSqr() < 1.0E-4D ? new Vec3(1.0D, 0.0D, 0.0D) : away.normalize();
+        Vec3 rel = from.subtract(globe.position()).multiply(1.0D, 0.0D, 1.0D).add(away.scale(14.0D));
+        double keep = globe.shape().floorWidth() * 0.5D - 4.0D;
+        if (rel.length() > keep) {
+            rel = rel.normalize().scale(keep);
         }
-        setTarget(target);
-        switch (move) {
-            case FOLD -> fold(target);
-            case VOLLEY -> pending.add(new Pending(move, wallPoint(0.3D), target.getUUID(), new int[] {VOLLEY_WARNING}, 0.0F));
-            case MONOLITH -> monolith(level, target);
-            case BREATHE_IN -> breathe(level, Breath.IN);
-            case BREATHE_OUT -> breathe(level, Breath.OUT);
-            case KAIJU -> kaiju(level, target);
-            case UNSCALE -> unscale(level);
-        }
+        hover(new Vec3(globe.getX() + rel.x, globe.floorTop() + 0.6D, globe.getZ() + rel.z));
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1.4D, from.z, 40, 0.4D, 1.0D, 0.4D, 0.1D);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.4D, getZ(), 40, 0.4D, 1.0D, 0.4D, 0.1D);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 2.0F, 0.5F);
     }
 
     /** Does a move at once, as the fight would: for captures and tests. */
@@ -236,9 +357,38 @@ public final class LacunaEntity extends Monster {
         }
     }
 
-    private void fold(LivingEntity target) {
-        pending.add(new Pending(LacunaPattern.Move.FOLD, new Vec3(target.getX(), floorTop(), target.getZ()), target.getUUID(),
-                new int[] {FOLD_WARNING}, FOLD_RADIUS));
+    private void perform(ServerLevel level, LacunaPattern.Move move) {
+        ServerPlayer target = pick(level);
+        if (target == null) {
+            return;
+        }
+        setTarget(target);
+        switch (move) {
+            case FOLD -> {
+                fold(target, FOLD_RADIUS, FOLD_WARNING);
+                if (phase != LacunaPattern.Phase.FIRST) {
+                    // Later, the floor folds where they would run to as well.
+                    Vec3 ahead = target.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D).scale(30.0D);
+                    pending.add(new Pending(LacunaPattern.Move.FOLD, new Vec3(target.getX() + ahead.x, globe.floorTop(), target.getZ() + ahead.z),
+                            target.getUUID(), new int[] {FOLD_WARNING + 10}, FOLD_RADIUS));
+                }
+            }
+            case VOLLEY -> {
+                for (int i = 0; i < 3; i++) {
+                    pending.add(new Pending(move, wallPoint(0.15D + 0.15D * i), target.getUUID(), new int[] {VOLLEY_WARNING + 4 * i}, 0.0F));
+                }
+            }
+            case MONOLITH -> monolith(level, target);
+            case BREATHE_IN -> breatheIn(level);
+            case BREATHE_OUT -> breatheOut(level);
+            case RIFT -> rift(level, target);
+            case ECHO -> echo(level);
+        }
+    }
+
+    private void fold(LivingEntity target, float radius, int warning) {
+        pending.add(new Pending(LacunaPattern.Move.FOLD, new Vec3(target.getX(), globe.floorTop(), target.getZ()), target.getUUID(),
+                new int[] {warning}, radius));
     }
 
     /** A point just inside the shell at a random bearing, this share of the radius above the middle. */
@@ -257,18 +407,18 @@ public final class LacunaEntity extends Monster {
             int left = --p.left()[0];
             switch (p.move()) {
                 case FOLD -> {
-                    if (left % 6 == 0) {
+                    if (left % 5 == 0) {
                         ring(level, p.at(), p.radius());
                     }
                     if (left <= 0) {
-                        MagicExplosionService.explode(level, p.at().add(0.0D, 0.2D, 0.0D),
-                                new BlastSpec(MagicAttribute.SPATIAL, FOLD_POWER, p.radius(), 0.0F, p.radius() * 1.2F), this);
+                        MagicExplosionService.explode(level, p.at().add(0.0D, 0.3D, 0.0D),
+                                new BlastSpec(MagicAttribute.SPATIAL, FOLD_POWER, p.radius(), 0.0F, p.radius() * 1.1F), this);
                         it.remove();
                     }
                 }
                 case VOLLEY -> {
-                    if (left % 3 == 0) {
-                        level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.at().x, p.at().y, p.at().z, 2, 0.15D, 0.15D, 0.15D, 0.01D);
+                    if (left > 0 && left % 2 == 0) {
+                        level.sendParticles(ParticleTypes.REVERSE_PORTAL, p.at().x, p.at().y, p.at().z, 8, 0.6D, 0.6D, 0.6D, 0.05D);
                     }
                     if (left <= 0 && -left % 3 == 0) {
                         arrow(level, p);
@@ -283,12 +433,13 @@ public final class LacunaEntity extends Monster {
     }
 
     private void ring(ServerLevel level, Vec3 at, float radius) {
-        int points = 12;
+        int points = 32;
         for (int i = 0; i < points; i++) {
             double a = i * Math.PI * 2.0D / points + tickCount * 0.05D;
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x + Math.cos(a) * radius, at.y + 0.05D, at.z + Math.sin(a) * radius,
-                    1, 0.0D, 0.02D, 0.0D, 0.0D);
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x + Math.cos(a) * radius, at.y + 0.1D, at.z + Math.sin(a) * radius,
+                    1, 0.0D, 0.05D, 0.0D, 0.0D);
         }
+        level.sendParticles(ParticleTypes.WITCH, at.x, at.y + 0.1D, at.z, 6, radius * 0.4D, 0.05D, radius * 0.4D, 0.0D);
     }
 
     private void arrow(ServerLevel level, Pending p) {
@@ -300,114 +451,165 @@ public final class LacunaEntity extends Monster {
         Arrow arrow = new Arrow(level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
         arrow.setOwner(this);
         arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+        arrow.setBaseDamage(4.0D);
         Vec3 d = to.subtract(from);
-        // Aimed a little high, for the drop over the distance.
-        arrow.shoot(d.x, d.y + d.horizontalDistance() * 0.06D, d.z, 1.8F, 1.5F);
+        arrow.shoot(d.x, d.y + d.horizontalDistance() * 0.05D, d.z, 2.6F, 4.0F);
         level.addFreshEntity(arrow);
         globe.intrude(arrow);
-        level.playSound(null, from.x, from.y, from.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 2.0F, 0.5F);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 2.0F, 0.7F);
     }
 
     private void monolith(ServerLevel level, LivingEntity target) {
         monoliths.removeIf(id -> !(level.getEntity(id) instanceof LacunaMonolithEntity m) || !m.isAlive());
         if (monoliths.size() >= MOST_MONOLITHS) {
-            fold(target);
+            fold(target, FOLD_RADIUS, FOLD_WARNING);
             return;
         }
-        Vec3 lead = target.getDeltaMovement().multiply(10.0D, 0.0D, 10.0D);
-        Vec3 at = new Vec3(target.getX() + lead.x, floorTop() + globe.radius() * 0.75D, target.getZ() + lead.z);
-        if (!globe.holds(new Vec3(at.x, floorTop() + 0.5D, at.z))) {
+        Vec3 lead = target.getDeltaMovement().multiply(12.0D, 0.0D, 12.0D);
+        Vec3 at = new Vec3(target.getX() + lead.x, globe.floorTop() + 22.0D, target.getZ() + lead.z);
+        if (!globe.holds(new Vec3(at.x, globe.floorTop() + 1.0D, at.z))) {
             at = new Vec3(target.getX(), at.y, target.getZ());
         }
         BlockState block = MONOLITHS[getRandom().nextInt(MONOLITHS.length)];
         LacunaMonolithEntity monolith = LacunaMonolithEntity.drop(level, at, block, this);
         monoliths.add(monolith.getUUID());
         globe.intrude(monolith);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 12, 0.4D, 0.4D, 0.4D, 0.05D);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 2.0F, 0.4F);
+        ring(level, new Vec3(at.x, globe.floorTop(), at.z), LacunaMonolithEntity.WIDE * 0.8F);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 60, 1.5D, 1.5D, 1.5D, 0.1D);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 3.0F, 0.3F);
     }
 
-    private void kaiju(ServerLevel level, LivingEntity target) {
-        kaiju.removeIf(id -> !(level.getEntity(id) instanceof LivingEntity body) || !body.isAlive());
-        if (kaiju.size() >= MOST_KAIJU) {
-            fold(target);
+    private void breatheIn(ServerLevel level) {
+        if (inhale >= 0) {
+            fold(getTarget(), FOLD_RADIUS, FOLD_WARNING);
             return;
         }
-        Husk husk = EntityType.HUSK.create(level, EntitySpawnReason.MOB_SUMMONED);
-        if (husk == null) {
+        inhale = 0;
+        entityData.set(CASTING, true);
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 5.0F, 0.4F);
+        announce(level, Component.translatable("message.magical.lacuna.breathe_in"));
+    }
+
+    /** Drags everything in the arena toward it, harder as the breath goes on, then strikes what it drew in. */
+    private void tickInhale(ServerLevel level) {
+        if (inhale < 0) {
+            return;
+        }
+        inhale++;
+        double pull = INHALE_PULL * Mth.clamp(inhale / (double) (INHALE_TICKS / 2), 0.3D, 1.0D);
+        Vec3 heart = position().add(0.0D, getBbHeight() * 0.5D, 0.0D);
+        for (UUID id : globe.held()) {
+            if (id.equals(getUUID()) || !(level.getEntity(id) instanceof LivingEntity body) || body.getTags().contains(LacunaGlobeEntity.WHOLE_TAG)) {
+                continue;
+            }
+            Vec3 toward = heart.subtract(body.position()).multiply(1.0D, 0.0D, 1.0D);
+            if (toward.length() > 2.0D) {
+                KinesisService.impel(body, toward.normalize().scale(pull).add(0.0D, body.onGround() ? 0.02D : 0.0D, 0.0D));
+            }
+        }
+        if (inhale % 3 == 0) {
+            for (int i = 0; i < 8; i++) {
+                double a = getRandom().nextDouble() * Math.PI * 2.0D;
+                double r = 6.0D + getRandom().nextDouble() * 14.0D;
+                level.sendParticles(ParticleTypes.CLOUD, getX() + Math.cos(a) * r, globe.floorTop() + 0.5D + getRandom().nextDouble() * 3.0D,
+                        getZ() + Math.sin(a) * r, 0, -Math.cos(a), 0.0D, -Math.sin(a), 0.5D);
+            }
+        }
+        if (inhale >= INHALE_TICKS) {
+            inhale = -1;
+            entityData.set(CASTING, false);
+            MagicExplosionService.explode(level, heart, new BlastSpec(MagicAttribute.SPATIAL, BREATH_POWER, BREATH_RADIUS, 0.0F, BREATH_RADIUS), this);
+        }
+    }
+
+    /** Throws everything near it away, and the floor folds under a few of them where they land. */
+    private void breatheOut(ServerLevel level) {
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 5.0F, 0.5F);
+        announce(level, Component.translatable("message.magical.lacuna.breathe_out"));
+        MagicExplosionService.explode(level, position().add(0.0D, 1.0D, 0.0D),
+                new BlastSpec(MagicAttribute.WIND, 8.0F, 10.0F, 0.0F, 6.0F), this);
+        for (ServerPlayer player : players(level)) {
+            fold(player, FOLD_RADIUS * 0.75F, FOLD_WARNING + 10);
+        }
+    }
+
+    private void rift(ServerLevel level, LivingEntity target) {
+        golems.removeIf(id -> !(level.getEntity(id) instanceof LivingEntity body) || !body.isAlive());
+        if (golems.size() >= MOST_GOLEMS) {
+            fold(target, FOLD_RADIUS, FOLD_WARNING);
             return;
         }
         Vec3 at = wallPoint(0.0D);
-        husk.addTag(LacunaGlobeEntity.WHOLE_TAG);
-        husk.setPos(at.x, floorTop(), at.z);
-        husk.setPersistenceRequired();
-        husk.setTarget(target);
-        level.addFreshEntity(husk);
-        kaiju.add(husk.getUUID());
-        globe.intrude(husk);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, floorTop() + 1.0D, at.z, 16, 0.4D, 0.8D, 0.4D, 0.05D);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.5F);
-        announce(level, Component.translatable("message.magical.lacuna.kaiju"));
+        Vec3 foot = new Vec3(at.x, globe.floorTop(), at.z);
+        MagicAttribute[] all = MagicAttribute.values();
+        int rank = phase == LacunaPattern.Phase.THIRD ? 3 : 2;
+        GolemEntity golem = GolemEntity.make(level, all[getRandom().nextInt(all.length)], rank, foot, 0.0F);
+        golem.addTag(LacunaGlobeEntity.WHOLE_TAG);
+        golem.setTarget(target);
+        level.addFreshEntity(golem);
+        golems.add(golem.getUUID());
+        globe.intrude(golem);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, foot.x, foot.y + 1.5D, foot.z, 120, 0.8D, 1.5D, 0.8D, 0.2D);
+        level.playSound(null, foot.x, foot.y, foot.z, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3.0F, 0.9F);
+        announce(level, Component.translatable("message.magical.lacuna.rift"));
     }
 
-    private void breathe(ServerLevel level, double target) {
-        if (breathAge >= 0) {
-            fold(getTarget());
-            return;
-        }
-        breathAge = 0;
-        breathTarget = target;
-        boolean in = target < Breath.REST;
-        level.playSound(null, getX(), getY(), getZ(), in ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,
-                SoundSource.HOSTILE, 4.0F, in ? 0.5F : 0.6F);
-        announce(level, Component.translatable(in ? "message.magical.lacuna.breathe_in" : "message.magical.lacuna.breathe_out"));
-    }
-
-    private void tickBreath(ServerLevel level) {
-        if (breathAge < 0 || globe.ending()) {
-            return;
-        }
-        globe.setFactor(Breath.factorAt(Breath.REST, breathTarget, ++breathAge));
-        if (Breath.done(breathAge)) {
-            breathAge = -1;
-            globe.setFactor(Breath.REST);
-            descent = DESCENT;
-        }
-    }
-
-    /** Casts a player's own last spell back at them at its true size: eight times what they threw. */
-    private void unscale(ServerLevel level) {
+    /** Throws a player's own last spell back at them. */
+    private void echo(ServerLevel level) {
         for (ServerPlayer player : players(level)) {
-            ResourceLocation id = LacunaSpells.lastCast(player.getUUID());
+            ResourceLocation id = LacunaEcho.lastCast(player.getUUID());
             if (id == null) {
                 continue;
             }
-            LacunaSpells.forget(player.getUUID());
+            LacunaEcho.forget(player.getUUID());
             MagicSkillDefinition skill = MagicContent.get(id);
-            PlayerMagicState state = magic();
             boolean cast = false;
             if (skill != null) {
+                PlayerMagicState state = magic();
                 state.unlock(id);
                 state.refillMana();
                 cast = MagicMobCastingService.cast(this, state, skill, player, 0);
             }
             if (!cast) {
-                // A spell it cannot throw back is folded into the ground under its caster, at its true reach.
-                pending.add(new Pending(LacunaPattern.Move.FOLD, new Vec3(player.getX(), floorTop(), player.getZ()), player.getUUID(),
-                        new int[] {FOLD_WARNING}, UNSCALED_FOLD_RADIUS));
+                // A spell it cannot throw back is folded into the ground under its caster instead.
+                fold(player, FOLD_RADIUS * 1.5F, FOLD_WARNING);
             }
-            announce(level, Component.translatable("message.magical.lacuna.unscale",
+            entityData.set(CASTING, true);
+            spellTimer = SPELL_GAP;
+            announce(level, Component.translatable("message.magical.lacuna.echo",
                     skill == null ? Component.literal(id.toString()) : SkillNames.chat(skill)));
             level.playSound(null, getX(), getY(), getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 3.0F, 0.5F);
             return;
         }
-        fold(getTarget());
+        fold(getTarget(), FOLD_RADIUS, FOLD_WARNING);
     }
 
+    /** A spell from its own book at its target. */
+    private void castFromBook(ServerLevel level) {
+        spellTimer = SPELL_GAP + getRandom().nextInt(20);
+        LivingEntity target = getTarget();
+        if (target == null || !target.isAlive() || inhale >= 0 || !hasLineOfSight(target)) {
+            return;
+        }
+        PlayerMagicState state = magic();
+        if (state.mana() < state.maxMana() / 2) {
+            state.refillMana();
+        }
+        MagicSkillDefinition skill = MagicMobCastingService.chooseSkill(this, state, target, 0);
+        if (skill != null && MagicMobCastingService.cast(this, state, skill, target, 0)) {
+            entityData.set(CASTING, true);
+        }
+    }
+
+    /** The magic it casts from: its book unlocked, a deep pool; rebuilt, never saved. */
     private PlayerMagicState magic() {
         if (magic == null) {
             magic = new PlayerMagicState();
-            magic.setClassPoolBonuses(400, 0);
+            magic.setClassPoolBonuses(600, 0);
+            for (ResourceLocation id : GolemSpells.book(BOOK, 5, getUUID().getLeastSignificantBits())) {
+                magic.unlock(id);
+            }
+            magic.refillMana();
         }
         return magic;
     }
@@ -443,13 +645,19 @@ public final class LacunaEntity extends Monster {
                 || source.is(DamageTypeTags.IS_FIRE) || source.getEntity() == this) {
             return false;
         }
+        Entity cause = source.getEntity();
+        if (cause != null && cause.getTags().contains(LacunaGlobeEntity.WHOLE_TAG)) {
+            // What it pulled through a rift does not turn on it.
+            return false;
+        }
         return super.hurtServer(level, source, amount);
     }
 
     @Override
     public void die(DamageSource source) {
         super.die(source);
-        if (globe != null) {
+        if (globe != null && level() instanceof ServerLevel level) {
+            LacunaRewards.grant(level, this, players(level));
             globe.shatter();
         }
         if (bar != null) {
@@ -471,7 +679,7 @@ public final class LacunaEntity extends Monster {
     }
 
     @Override
-    protected void doPush(net.minecraft.world.entity.Entity entity) {}
+    protected void doPush(Entity entity) {}
 
     @Override
     public boolean removeWhenFarAway(double distance) {
@@ -498,4 +706,8 @@ public final class LacunaEntity extends Monster {
         return false;
     }
 
+    /** Whether it is still drifting, before it has locked onto anyone and raised its arena. */
+    public boolean seeking() {
+        return globe == null;
+    }
 }

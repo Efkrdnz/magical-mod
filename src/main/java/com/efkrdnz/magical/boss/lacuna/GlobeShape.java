@@ -17,9 +17,9 @@ import java.util.List;
 public record GlobeShape(int radius) {
 
     public static final int SMALLEST = 4;
-    public static final int LARGEST = 24;
-    /** The globe the Lacuna raises: 32 blocks across, 256 to an eye shrunk to an eighth. */
-    public static final int DEFAULT = 16;
+    public static final int LARGEST = 48;
+    /** The arena the Lacuna raises: 64 blocks across, a floor 55 across and 48 high. */
+    public static final int DEFAULT = 32;
 
     public enum Cell { NONE, FLOOR, SHELL, HOLLOW }
 
@@ -81,9 +81,9 @@ public record GlobeShape(int radius) {
         return walls;
     }
 
-    /** How far across the floor is, in blocks, as a shrunk eye of this factor sees it. */
-    public double apparentFloorWidth(double factor) {
+    /** How far across the floor is, in blocks. */
+    public double floorWidth() {
         double depth = -floorOffset();
-        return 2.0 * Math.sqrt(Math.max(0.0, (double) radius * radius - depth * depth)) / factor;
+        return 2.0 * Math.sqrt(Math.max(0.0, (double) radius * radius - depth * depth));
     }
 }
