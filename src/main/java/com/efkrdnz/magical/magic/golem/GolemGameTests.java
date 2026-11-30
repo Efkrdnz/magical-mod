@@ -219,6 +219,62 @@ public final class GolemGameTests {
         });
     }
 
+    private static void calm(GameTestHelper helper) {
+        for (com.efkrdnz.magical.entity.apex.CycloneEntity storm
+                : helper.getLevel().getEntities(com.efkrdnz.magical.registry.MagicalEntities.CYCLONE.get(), storm -> true)) {
+            storm.discard();
+        }
+        com.efkrdnz.magical.magic.apex.ApexService.clear(helper.getLevel().getServer());
+    }
+
+    private static GolemEntity stormTitan(GameTestHelper helper, List<MagicAttribute> attributes, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        GolemEntity titan = GolemEntity.titan(level, attributes, 7, Vec3.atBottomCenterOf(helper.absolutePos(at)), 0.0F);
+        titan.setNoAi(true);
+        com.efkrdnz.magical.magic.apex.ApexService.terrainOverride(titan.getUUID(), com.efkrdnz.magical.magic.apex.ApexTerrainMode.COSMETIC);
+        level.addFreshEntity(titan);
+        return titan;
+    }
+
+    @GameTest(template = "unwaking_empty", timeoutTicks = 200, batch = "golem_12", skyAccess = true)
+    public static void aPrimordialAndWaterTitanRaisesTheCycloneOfItsThirdAttribute(GameTestHelper helper) {
+        calm(helper);
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 1, 4));
+        husk.setNoAi(true);
+        GolemEntity titan = stormTitan(helper, List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER, MagicAttribute.FIRE), new BlockPos(0, 1, 0));
+        GolemEntity kin = golem(helper, MagicAttribute.WATER, 1, new BlockPos(4, 1, 0), false);
+        titan.setTarget(husk);
+        GolemEntity fireStone = stormTitan(helper, List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.FIRE, MagicAttribute.DARK), new BlockPos(0, 1, 4));
+        fireStone.setTarget(husk);
+        helper.assertTrue(!fireStone.call("cyclone"), "without Water a titan raises no storm");
+        helper.assertTrue(titan.call("cyclone"), "a Primordial and Water titan must be able to call the Cyclone");
+        // the stage's chunks were only just held, so the titan starts ticking when they are: wait for
+        // its storm rather than for a tick (a storm forms over 140, so it is still forming when seen)
+        boolean[] done = new boolean[1];
+        helper.onEachTick(() -> {
+            com.efkrdnz.magical.entity.apex.CycloneEntity storm = titan.storm();
+            if (done[0] || storm == null) {
+                return;
+            }
+            done[0] = true;
+            try {
+                helper.assertTrue(storm.owner() == titan, "the storm must be the titan's");
+                helper.assertTrue(storm.state().element() == com.efkrdnz.magical.magic.primordial.StormElement.EMBER
+                        && storm.state().stacks() == GolemSpells.STORM_STACKS, "its third attribute, Fire, makes it Ember: " + storm.state());
+                com.efkrdnz.magical.magic.apex.ApexCast cast = com.efkrdnz.magical.magic.apex.ApexService.cast(storm);
+                helper.assertTrue(cast != null && cast.caster() == titan && cast.player() == null, "the cast is the titan's");
+                helper.assertTrue(cast.terrain().mode() == com.efkrdnz.magical.magic.apex.ApexTerrainMode.COSMETIC, "the override reaches a creature's cast");
+                List<net.minecraft.world.entity.LivingEntity> victims = cast.victims(storm.getBoundingBox().inflate(16.0D));
+                helper.assertTrue(victims.contains(husk), "what it hunts is in the storm");
+                helper.assertTrue(!victims.contains(kin) && !victims.contains(titan) && !victims.contains(fireStone), "its kind are spared");
+                helper.assertTrue(!titan.call("cyclone"), "one storm at a time");
+                helper.succeed();
+            } finally {
+                calm(helper);
+            }
+        });
+    }
+
     private static void expect(GameTestHelper helper, GolemEntity golem, float taken, String what) {
         float lost = golem.getMaxHealth() - golem.getHealth();
         helper.assertTrue(Math.abs(lost - taken) < 0.01F, what + ": took " + lost + ", expected " + taken);

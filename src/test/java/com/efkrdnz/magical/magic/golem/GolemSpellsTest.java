@@ -8,6 +8,7 @@ import com.efkrdnz.magical.magic.MagicAttribute;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicSkillDefinition;
 import com.efkrdnz.magical.magic.cast.MagicCastContent;
+import com.efkrdnz.magical.magic.primordial.StormElement;
 import java.util.List;
 import net.minecraft.SharedConstants;
 import net.minecraft.resources.ResourceLocation;
@@ -85,6 +86,26 @@ class GolemSpellsTest {
         assertEquals(GolemSpells.book(fire, 3, 42L), GolemSpells.book(fire, 3, 42L));
         assertTrue(GolemSpells.book(fire, 5, 42L).size() >= GolemSpells.book(fire, 1, 42L).size());
         assertEquals(GolemSpells.perAttribute(1), GolemSpells.book(fire, 1, 42L).size());
+    }
+
+    @Test
+    void primordialAndWaterRaiseTheStormAndTheThirdAttributeIsWhatItIsMadeOf() {
+        assertTrue(GolemSpells.raisesCyclone(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER)));
+        assertFalse(GolemSpells.raisesCyclone(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.FIRE)));
+        assertEquals(StormElement.DUST, GolemSpells.stormOf(List.of(MagicAttribute.WATER, MagicAttribute.PRIMORDIAL)));
+        assertEquals(StormElement.EMBER, GolemSpells.stormOf(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER, MagicAttribute.FIRE)));
+        assertEquals(StormElement.STEEL, GolemSpells.stormOf(List.of(MagicAttribute.SWORD, MagicAttribute.PRIMORDIAL, MagicAttribute.WATER)));
+        assertEquals(null, GolemSpells.stormOf(List.of(MagicAttribute.PRIMORDIAL, MagicAttribute.WATER, MagicAttribute.CHAOS)));
+        for (MagicAttribute attribute : MagicAttribute.values()) {
+            StormElement element = GolemSpells.stormElement(attribute);
+            assertEquals(attribute == MagicAttribute.CHAOS, element == null, attribute + " has no storm");
+            assertTrue(element != StormElement.DUST, attribute + " makes a calm storm");
+        }
+        for (int turn = 0; turn < 64; turn++) {
+            StormElement next = GolemSpells.chaosStorm(42L, turn);
+            assertTrue(next != StormElement.DUST, "chaos turned its storm calm");
+            assertEquals(next, GolemSpells.chaosStorm(42L, turn));
+        }
     }
 
     private static List<ResourceLocation> skills(List<GolemSpells.Combo> combos) {

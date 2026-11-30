@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.golem;
 
 import com.efkrdnz.magical.magic.MagicAttribute;
+import com.efkrdnz.magical.magic.primordial.StormElement;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicFusionService;
 import com.efkrdnz.magical.magic.MagicMobCastingService;
@@ -142,6 +143,57 @@ public final class GolemSpells {
      */
     public static boolean throwsBlackFlames(Collection<MagicAttribute> attributes) {
         return attributes.contains(MagicAttribute.FIRE) && attributes.contains(MagicAttribute.DARK);
+    }
+
+    /**
+     * Primordial and Water raise the Cyclone: it is the Water school's Tier 5 storm and was the
+     * Primordial school's before that, the ground torn up and the wind that carries it.
+     */
+    public static boolean raisesCyclone(Collection<MagicAttribute> attributes) {
+        return attributes.contains(MagicAttribute.PRIMORDIAL) && attributes.contains(MagicAttribute.WATER);
+    }
+
+    /** How deep the third attribute makes the storm (1.5x, where a fed storm runs 1x to 2x). */
+    public static final int STORM_STACKS = 2;
+
+    /**
+     * What a titan's storm is made of: its third attribute's element, or plain dust with only the
+     * two that raise it. Chaos is {@code null}: a chaos storm will not keep one element, and its
+     * titan changes it as it rages ({@link #chaosStorm}).
+     */
+    public static StormElement stormOf(java.util.List<MagicAttribute> attributes) {
+        for (MagicAttribute attribute : attributes) {
+            if (attribute != MagicAttribute.PRIMORDIAL && attribute != MagicAttribute.WATER) {
+                return stormElement(attribute);
+            }
+        }
+        return StormElement.DUST;
+    }
+
+    /** One attribute's storm, as the storm reads a spell of that attribute fed to it. */
+    public static StormElement stormElement(MagicAttribute attribute) {
+        return switch (attribute) {
+            case ARCANE -> StormElement.ARCANE;
+            case FIRE -> StormElement.EMBER;
+            case WATER -> StormElement.TIDE;
+            case SPATIAL -> StormElement.MAELSTROM;
+            case SOUL, DIVINE -> StormElement.RADIANT;
+            case DARK -> StormElement.BLIGHT;
+            case BLOOD -> StormElement.CRIMSON;
+            case CHAOS -> null;
+            case PRIMORDIAL -> StormElement.STONE;
+            case ELDRITCH -> StormElement.DEEP;
+            case SWORD -> StormElement.STEEL;
+        };
+    }
+
+    /** The element a chaos storm turns to on its {@code turn}th change: every one but dust, in a hashed order. */
+    public static StormElement chaosStorm(long seed, int turn) {
+        StormElement[] all = StormElement.values();
+        long h = seed * 0x9E3779B97F4A7C15L + turn * 0xC2B2AE3D27D4EB4FL;
+        h ^= h >>> 31;
+        int pick = 1 + (int) Math.floorMod(h, (long) (all.length - 1));
+        return all[pick];
     }
 
     /** Whether any mob may cast it at all, at the deepest difficulty. */

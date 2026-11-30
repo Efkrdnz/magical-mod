@@ -25,7 +25,9 @@ public final class ApexVictims {
             if (body == caster || SkillTargets.isOwnedBy(caster, body) || cast.acquittal().spares(level, body)) {
                 continue;
             }
-            if (MagicalConfig.APEX_SPARES_TEAMMATES.get() && caster.isAlliedTo(body)) {
+            // a creature's allies are its kind (a golem's are golems); a player's teammates only by config
+            if ((MagicalConfig.APEX_SPARES_TEAMMATES.get() || !(caster instanceof net.minecraft.world.entity.player.Player))
+                    && caster.isAlliedTo(body)) {
                 continue;
             }
             out.add(body);

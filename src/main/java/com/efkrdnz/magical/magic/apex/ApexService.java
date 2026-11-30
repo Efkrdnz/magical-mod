@@ -18,6 +18,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -37,26 +38,32 @@ public final class ApexService {
         return STATES.computeIfAbsent(server, ignored -> new State());
     }
 
-    public static boolean admit(ServerPlayer player, MagicSkillDefinition skill) {
+    public static boolean admit(LivingEntity caster, MagicSkillDefinition skill) {
         // isDream, not the dimension alone: it is the same test in the game, and it also knows a game
         // test's plots, which stand in the test level because the test server drops the dream dimension
-        if (DreamService.isDream(player)
-                || player.level().dimension().equals(SpacePocketService.POCKET_DIMENSION)) {
-            player.displayClientMessage(Component.translatable("message.magical.apex.not_here"), true);
+        if (DreamService.isDream(caster)
+                || caster.level().dimension().equals(SpacePocketService.POCKET_DIMENSION)) {
+            tell(caster, "message.magical.apex.not_here");
             return false;
         }
-        State state = state(player.server);
-        if (state.byCaster.containsKey(player.getUUID())) {
-            player.displayClientMessage(Component.translatable("message.magical.apex.one_at_a_time"), true);
+        State state = state(caster.getServer());
+        if (state.byCaster.containsKey(caster.getUUID())) {
+            tell(caster, "message.magical.apex.one_at_a_time");
             return false;
         }
         long inDimension = state.casts.values().stream()
-                .filter(cast -> cast.caster().level().dimension().equals(player.level().dimension())).count();
+                .filter(cast -> cast.caster().level().dimension().equals(caster.level().dimension())).count();
         if (inDimension >= MagicalConfig.APEX_CASTS_PER_DIMENSION.get()) {
-            player.displayClientMessage(Component.translatable("message.magical.apex.dimension_full"), true);
+            tell(caster, "message.magical.apex.dimension_full");
             return false;
         }
         return true;
+    }
+
+    private static void tell(LivingEntity caster, String key) {
+        if (caster instanceof ServerPlayer player) {
+            player.displayClientMessage(Component.translatable(key), true);
+        }
     }
 
     /**
@@ -70,18 +77,32 @@ public final class ApexService {
         Util.backgroundExecutor().execute(tables);
     }
 
-    public static ApexCast begin(Entity controller, ServerPlayer player, MagicSkillDefinition skill,
+    public static ApexCast begin(Entity controller, LivingEntity caster, MagicSkillDefinition skill,
             CatastropheTimeline timeline, int terrainCap) {
-        if (!admit(player, skill)) {
+        if (!admit(caster, skill)) {
             return null;
         }
-        ApexTerrainMode mode = terrainModeFor(player);
-        ApexCast cast = new ApexCast(controller.getUUID(), player, skill, timeline,
-                new ApexTerrain(player.serverLevel(), player, mode, terrainCap));
-        State state = state(player.server);
+        ServerLevel level = (ServerLevel) caster.level();
+        ApexTerrainMode mode = terrainModeFor(caster);
+        ApexCast cast = new ApexCast(controller.getUUID(), caster, skill, timeline,
+                new ApexTerrain(level, caster, mode, terrainCap));
+        State state = state(level.getServer());
         state.casts.put(controller.getUUID(), cast);
-        state.byCaster.put(player.getUUID(), controller.getUUID());
+        state.byCaster.put(caster.getUUID(), controller.getUUID());
         return cast;
+    }
+
+    /**
+     * A creature's cast: the configured mode, COSMETIC in the listed dimensions, and COSMETIC when
+     * {@code mobGriefing} is off, as a golem's own blasts ask it.
+     */
+    public static ApexTerrainMode terrainModeFor(LivingEntity caster) {
+        if (caster instanceof ServerPlayer player) {
+            return terrainModeFor(player);
+        }
+        boolean griefs = ((ServerLevel) caster.level()).getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING);
+        return ApexTerrainRules.resolve(OVERRIDES.getOrDefault(caster.getUUID(), MagicalConfig.APEX_TERRAIN.get()), caster.level().dimension(),
+                MagicalConfig.APEX_COSMETIC_DIMENSIONS.get(), griefs);
     }
 
     /**
@@ -156,6 +177,11 @@ public final class ApexService {
         OVERRIDES.put(player.getUUID(), mode);
     }
 
+    /** The same override for any caster, by id: a test runs a creature's catastrophe COSMETIC with it. */
+    public static void terrainOverride(UUID caster, ApexTerrainMode mode) {
+        OVERRIDES.put(caster, mode);
+    }
+
     public static String show(MinecraftServer server) {
         State state = state(server);
         int matter = 0;
@@ -167,7 +193,7 @@ public final class ApexService {
     public static int clear(MinecraftServer server) {
         List<ApexCast> casts = new ArrayList<>(state(server).casts.values());
         for (ApexCast cast : casts) {
-            Entity controller = cast.caster().serverLevel().getEntity(cast.controller());
+            Entity controller = cast.level().getEntity(cast.controller());
             if (controller != null) controller.discard();
             else {
                 state(server).casts.remove(cast.controller());
@@ -182,7 +208,7 @@ public final class ApexService {
     public static void onServerTick(ServerTickEvent.Post event) {
         State state = state(event.getServer());
         for (ApexCast cast : List.copyOf(state.casts.values())) {
-            Entity controller = cast.caster().serverLevel().getEntity(cast.controller());
+            Entity controller = cast.level().getEntity(cast.controller());
             if (controller == null || controller.isRemoved()) {
                 state.casts.remove(cast.controller());
                 state.byCaster.remove(cast.caster().getUUID());

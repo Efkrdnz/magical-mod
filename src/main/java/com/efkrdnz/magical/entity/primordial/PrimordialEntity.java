@@ -316,8 +316,8 @@ public final class PrimordialEntity extends CatastropheEntity {
             return;
         }
         ApexCast cast = ApexService.cast(this);
-        ServerPlayer caster = cast == null ? null : cast.caster();
-        if (cast == null || law == null || !caster.isAlive() || caster.level() != level || caster.hasDisconnected()) {
+        ServerPlayer caster = cast == null ? null : cast.player();
+        if (cast == null || law == null || caster == null || !caster.isAlive() || caster.level() != level || caster.hasDisconnected()) {
             discard();
             return;
         }

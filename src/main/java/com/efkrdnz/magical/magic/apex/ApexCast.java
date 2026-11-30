@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -12,7 +13,7 @@ import com.efkrdnz.magical.magic.MagicSkillDefinition;
 /** Server-only state of one live catastrophe. Nothing here is saved. */
 public final class ApexCast {
     private final UUID controller;
-    private final ServerPlayer caster;
+    private final LivingEntity caster;
     private final MagicSkillDefinition skill;
     private final CatastropheTimeline timeline;
     private final ApexTerrain terrain;
@@ -25,7 +26,7 @@ public final class ApexCast {
     private AABB victimsBox;
     private Object rules;
 
-    ApexCast(UUID controller, ServerPlayer caster, MagicSkillDefinition skill,
+    ApexCast(UUID controller, LivingEntity caster, MagicSkillDefinition skill,
             CatastropheTimeline timeline, ApexTerrain terrain) {
         this.controller = controller;
         this.caster = caster;
@@ -35,7 +36,11 @@ public final class ApexCast {
     }
 
     public UUID controller() { return controller; }
-    public ServerPlayer caster() { return caster; }
+    /** Who cast it: a player, or a creature that throws catastrophes (a golem titan's Cyclone). */
+    public LivingEntity caster() { return caster; }
+    /** The caster when it is a player, else null. */
+    public ServerPlayer player() { return caster instanceof ServerPlayer player ? player : null; }
+    public ServerLevel level() { return (ServerLevel) caster.level(); }
     public MagicSkillDefinition skill() { return skill; }
     public CatastropheTimeline timeline() { return timeline; }
     public ApexTerrain terrain() { return terrain; }
@@ -58,9 +63,9 @@ public final class ApexCast {
 
     /** One body scan every five ticks; every rule in the cast reads this same capped list. */
     public List<LivingEntity> victims(AABB box) {
-        long now = caster.serverLevel().getGameTime();
+        long now = level().getGameTime();
         if (victimsBox == null || victimsAt + 5 <= now || !victimsBox.equals(box)) {
-            victims = ApexVictims.scan(caster.serverLevel(), this, box);
+            victims = ApexVictims.scan(level(), this, box);
             victimsAt = now;
             victimsBox = box;
         }

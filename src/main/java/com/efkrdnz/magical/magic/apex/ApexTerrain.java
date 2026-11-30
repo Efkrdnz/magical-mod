@@ -10,6 +10,8 @@ import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Block;
@@ -26,7 +28,7 @@ public final class ApexTerrain {
     public static final int LEDGER_EDIT_SIZE = 512;
 
     private final ServerLevel level;
-    private final ServerPlayer caster;
+    private final LivingEntity caster;
     private final ApexTerrainMode mode;
     private final int cap;
     /** How deep water may be and still be boiled or frozen for good: deeper water refills itself. */
@@ -38,7 +40,7 @@ public final class ApexTerrain {
     private int changed;
     private boolean unmetered;
 
-    public ApexTerrain(ServerLevel level, ServerPlayer caster, ApexTerrainMode mode, int cap) {
+    public ApexTerrain(ServerLevel level, LivingEntity caster, ApexTerrainMode mode, int cap) {
         this.level = level;
         this.caster = caster;
         this.mode = mode;
@@ -46,6 +48,11 @@ public final class ApexTerrain {
     }
 
     public ApexTerrainMode mode() { return mode; }
+
+    /** Spawn protection answers players; a creature's cast asked mobGriefing when its mode was chosen. */
+    private boolean mayTouch(BlockPos pos) {
+        return !(caster instanceof Player player) || level.mayInteract(player, pos);
+    }
 
     /** Widen or narrow this session's own bucket; the server-wide bucket still binds. */
     public void perTick(int tokens) {
@@ -138,7 +145,7 @@ public final class ApexTerrain {
     }
 
     private boolean fluidEdit(BlockPos pos, BlockState before, BlockState replacement, boolean placement, boolean matter) {
-        if (changed >= cap || !level.mayInteract(caster, pos) || ConjuredTerrainService.isHeld(level, pos)
+        if (changed >= cap || !mayTouch(pos) || ConjuredTerrainService.isHeld(level, pos)
                 || ManifestGuard.isHeld(level, pos) || !take(1)) {
             return false;
         }
@@ -148,7 +155,7 @@ public final class ApexTerrain {
             if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
                 return false;
             }
-        } else if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, before, caster)).isCanceled()) {
+        } else if (caster instanceof Player player && NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, before, player)).isCanceled()) {
             return false;
         }
         if (!level.setBlock(pos, replacement, Block.UPDATE_ALL)) {
@@ -167,7 +174,7 @@ public final class ApexTerrain {
 
     private boolean change(BlockPos pos, BlockState replacement, boolean placement, boolean matter) {
         if (mode == ApexTerrainMode.COSMETIC || changed >= cap || !level.isLoaded(pos)
-                || !level.mayInteract(caster, pos) || ConjuredTerrainService.isHeld(level, pos)
+                || !mayTouch(pos) || ConjuredTerrainService.isHeld(level, pos)
                 || ManifestGuard.isHeld(level, pos)) {
             return false;
         }
@@ -194,8 +201,9 @@ public final class ApexTerrain {
                 giveBackBudget(editsNeeded);
                 return false;
             }
-        } else {
-            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, before, caster);
+        } else if (caster instanceof Player player) {
+            // a creature's cast asked mobGriefing when its mode was chosen; a break event wants a player
+            BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(level, pos, before, player);
             NeoForge.EVENT_BUS.post(event);
             if (event.isCanceled()) {
                 giveBackBudget(editsNeeded);

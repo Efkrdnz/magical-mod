@@ -40,13 +40,15 @@ public abstract class CatastropheEntity extends Entity implements CounterableSki
         noPhysics = true;
     }
 
-    protected final void bind(ServerPlayer owner, MagicSkillDefinition skill) {
+    protected final void bind(net.minecraft.world.entity.LivingEntity owner, MagicSkillDefinition skill) {
         ownerUuid = owner.getUUID();
-        entityData.set(CAST_PERK, com.efkrdnz.magical.magic.SkillPerks.variant(owner.getData(com.efkrdnz.magical.registry.MagicalAttachments.MAGIC_STATE).perkFor(skill.id())));
+        if (owner instanceof ServerPlayer player) {
+            entityData.set(CAST_PERK, com.efkrdnz.magical.magic.SkillPerks.variant(player.getData(com.efkrdnz.magical.registry.MagicalAttachments.MAGIC_STATE).perkFor(skill.id())));
+        }
         skillId = skill.id();
         entityData.set(OWNER_ID, owner.getId());
         entityData.set(SKILL_INDEX, MagicContent.skillIndex(skill.id()));
-        entityData.set(START, owner.serverLevel().getGameTime());
+        entityData.set(START, owner.level().getGameTime());
         addExempt(owner);
     }
 

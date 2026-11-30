@@ -1,6 +1,9 @@
 package com.efkrdnz.magical.entity.golem;
 
 import com.efkrdnz.magical.entity.BlackFlameProjectileEntity;
+import com.efkrdnz.magical.entity.apex.CycloneEntity;
+import com.efkrdnz.magical.magic.primordial.PrimordialService;
+import com.efkrdnz.magical.magic.primordial.StormElement;
 import com.efkrdnz.magical.magic.MagicAttribute;
 import com.efkrdnz.magical.magic.MagicContent;
 import com.efkrdnz.magical.magic.MagicMobCastingService;
@@ -140,7 +143,7 @@ public class GolemEntity extends Monster implements Leveled {
 
     /** What a cast will do when its windup ends. */
     private enum Move {
-        BOLT, SIGNATURE, CONFLUENCE, BLACK_FLAMES, FUSION, CONVERGENCE
+        BOLT, SIGNATURE, CONFLUENCE, BLACK_FLAMES, FUSION, CONVERGENCE, CYCLONE
     }
 
     private record Pending(Vec3 at, int due, BlastSpec spec) {}
@@ -152,6 +155,11 @@ public class GolemEntity extends Monster implements Leveled {
     private int spellCooldown = 40;
     private int comboCooldown = 80;
     private int convergenceCooldown;
+    /** A Primordial and Water titan's storm: the clock, and the storm it raised while that storm stands. */
+    private int cycloneCooldown = 200;
+    @Nullable
+    private CycloneEntity storm;
+    private int stormTurns;
     /** Whether NBT or a command chose its attributes, so the spawn does not choose again. */
     private boolean chosen;
     /** Client: ticks left of the current blow's swing. */
@@ -532,6 +540,7 @@ public class GolemEntity extends Monster implements Leveled {
         spellCooldown = Math.max(0, spellCooldown - pace);
         comboCooldown = Math.max(0, comboCooldown - pace);
         convergenceCooldown = Math.max(0, convergenceCooldown - pace);
+        cycloneCooldown = Math.max(0, cycloneCooldown - pace);
         int slam = slamLeft();
         if (slam > 0) {
             getNavigation().stop();
@@ -560,6 +569,7 @@ public class GolemEntity extends Monster implements Leveled {
         if (isTitan()) {
             tickTitan(level);
         }
+        tickStorm(level);
     }
 
     private void tickMagic(int pace) {
@@ -644,6 +654,11 @@ public class GolemEntity extends Monster implements Leveled {
             options.add(Move.BLACK_FLAMES);
             options.add(Move.BLACK_FLAMES);
         }
+        if (mayRaiseCyclone(level, target)) {
+            options.add(Move.CYCLONE);
+            options.add(Move.CYCLONE);
+            options.add(Move.CYCLONE);
+        }
         options.add(Move.CONFLUENCE);
         Move move = options.get(random.nextInt(options.size()));
         switch (move) {
@@ -668,6 +683,10 @@ public class GolemEntity extends Monster implements Leveled {
             case CONVERGENCE -> {
                 convergenceCooldown = paced(CONVERGENCE_COOLDOWN);
                 comboCooldown = Math.max(comboCooldown, 60);
+            }
+            case CYCLONE -> {
+                cycloneCooldown = paced(CYCLONE_COOLDOWN);
+                comboCooldown = paced(comboCooldown());
             }
             default -> comboCooldown = paced(comboCooldown());
         }
@@ -713,11 +732,84 @@ public class GolemEntity extends Monster implements Leveled {
                 }
             }
             case CONVERGENCE -> converge(level, target);
+            case CYCLONE -> raiseCyclone(level, target);
+        }
+    }
+
+    // ---- the storm (Primordial and Water) ----
+
+    /** Ticks between two of a titan's storms; a storm lives 400 once it forms. */
+    public static final int CYCLONE_COOLDOWN = 1100;
+    /** How often a chaos titan's storm changes what it is made of. */
+    public static final int CHAOS_TURN = 60;
+
+    @Nullable
+    public CycloneEntity storm() {
+        return storm != null && storm.isAlive() ? storm : null;
+    }
+
+    private boolean mayRaiseCyclone(ServerLevel level, LivingEntity target) {
+        return isTitan() && GolemSpells.raisesCyclone(attributes()) && cycloneCooldown == 0 && storm() == null
+                && cycloneFoot(level, target) != null;
+    }
+
+    /** The ground under what it hunts, open to the sky; null where no storm can stand. */
+    @Nullable
+    private static Vec3 cycloneFoot(ServerLevel level, LivingEntity target) {
+        if (level.dimensionType().hasCeiling()) {
+            return null;
+        }
+        BlockPos floor = PrimordialService.floor(level, target.position(), 3, 16);
+        if (floor == null || !PrimordialService.opensToSky(level, floor.above())) {
+            return null;
+        }
+        return Vec3.atBottomCenterOf(floor.above());
+    }
+
+    /**
+     * The real Cyclone, the one a player casts, raised under its target and steered after it: it
+     * forms over its charge (the counter window), stands its life, and is made of the titan's third
+     * attribute from the first ({@link GolemSpells#stormOf}). False when it could not stand.
+     */
+    private boolean raiseCyclone(ServerLevel level, LivingEntity target) {
+        Vec3 foot = cycloneFoot(level, target);
+        if (foot == null || storm() != null) {
+            return false;
+        }
+        CycloneEntity raised = CycloneEntity.create(this, MagicContent.CYCLONE.resolve(MagicSkillTuning.DEFAULT), foot);
+        if (raised == null) {
+            return false;
+        }
+        StormElement element = GolemSpells.stormOf(attributes());
+        stormTurns = 0;
+        raised.infuse(element == null ? GolemSpells.chaosStorm(getUUID().getLeastSignificantBits(), 0) : element,
+                GolemSpells.STORM_STACKS);
+        level.addFreshEntity(raised);
+        storm = raised;
+        announce(level, raised.state().calm() ? SkillNames.chat(MagicContent.CYCLONE)
+                : Component.translatable("golem.magical.storm", SkillNames.chat(MagicContent.CYCLONE),
+                        Component.translatable(raised.state().element().key()).withColor(raised.state().element().color())));
+        return true;
+    }
+
+    /** A chaos titan's storm will not keep one element. */
+    private void tickStorm(ServerLevel level) {
+        CycloneEntity live = storm();
+        if (live == null) {
+            storm = null;
+            return;
+        }
+        if (live.phase() == CycloneEntity.FORMED && GolemSpells.stormOf(attributes()) == null
+                && (live.timelineTick() - live.phaseAt()) / CHAOS_TURN > stormTurns) {
+            stormTurns++;
+            StormElement next = GolemSpells.chaosStorm(getUUID().getLeastSignificantBits(), stormTurns);
+            live.infuse(next, GolemSpells.STORM_STACKS);
+            com.efkrdnz.magical.magic.skill.water.CycloneSkill.fedCue(level, live.state(), live.position().add(0.0D, 2.0D, 0.0D));
         }
     }
 
     /** The moves {@link #call} takes, by name. */
-    public static final List<String> CALLS = List.of("slam", "bolt", "signature", "confluence", "black_flames", "fusion", "convergence");
+    public static final List<String> CALLS = List.of("slam", "bolt", "signature", "confluence", "black_flames", "fusion", "convergence", "cyclone");
 
     /**
      * Makes it do one move now at its current target, whatever its clocks say: for tests, captures
@@ -772,6 +864,14 @@ public class GolemEntity extends Monster implements Leveled {
                     return false;
                 }
                 begin(level, Move.CONVERGENCE);
+            }
+            case "cyclone" -> {
+                // a call forgets the clock, never the rule: Primordial and Water, sky, one storm at a time
+                cycloneCooldown = 0;
+                if (!mayRaiseCyclone(level, target)) {
+                    return false;
+                }
+                begin(level, Move.CYCLONE);
             }
             default -> {
                 return false;
@@ -1219,6 +1319,10 @@ public class GolemEntity extends Monster implements Leveled {
         super.remove(reason);
         if (bar != null) {
             bar.removeAllPlayers();
+        }
+        // a titan taken away by a command takes its storm with it; one that dies leaves it raging
+        if (reason == RemovalReason.DISCARDED && storm() != null) {
+            storm.discard();
         }
     }
 

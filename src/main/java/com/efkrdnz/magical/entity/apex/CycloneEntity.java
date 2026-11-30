@@ -120,6 +120,8 @@ public class CycloneEntity extends CatastropheEntity {
     private static final double AIR_DRAG_VERTICAL = 0.98D;
 
     private float damage;
+    /** Infused: its element is kept whatever its owner feeds it ({@link #infuse}). */
+    private boolean fixed;
     private double targetX;
     private double targetZ;
     private long seed;
@@ -143,8 +145,8 @@ public class CycloneEntity extends CatastropheEntity {
     }
 
     /** A storm forming at {@code foot}; null when {@link ApexService} refuses it (the caster was told). */
-    public static CycloneEntity create(ServerPlayer caster, MagicSkillResolvedStats stats, Vec3 foot) {
-        ServerLevel level = caster.serverLevel();
+    public static CycloneEntity create(LivingEntity caster, MagicSkillResolvedStats stats, Vec3 foot) {
+        ServerLevel level = (ServerLevel) caster.level();
         CycloneEntity storm = new CycloneEntity(MagicalEntities.CYCLONE.get(), level);
         storm.setPos(foot.x, foot.y, foot.z);
         storm.damage = stats.damage();
@@ -216,6 +218,31 @@ public class CycloneEntity extends CatastropheEntity {
         }
     }
 
+    /**
+     * The foot a forming storm follows: under the crosshair for a player, under what a creature
+     * hunts for a creature (null, and it stays put, when it hunts nothing or there is no ground).
+     */
+    private static Vec3 aimFoot(ServerLevel level, LivingEntity caster) {
+        if (caster instanceof ServerPlayer player) {
+            return CycloneSkill.aimFoot(player);
+        }
+        if (caster instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() != null && mob.getTarget().isAlive()) {
+            BlockPos floor = PrimordialService.floor(level, mob.getTarget().position(), 3, 16);
+            return floor == null ? null : Vec3.atBottomCenterOf(floor.above());
+        }
+        return null;
+    }
+
+    /**
+     * Makes the storm of an element from the start and keeps it so (a titan's third attribute): its
+     * owner's spells still feed it, but only deepen that element, never change or cleanse it.
+     */
+    public void infuse(StormElement element, int stacks) {
+        fixed = element != StormElement.DUST;
+        write(element == StormElement.DUST ? CycloneFeed.State.CALM
+                : new CycloneFeed.State(element, Math.max(1, Math.min(CycloneFeed.MAX_STACKS, stacks))));
+    }
+
     private void write(CycloneFeed.State state) {
         entityData.set(ELEMENT, state.element().ordinal());
         entityData.set(STACKS, state.stacks());
@@ -240,7 +267,7 @@ public class CycloneEntity extends CatastropheEntity {
             discard();
             return;
         }
-        ServerPlayer caster = cast.caster();
+        LivingEntity caster = cast.caster();
         int t = timelineTick();
         launches = 0;
         tearSounds = 0;
@@ -253,20 +280,21 @@ public class CycloneEntity extends CatastropheEntity {
         peakTickNanos = Math.max(peakTickNanos, System.nanoTime() - start);
     }
 
-    private static boolean here(ServerPlayer caster, ServerLevel level) {
+    private static boolean here(LivingEntity caster, ServerLevel level) {
         return caster.isAlive() && !caster.isRemoved() && caster.level() == level;
     }
 
-    private void forming(ServerLevel level, ApexCast cast, ServerPlayer caster, int t) {
+    private void forming(ServerLevel level, ApexCast cast, LivingEntity caster, int t) {
         int charge = chargeTicks();
-        boolean let = t >= Cyclone.GRACE && !HoldService.isHeldSkill(caster, definition().id());
+        // a player holds the key; a creature (a golem titan) holds it for as long as it stands
+        boolean let = t >= Cyclone.GRACE && caster instanceof ServerPlayer player && !HoldService.isHeldSkill(player, definition().id());
         boolean stopped = MagicStatusService.has(caster, MagicStatus.SILENCED) || MagicStatusService.has(caster, MagicStatus.ASLEEP);
         if (!here(caster, level) || let || stopped) {
             dispel(level, t);
             return;
         }
         if (t < charge * Cyclone.FOLLOW_SHARE && t % 2 == 0) {
-            Vec3 foot = CycloneSkill.aimFoot(caster);
+            Vec3 foot = aimFoot(level, caster);
             if (foot != null) {
                 setPos(foot.x, foot.y, foot.z);
                 targetX = foot.x;
@@ -315,18 +343,18 @@ public class CycloneEntity extends CatastropheEntity {
         level.playSound(null, getX(), getY() + 4.0D, getZ(), SoundEvents.ELYTRA_FLYING, SoundSource.PLAYERS, 1.5F, 1.2F);
     }
 
-    private void dispelling(ServerLevel level, ServerPlayer caster, int t) {
+    private void dispelling(ServerLevel level, LivingEntity caster, int t) {
         if (t < phaseAt() + Cyclone.DISPEL_TICKS) {
             return;
         }
-        if (here(caster, level)) {
-            PlayerMagicState state = caster.getData(MagicalAttachments.MAGIC_STATE);
+        if (here(caster, level) && caster instanceof ServerPlayer player) {
+            PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
             state.setSkillCooldown(definition().id(), Cyclone.DISPEL_COOLDOWN);
         }
         discard();
     }
 
-    private void formed(ServerLevel level, ApexCast cast, ServerPlayer caster, int t) {
+    private void formed(ServerLevel level, ApexCast cast, LivingEntity caster, int t) {
         int age = t - phaseAt();
         if (age >= Cyclone.LIFE) {
             level.playSound(null, getX(), getY() + 4.0D, getZ(), SoundEvents.ELYTRA_FLYING, SoundSource.PLAYERS, 3.0F, 1.4F);
@@ -364,7 +392,16 @@ public class CycloneEntity extends CatastropheEntity {
     // ------------------------------------------------------------------ steering
 
     /** Where the owner looks is where the storm goes; an owner who left keeps the last heading. */
-    private void steer(ServerLevel level, ServerPlayer caster) {
+    private void steer(ServerLevel level, LivingEntity caster) {
+        if (!(caster instanceof Player) && caster instanceof net.minecraft.world.entity.Mob mob) {
+            // a creature steers at what it hunts, and lets the storm wander when it hunts nothing
+            LivingEntity prey = mob.getTarget();
+            if (prey != null && prey.isAlive() && prey.level() == level) {
+                targetX = prey.getX();
+                targetZ = prey.getZ();
+            }
+            return;
+        }
         Vec3 eye = caster.getEyePosition();
         Vec3 end = eye.add(caster.getLookAngle().scale(Cyclone.STEER_RANGE));
         BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, caster));
@@ -396,7 +433,7 @@ public class CycloneEntity extends CatastropheEntity {
     // ------------------------------------------------------------------ the gate
 
     /** Swallow or dispel whatever magic is thrown into the funnel. */
-    private void gate(ServerLevel level, ServerPlayer caster) {
+    private void gate(ServerLevel level, LivingEntity caster) {
         double height = height();
         double r = Cyclone.CROWN_R + GATE_MARGIN;
         AABB box = new AABB(getX() - r, getY() - 1.0D, getZ() - r, getX() + r, getY() + height, getZ() + r);
@@ -423,6 +460,9 @@ public class CycloneEntity extends CatastropheEntity {
                 }
                 StormElement fed = StormElement.fed(caught.skill().school(), caught.skill().id().getPath(), caught.frost());
                 PrimordialService.quell(e);
+                if (fixed && fed != state.element()) {
+                    continue; // swallowed, but an infused storm keeps what it was made of
+                }
                 state = CycloneFeed.swallow(state, fed);
                 write(state);
                 CycloneSkill.fedCue(level, state, e.position());
@@ -467,7 +507,7 @@ public class CycloneEntity extends CatastropheEntity {
 
     private static final int WIND = com.efkrdnz.magical.magic.physics.SpellNature.WIND.bit();
 
-    private void bodies(ServerLevel level, ApexCast cast, ServerPlayer caster, int age) {
+    private void bodies(ServerLevel level, ApexCast cast, LivingEntity caster, int age) {
         double height = height();
         double zone = zone();
         double pullR = Cyclone.PULL_R * zone;
@@ -539,7 +579,7 @@ public class CycloneEntity extends CatastropheEntity {
     }
 
     /** What the element does to a body in the eye; returns whether Deep has rooted one this pulse. */
-    private boolean touch(LivingEntity body, ServerPlayer caster, StormElement element, int stacks, float potency, float dealt, boolean rooted) {
+    private boolean touch(LivingEntity body, LivingEntity caster, StormElement element, int stacks, float potency, float dealt, boolean rooted) {
         int ticks = Math.round(60 * potency);
         switch (element) {
             case EMBER -> body.igniteForSeconds(3.0F * potency);
@@ -579,7 +619,7 @@ public class CycloneEntity extends CatastropheEntity {
     }
 
     /** Clears the hurt cooldown first, so two of the storm's hits in one tick both land. */
-    private void strike(ServerLevel level, ServerPlayer caster, LivingEntity body, float amount) {
+    private void strike(ServerLevel level, LivingEntity caster, LivingEntity body, float amount) {
         if (amount <= 0.0F || !body.isAlive()) {
             return;
         }
@@ -710,7 +750,7 @@ public class CycloneEntity extends CatastropheEntity {
 
     // ------------------------------------------------------------------ debris
 
-    private void debris(ServerLevel level, ApexCast cast, ServerPlayer caster, int t) {
+    private void debris(ServerLevel level, ApexCast cast, LivingEntity caster, int t) {
         double spin = spin();
         int landed = 0;
         Iterator<Cyclone.Debris> it = debris.iterator();
@@ -729,7 +769,7 @@ public class CycloneEntity extends CatastropheEntity {
         }
     }
 
-    private void land(ServerLevel level, ApexCast cast, ServerPlayer caster, Cyclone.Debris piece, Cyclone.Landing landing) {
+    private void land(ServerLevel level, ApexCast cast, LivingEntity caster, Cyclone.Debris piece, Cyclone.Landing landing) {
         int x = Mth.floor(getX() + landing.x());
         int z = Mth.floor(getZ() + landing.z());
         BlockPos at = new BlockPos(x, getBlockY(), z);
@@ -763,7 +803,7 @@ public class CycloneEntity extends CatastropheEntity {
     }
 
     /** Bodies a piece in the wall passes through are struck, each at most once in {@link #ORBIT_HIT_EVERY}. */
-    private void orbitStrikes(ServerLevel level, ApexCast cast, ServerPlayer caster, int t, double spin) {
+    private void orbitStrikes(ServerLevel level, ApexCast cast, LivingEntity caster, int t, double spin) {
         CycloneFeed.State storm = state();
         float amount = damage * storm.element().damage() * CycloneFeed.potency(storm.stacks()) * (float) Cyclone.ORBIT_SHARE;
         List<LivingEntity> bodies = cast.victims(zoneBox());
