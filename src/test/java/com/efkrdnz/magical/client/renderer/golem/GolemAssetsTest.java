@@ -107,6 +107,16 @@ class GolemAssetsTest {
         assertEquals(Math.toRadians(30.0D), pose.headY, 1.0E-5D);
     }
 
+    @Test
+    void aTitanIsPaintedBodyArmsAndLegsInItsAttributes() {
+        assertEquals(0, GolemRenderer.regionOf(GolemRenderer.ARM_LEFT, 1));
+        assertEquals(1, GolemRenderer.regionOf(GolemRenderer.ARM_RIGHT, 2));
+        assertEquals(0, GolemRenderer.regionOf(GolemRenderer.LEG_LEFT, 2));
+        assertEquals(2, GolemRenderer.regionOf(GolemRenderer.LEG_LEFT, 3));
+        assertEquals(0, GolemRenderer.regionOf(GolemRenderer.HEAD, 3));
+        assertEquals(0, GolemRenderer.regionOf("antler", 3), "a bone the code does not know is the body's");
+    }
+
     private static String text(String path) throws IOException {
         try (InputStream in = GolemAssetsTest.class.getResourceAsStream(path)) {
             assertNotNull(in, path);

@@ -4,6 +4,7 @@ import com.efkrdnz.magical.MagicalMod;
 import com.efkrdnz.magical.entity.golem.GolemEntity;
 import com.efkrdnz.magical.magic.MagicAttribute;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -26,7 +27,8 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
  *
  * <p>{@code /magical-debug golem <attribute> [rank] [count]} stands that many golems in a row eight
  * blocks ahead of the player, facing them; {@code golem all [rank]} one of every attribute in a row,
- * the way to compare them side by side; {@code golem clear} removes every golem within 64.
+ * the way to compare them side by side; {@code golem titan [rank] [attributes]} stands a titan;
+ * {@code golem clear} removes every golem within 96.
  */
 @EventBusSubscriber(modid = MagicalMod.MODID)
 public final class GolemEvents {
@@ -53,16 +55,29 @@ public final class GolemEvents {
         for (MagicAttribute attribute : MagicAttribute.values()) {
             golem.then(Commands.literal(attribute.name().toLowerCase(Locale.ROOT))
                     .executes(c -> stand(c, attribute, 1, 1))
-                    .then(Commands.argument("rank", IntegerArgumentType.integer(GolemRank.MIN, GolemRank.MAX))
+                    .then(Commands.argument("rank", IntegerArgumentType.integer(GolemRank.MIN, GolemRank.COMMON_MAX))
                             .executes(c -> stand(c, attribute, IntegerArgumentType.getInteger(c, "rank"), 1))
                             .then(Commands.argument("count", IntegerArgumentType.integer(1, 12))
                                     .executes(c -> stand(c, attribute, IntegerArgumentType.getInteger(c, "rank"), IntegerArgumentType.getInteger(c, "count"))))));
         }
         golem.then(Commands.literal("all")
                 .executes(c -> all(c, 1))
-                .then(Commands.argument("rank", IntegerArgumentType.integer(GolemRank.MIN, GolemRank.MAX))
+                .then(Commands.argument("rank", IntegerArgumentType.integer(GolemRank.MIN, GolemRank.COMMON_MAX))
                         .executes(c -> all(c, IntegerArgumentType.getInteger(c, "rank")))));
+        golem.then(Commands.literal("titan")
+                .executes(c -> titan(c, GolemRank.TITAN_MIN, ""))
+                .then(Commands.argument("rank", IntegerArgumentType.integer(GolemRank.TITAN_MIN, GolemRank.MAX))
+                        .executes(c -> titan(c, IntegerArgumentType.getInteger(c, "rank"), ""))
+                        .then(Commands.argument("attributes", StringArgumentType.greedyString())
+                                .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        java.util.Arrays.stream(MagicAttribute.values()).map(a -> a.name().toLowerCase(Locale.ROOT)), b))
+                                .executes(c -> titan(c, IntegerArgumentType.getInteger(c, "rank"), StringArgumentType.getString(c, "attributes"))))));
         golem.then(Commands.literal("clear").executes(GolemEvents::clear));
+        LiteralArgumentBuilder<CommandSourceStack> call = Commands.literal("call");
+        for (String move : GolemEntity.CALLS) {
+            call.then(Commands.literal(move).executes(c -> call(c, move)));
+        }
+        golem.then(call);
         event.getDispatcher().register(Commands.literal("magical-debug").requires(source -> source.hasPermission(2)).then(golem));
     }
 
@@ -97,10 +112,74 @@ public final class GolemEvents {
         return stood;
     }
 
+    /**
+     * {@code golem titan [rank] [attributes]}: a titan eight blocks ahead, of the attributes named
+     * (space or comma separated, as many as the rank carries) or of attributes drawn at random.
+     */
+    private static int titan(CommandContext<CommandSourceStack> c, int rank, String names) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int wanted = GolemRank.of(rank).attributes();
+        java.util.List<MagicAttribute> attributes = new java.util.ArrayList<>();
+        for (String name : names.split("[ ,]+")) {
+            if (name.isBlank()) {
+                continue;
+            }
+            MagicAttribute attribute = GolemEntity.parse(name);
+            if (attribute == null) {
+                c.getSource().sendFailure(Component.literal("No attribute named " + name));
+                return 0;
+            }
+            if (!attributes.contains(attribute)) {
+                attributes.add(attribute);
+            }
+        }
+        java.util.List<MagicAttribute> rest = new java.util.ArrayList<>(java.util.Arrays.asList(MagicAttribute.values()));
+        rest.removeAll(attributes);
+        java.util.Collections.shuffle(rest);
+        while (attributes.size() < wanted && !rest.isEmpty()) {
+            attributes.add(rest.remove(0));
+        }
+        while (attributes.size() > wanted) {
+            attributes.remove(attributes.size() - 1);
+        }
+        ServerLevel level = player.serverLevel();
+        float yaw = player.getYRot();
+        Vec3 forward = Vec3.directionFromRotation(0.0F, yaw);
+        Vec3 at = player.position().add(forward.scale(AHEAD + GolemRank.of(rank).scale()));
+        GolemEntity golem = GolemEntity.titan(level, attributes, rank, at, yaw + 180.0F);
+        if (!level.addFreshEntity(golem)) {
+            c.getSource().sendFailure(Component.literal("The titan could not stand there"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Stood a titan of rank " + rank + ": " + attributes
+                + ", knowing " + golem.book().size() + " skill(s)"), true);
+        return 1;
+    }
+
+    /**
+     * {@code golem call <move>}: every golem within 48 turns on the player and does that move now,
+     * its clocks aside - the way a capture or a test sees a particular move.
+     */
+    private static int call(CommandContext<CommandSourceStack> c, String move) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int done = 0;
+        for (GolemEntity golem : player.serverLevel().getEntitiesOfClass(GolemEntity.class, player.getBoundingBox().inflate(48.0D))) {
+            if (golem.getTarget() == null) {
+                golem.setTarget(player);
+            }
+            if (golem.call(move)) {
+                done++;
+            }
+        }
+        int called = done;
+        c.getSource().sendSuccess(() -> Component.literal(called + " golem(s) called " + move), true);
+        return called;
+    }
+
     private static int clear(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         int removed = 0;
-        for (GolemEntity golem : player.serverLevel().getEntitiesOfClass(GolemEntity.class, player.getBoundingBox().inflate(64.0D))) {
+        for (GolemEntity golem : player.serverLevel().getEntitiesOfClass(GolemEntity.class, player.getBoundingBox().inflate(96.0D))) {
             golem.discard();
             removed++;
         }

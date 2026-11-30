@@ -207,6 +207,7 @@ public final class MagicalClientEvents {
         event.registerEntityRenderer(MagicalEntities.MAGIC_OPPONENT.get(), MagicOpponentRenderer::new);
         event.registerEntityRenderer(MagicalEntities.TRAINING_DUMMY.get(), com.efkrdnz.magical.client.renderer.TrainingDummyRenderer::new);
         event.registerEntityRenderer(MagicalEntities.GOLEM.get(), com.efkrdnz.magical.client.renderer.golem.GolemRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.GOLEM_TITAN.get(), com.efkrdnz.magical.client.renderer.golem.GolemRenderer::new);
         event.registerEntityRenderer(MagicalEntities.GOLEM_BOLT.get(), com.efkrdnz.magical.client.renderer.blast.GolemBoltRenderer::new);
         event.registerEntityRenderer(MagicalEntities.TRAINING_THREAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(MagicalEntities.EVENT_HORIZON.get(), com.efkrdnz.magical.client.renderer.apex.EventHorizonRenderer::new);

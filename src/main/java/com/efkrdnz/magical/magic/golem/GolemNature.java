@@ -87,6 +87,40 @@ public record GolemNature(
         return nature != null ? nature : TABLE.get(MagicAttribute.ARCANE);
     }
 
+    /**
+     * A titan's body: the strongest of each of its attributes' traits - the hardest stone, the most
+     * lifesteal, the widest volley, any blink, fireproofing, sweep or shuffle. What heals it is asked
+     * of every attribute in turn ({@code GolemEntity}), so its {@link #regen} here is only the first's.
+     */
+    public static GolemNature combined(java.util.List<MagicAttribute> attributes) {
+        if (attributes.isEmpty()) {
+            return of(MagicAttribute.ARCANE);
+        }
+        GolemNature first = of(attributes.get(0));
+        float physical = first.physical;
+        Regen regen = first.regen;
+        float lifesteal = first.lifesteal;
+        int volley = first.volley;
+        boolean shuffles = first.shuffles;
+        boolean blinks = first.blinks;
+        boolean fireproof = first.fireproof;
+        boolean sweeps = first.sweeps;
+        float nightMight = first.nightMight;
+        for (int i = 1; i < attributes.size(); i++) {
+            GolemNature n = of(attributes.get(i));
+            physical = Math.min(physical, n.physical);
+            regen = regen == Regen.NONE ? n.regen : regen;
+            lifesteal = Math.max(lifesteal, n.lifesteal);
+            volley = Math.max(volley, n.volley);
+            shuffles |= n.shuffles;
+            blinks |= n.blinks;
+            fireproof |= n.fireproof;
+            sweeps |= n.sweeps;
+            nightMight = Math.max(nightMight, n.nightMight);
+        }
+        return new GolemNature(physical, regen, lifesteal, volley, shuffles, blinks, fireproof, sweeps, nightMight);
+    }
+
     static boolean complete() {
         return TABLE.size() == MagicAttribute.values().length;
     }

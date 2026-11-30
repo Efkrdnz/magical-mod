@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "magical:golem"
+    "magical:golem",
+    "magical:golem_titan"
   ]
 }

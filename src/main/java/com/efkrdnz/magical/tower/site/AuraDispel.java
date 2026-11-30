@@ -72,7 +72,7 @@ public final class AuraDispel {
      */
     static final Set<String> SPARED = Set.of(
             "tower_aura", "unstable_core", "rift_shard", "confluence",
-            "training_dummy", "magic_opponent", "unwaking_god", "golem",
+            "training_dummy", "magic_opponent", "unwaking_god", "golem", "golem_titan",
             "sleeper", "wrenched_item", "thrown_shell");
 
     /** How often the Mind's scenes are looked over for one that reaches into the aura. */

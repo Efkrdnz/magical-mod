@@ -12,11 +12,19 @@ import com.efkrdnz.magical.magic.blast.BlastSpec;
  * rank is one constant away: health doubles a rank (60 to 960), a blow grows by five (8 to 28), the
  * body by three tenths (1.0 to 2.2 blocks of scale), and the three blasts a golem sets off - its slam,
  * its bolts and its death - grow in power with its blow and in size with its body. Rank is the
- * codex's own 1 to 5, so {@link com.efkrdnz.magical.magic.kinesis.Leveled} can read it straight.
+ * codex's own 1 to 5, so {@link com.efkrdnz.magical.magic.kinesis.Leveled} can read it straight;
+ * ranks 6 and 7 are the titans, bosses of two and three attributes, half again bigger than the
+ * formula alone would make them and matching the Ascendants' own tiers 6 and 7.
  */
 public record GolemRank(int rank) {
     public static final int MIN = 1;
-    public static final int MAX = 5;
+    /** The highest rank of a common golem; above it are the titans. */
+    public static final int COMMON_MAX = 5;
+    /** The titans' ranks: a titan is 6 or 7. */
+    public static final int TITAN_MIN = 6;
+    public static final int MAX = 7;
+    /** How much bigger a titan is than a common golem of the same rank would be. */
+    public static final float TITAN_SCALE = 1.6F;
 
     public GolemRank {
         rank = Math.max(MIN, Math.min(MAX, rank));
@@ -26,14 +34,45 @@ public record GolemRank(int rank) {
         return new GolemRank(rank);
     }
 
+    /** Whether a golem of this rank is a titan: a boss of two or three attributes. */
+    public static boolean isTitan(int rank) {
+        return rank >= TITAN_MIN;
+    }
+
+    public boolean titan() {
+        return isTitan(rank);
+    }
+
+    /** How many attributes a golem of this rank carries: one, or two at rank 6 and three at rank 7. */
+    public int attributes() {
+        return titan() ? rank - TITAN_MIN + 2 : 1;
+    }
+
     private int k() {
         return rank - 1;
     }
 
     // ---- the body ----
 
+    /** What it takes to kill it: the health a titan has is more than vanilla lets a body carry. */
     public float health() {
         return 60.0F * (1 << k());
+    }
+
+    /** Vanilla's ceiling on {@code max_health}; past it the rest of a rank's health is {@link #fortitude()}. */
+    public static final float HEALTH_CAP = 1024.0F;
+
+    /** The {@code max_health} the body is given: its health, held under vanilla's ceiling. */
+    public float vitality() {
+        return Math.min(health(), HEALTH_CAP);
+    }
+
+    /**
+     * What a blow is divided by, so a body of {@link #vitality()} lasts as long as one of {@link
+     * #health()}: 1 for every common golem, 1.875 and 3.75 for the titans.
+     */
+    public float fortitude() {
+        return health() / vitality();
     }
 
     public float melee() {
@@ -50,7 +89,8 @@ public record GolemRank(int rank) {
 
     /** The vanilla {@code SCALE} attribute: hit box, model and step all grow with it. */
     public float scale() {
-        return 1.0F + 0.3F * k();
+        float scale = 1.0F + 0.3F * k();
+        return titan() ? scale * TITAN_SCALE : scale;
     }
 
     public float speed() {

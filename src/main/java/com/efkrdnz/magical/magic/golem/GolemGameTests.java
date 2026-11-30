@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.magic.golem;
 
 import com.efkrdnz.magical.MagicalMod;
+import com.efkrdnz.magical.entity.BlackFlameProjectileEntity;
 import com.efkrdnz.magical.entity.blast.MagicExplosionEntity;
 import com.efkrdnz.magical.entity.golem.GolemEntity;
 import com.efkrdnz.magical.magic.MagicAttribute;
@@ -138,6 +139,82 @@ public final class GolemGameTests {
         pig.hurtServer(level, level.damageSources().genericKill(), 1000.0F);
         helper.runAfterDelay(1, () -> {
             helper.assertTrue(soul.getHealth() > before, "a death beside a soul golem must mend it: " + before + " -> " + soul.getHealth());
+            helper.succeed();
+        });
+    }
+
+    private static GolemEntity titan(GameTestHelper helper, List<MagicAttribute> attributes, int rank, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        GolemEntity titan = GolemEntity.titan(level, attributes, rank, Vec3.atBottomCenterOf(helper.absolutePos(at)), 0.0F);
+        titan.setNoAi(true);
+        level.addFreshEntity(titan);
+        return titan;
+    }
+
+    @GameTest(template = "unwaking_empty", timeoutTicks = 40, batch = "golem_7")
+    public static void aTitanIsTwoAttributesAndKnowsTheirFusions(GameTestHelper helper) {
+        GolemEntity titan = titan(helper, List.of(MagicAttribute.FIRE, MagicAttribute.WATER), 6, new BlockPos(2, 1, 2));
+        helper.assertTrue(titan.isTitan(), "a rank 6 golem is a titan");
+        helper.assertTrue(titan.attributes().equals(List.of(MagicAttribute.FIRE, MagicAttribute.WATER)), "its attributes: " + titan.attributes());
+        helper.assertTrue(titan.getMaxHealth() * GolemRank.of(6).fortitude() == GolemRank.of(6).health(), "its health: " + titan.getMaxHealth());
+        helper.assertTrue(titan.book().contains(com.efkrdnz.magical.magic.MagicContent.SCALDING_GEYSER.id()),
+                "a Fire and Water titan must know Scalding Geyser: " + titan.book());
+        helper.succeed();
+    }
+
+    @GameTest(template = "unwaking_empty", timeoutTicks = 60, batch = "golem_8")
+    public static void aFireAndDarkTitanThrowsBlackFlames(GameTestHelper helper) {
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 1, 4));
+        husk.setNoAi(true);
+        GolemEntity titan = titan(helper, List.of(MagicAttribute.FIRE, MagicAttribute.DARK), 6, new BlockPos(0, 1, 0));
+        titan.setTarget(husk);
+        helper.assertTrue(titan.call("black_flames"), "a Fire and Dark titan must be able to call Black Flames");
+        boolean[] thrown = new boolean[1];
+        helper.onEachTick(() -> {
+            AABB around = titan.getBoundingBox().inflate(16.0D);
+            if (!helper.getLevel().getEntitiesOfClass(BlackFlameProjectileEntity.class, around).isEmpty()) {
+                thrown[0] = true;
+            }
+        });
+        helper.succeedWhen(() -> helper.assertTrue(thrown[0], "no Black Flames were thrown"));
+    }
+
+    @GameTest(template = "unwaking_empty", timeoutTicks = 40, batch = "golem_9")
+    public static void aFireAndWaterTitanCannotCallBlackFlames(GameTestHelper helper) {
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 1, 4));
+        husk.setNoAi(true);
+        GolemEntity titan = titan(helper, List.of(MagicAttribute.FIRE, MagicAttribute.WATER), 6, new BlockPos(0, 1, 0));
+        titan.setTarget(husk);
+        helper.assertTrue(!titan.call("black_flames"), "Black Flames are Fire and Dark's alone");
+        helper.assertTrue(titan.call("confluence"), "but every pair has a confluence");
+        helper.succeed();
+    }
+
+    @GameTest(template = "unwaking_empty", timeoutTicks = 100, batch = "golem_10")
+    public static void aSignatureLaysItsStrikes(GameTestHelper helper) {
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(4, 1, 4));
+        husk.setNoAi(true);
+        GolemEntity golem = golem(helper, MagicAttribute.WATER, 1, new BlockPos(0, 1, 0), false);
+        golem.setTarget(husk);
+        helper.assertTrue(golem.call("signature"), "a golem with a target can call its signature");
+        int[] blasts = new int[1];
+        helper.onEachTick(() -> {
+            AABB around = golem.getBoundingBox().inflate(16.0D);
+            blasts[0] = Math.max(blasts[0], helper.getLevel().getEntitiesOfClass(MagicExplosionEntity.class, around).size());
+        });
+        helper.succeedWhen(() -> helper.assertTrue(blasts[0] >= 2, "a Tidal Ring is several strikes, saw " + blasts[0]));
+    }
+
+    @GameTest(template = "unwaking_empty", timeoutTicks = 40, batch = "golem_11")
+    public static void aTitanTakesTheMeanOfItsAttributes(GameTestHelper helper) {
+        List<MagicAttribute> attributes = List.of(MagicAttribute.SPATIAL, MagicAttribute.FIRE);
+        GolemEntity titan = titan(helper, attributes, 6, new BlockPos(2, 1, 2));
+        ServerLevel level = helper.getLevel();
+        titan.hurtServer(level, level.damageSources().magic(), HIT);
+        helper.runAfterDelay(1, () -> {
+            float lost = titan.getMaxHealth() - titan.getHealth();
+            float expected = HIT * GolemResistance.factor(attributes, MagicAttribute.ARCANE) / GolemRank.of(6).fortitude();
+            helper.assertTrue(Math.abs(lost - expected) < 0.01F, "took " + lost + ", expected " + expected);
             helper.succeed();
         });
     }

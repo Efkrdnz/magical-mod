@@ -17,6 +17,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Draws a golem from its Blockbench export ({@link GolemModels}): the body in its greyscale texture
@@ -45,9 +47,14 @@ public final class GolemRenderer extends EntityRenderer<GolemEntity, GolemRender
     /** The runes are the attribute's flame lifted this far toward its white core, and never burn below the floor. */
     private static final float GLOW_WHITE = 0.45F;
     private static final float GLOW_FLOOR = 0.7F;
+    /** Ticks a titan's runes take to walk through all its attributes once. */
+    private static final float RUNE_CYCLE = 60.0F;
 
     public static final class State extends LivingEntityRenderState {
         MagicAttribute attribute = MagicAttribute.ARCANE;
+        List<MagicAttribute> attributes = List.of(MagicAttribute.ARCANE);
+        boolean titan;
+        boolean enraged;
         float blow;
         float cast;
         float slam;
@@ -73,6 +80,9 @@ public final class GolemRenderer extends EntityRenderer<GolemEntity, GolemRender
     public void extractRenderState(GolemEntity entity, State state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.attribute = entity.attribute();
+        state.attributes = entity.attributes();
+        state.titan = entity.isTitan();
+        state.enraged = entity.enraged();
         state.bodyRot = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         state.yRot = Mth.wrapDegrees(Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot) - state.bodyRot);
         state.xRot = entity.getXRot(partialTick);
@@ -92,7 +102,7 @@ public final class GolemRenderer extends EntityRenderer<GolemEntity, GolemRender
 
     @Override
     public void render(State state, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-        GolemModels.Entry entry = GolemModels.get(state.attribute);
+        GolemModels.Entry entry = state.titan ? GolemModels.titan(state.attribute) : GolemModels.get(state.attribute);
         if (entry != null && !state.isInvisible) {
             poseStack.pushPose();
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - state.bodyRot));
@@ -104,17 +114,74 @@ public final class GolemRenderer extends EntityRenderer<GolemEntity, GolemRender
             poseStack.scale(-state.scale, -state.scale, state.scale);
             GeoModelBaker.Baked baked = entry.baked();
             pose(baked, state.pose);
-            BlastLook look = BlastLook.of(state.attribute);
             int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
-            int body = 0xFF000000 | mix(0xFFFFFF, look.flame(), BODY_TINT);
-            baked.root().render(poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(entry.texture())), packedLight, overlay, body);
+            body(baked, state, poseStack, buffers.getBuffer(RenderType.entityCutoutNoCull(entry.texture())), packedLight, overlay);
             if (entry.glow() != null) {
-                int light = scale(mix(look.flame(), look.core(), GLOW_WHITE), GLOW_FLOOR + (1.0F - GLOW_FLOOR) * state.pose.glow);
+                float burn = state.enraged ? 1.0F : GLOW_FLOOR + (1.0F - GLOW_FLOOR) * state.pose.glow;
+                int light = scale(runes(state), burn);
                 baked.root().render(poseStack, buffers.getBuffer(RenderType.eyes(entry.glow())), packedLight, overlay, 0xFF000000 | light);
             }
             poseStack.popPose();
         }
         super.render(state, poseStack, buffers, packedLight);
+    }
+
+    /**
+     * The stone in its attributes: one golem is one tint, a titan is painted in each - its first on the
+     * body and head, its second on the arms, its third on the legs - by drawing the model once per
+     * attribute with every other region's cubes skipped ({@code ModelPart.skipDraw}, which still draws
+     * the children, so an arm keeps its shoulder's transform).
+     */
+    private static void body(GeoModelBaker.Baked baked, State state, PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer out,
+            int light, int overlay) {
+        List<MagicAttribute> attributes = state.attributes;
+        if (attributes.size() <= 1) {
+            baked.root().render(pose, out, light, overlay, tint(state.attribute));
+            return;
+        }
+        for (int region = 0; region < attributes.size(); region++) {
+            for (Map.Entry<String, ModelPart> part : baked.parts().entrySet()) {
+                part.getValue().skipDraw = regionOf(part.getKey(), attributes.size()) != region;
+            }
+            baked.root().render(pose, out, light, overlay, tint(attributes.get(region)));
+        }
+        for (ModelPart part : baked.parts().values()) {
+            part.skipDraw = false;
+        }
+    }
+
+    /** Which attribute paints a bone: 0 the body, head and anything unnamed, 1 the arms, 2 the legs (else 0). */
+    static int regionOf(String bone, int attributes) {
+        if (attributes >= 2 && (ARM_LEFT.equals(bone) || ARM_RIGHT.equals(bone))) {
+            return 1;
+        }
+        if (attributes >= 3 && (LEG_LEFT.equals(bone) || LEG_RIGHT.equals(bone))) {
+            return 2;
+        }
+        return 0;
+    }
+
+    private static int tint(MagicAttribute attribute) {
+        return 0xFF000000 | mix(0xFFFFFF, BlastLook.of(attribute).flame(), BODY_TINT);
+    }
+
+    /** The runes' light: one attribute's, or a titan's walking slowly through each of its attributes in turn. */
+    private static int runes(State state) {
+        List<MagicAttribute> attributes = state.attributes;
+        if (attributes.size() <= 1) {
+            return runeColor(state.attribute);
+        }
+        float t = state.ageInTicks / RUNE_CYCLE * attributes.size();
+        int from = Math.floorMod((int) Math.floor(t), attributes.size());
+        int to = (from + 1) % attributes.size();
+        float k = t - (float) Math.floor(t);
+        float eased = k * k * (3.0F - 2.0F * k);
+        return mix(runeColor(attributes.get(from)), runeColor(attributes.get(to)), eased);
+    }
+
+    private static int runeColor(MagicAttribute attribute) {
+        BlastLook look = BlastLook.of(attribute);
+        return mix(look.flame(), look.core(), GLOW_WHITE);
     }
 
     private static void pose(GeoModelBaker.Baked baked, GolemPose pose) {

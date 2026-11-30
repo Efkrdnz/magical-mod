@@ -656,6 +656,14 @@ public final class MagicalEntities {
                     .eyeHeight(2.3F)
                     .clientTrackingRange(10)
                     .build(key("golem")));
+    // A titan: the same body grown by SCALE, its boss rank 6 or 7.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.golem.GolemTitanEntity>> GOLEM_TITAN = ENTITY_TYPES.register(
+            "golem_titan",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.golem.GolemTitanEntity>of(com.efkrdnz.magical.entity.golem.GolemTitanEntity::new, MobCategory.MONSTER)
+                    .sized(1.4F, 2.7F)
+                    .eyeHeight(2.3F)
+                    .clientTrackingRange(16)
+                    .build(key("golem_titan")));
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.golem.GolemBoltEntity>> GOLEM_BOLT = ENTITY_TYPES.register(
             "golem_bolt",
             () -> EntityType.Builder.<com.efkrdnz.magical.entity.golem.GolemBoltEntity>of(com.efkrdnz.magical.entity.golem.GolemBoltEntity::new, MobCategory.MISC)

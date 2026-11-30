@@ -37,4 +37,23 @@ public final class GolemResistance {
         }
         return golem.counters(incoming) ? RESISTED : 1.0F;
     }
+
+    /**
+     * A titan of several attributes takes the mean of what each would: a Fire and Dark titan is not
+     * immune to Water because its Dark half shrugs it off, nor doubly weak to Divine because both
+     * halves are. The stone is the hardest of its attributes' ({@link GolemNature#combined}).
+     */
+    public static float factor(java.util.List<MagicAttribute> golem, @Nullable MagicAttribute incoming) {
+        if (golem.isEmpty()) {
+            return 1.0F;
+        }
+        if (incoming == null) {
+            return GolemNature.combined(golem).physical();
+        }
+        float sum = 0.0F;
+        for (MagicAttribute attribute : golem) {
+            sum += factor(attribute, incoming);
+        }
+        return sum / golem.size();
+    }
 }

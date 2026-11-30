@@ -31,6 +31,8 @@ import net.minecraft.util.profiling.ProfilerFiller;
 public final class GolemModels extends SimplePreparableReloadListener<Map<String, GeoModel>> {
     public static final ResourceLocation KEY = ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "golem_models");
     public static final String SHARED = "golem";
+    /** The titans' own body, if the artist makes one; they wear the common golem's otherwise. */
+    public static final String TITAN = "golem_titan";
     private static final String FOLDER = "models/entity/golem";
     private static final String SUFFIX = ".geo.json";
 
@@ -87,6 +89,12 @@ public final class GolemModels extends SimplePreparableReloadListener<Map<String
             MagicalMod.LOGGER.warn("No golem model: expected assets/magical/{}/{}{}", FOLDER, SHARED, SUFFIX);
         }
         return shared;
+    }
+
+    /** A titan's body: {@code golem_titan} when there is one, else what a golem of its first attribute wears. */
+    public static Entry titan(MagicAttribute attribute) {
+        Entry titan = ENTRIES.get(TITAN);
+        return titan != null ? titan : get(attribute);
     }
 
     private static String readAll(Reader reader) throws IOException {

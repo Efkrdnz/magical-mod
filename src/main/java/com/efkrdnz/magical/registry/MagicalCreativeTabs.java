@@ -156,6 +156,7 @@ public final class MagicalCreativeTabs {
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(MagicalItems.GOLEM_SPAWN_EGG);
+            event.accept(MagicalItems.GOLEM_TITAN_SPAWN_EGG);
         }
     }
 }
