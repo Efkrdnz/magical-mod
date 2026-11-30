@@ -18,7 +18,7 @@ class CordTest {
 
     @Test
     void fartherHurtsMoreAndNeverPastTheEnd() {
-        assertTrue(Cord.pain(8.0D) < Cord.pain(12.0D));
+        assertTrue(Cord.pain(Cord.SLACK + 3.0D) < Cord.pain(Cord.SLACK + 7.0D));
         assertEquals(Cord.pain(Cord.LENGTH), Cord.pain(Cord.LENGTH + 10.0D));
     }
 

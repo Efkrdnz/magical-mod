@@ -6,12 +6,12 @@ package com.efkrdnz.magical.magic.kinesis.soul;
  */
 public final class Cord {
     /** It costs nothing up to here. */
-    public static final double SLACK = 5.0D;
+    public static final double SLACK = 16.0D;
     /** And this is all there is of it. */
-    public static final double LENGTH = 16.0D;
+    public static final double LENGTH = 32.0D;
     /** How often a strained cord hurts, in ticks. */
     public static final int BITES = 10;
-    private static final double PER_BLOCK = 0.12D;
+    private static final double PER_BLOCK = 0.08D;
 
     private Cord() {}
 

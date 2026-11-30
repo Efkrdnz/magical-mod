@@ -13,6 +13,7 @@ import com.efkrdnz.magical.magic.MagicDamageService;
 import com.efkrdnz.magical.magic.MagicSkillTuning;
 import com.efkrdnz.magical.magic.PlayerMagicState;
 import com.efkrdnz.magical.magic.SoulAuthorityService;
+import com.efkrdnz.magical.magic.kinesis.soul.Cord;
 import com.efkrdnz.magical.magic.kinesis.soul.PullPose;
 import com.efkrdnz.magical.magic.skill.kinesis.KinesisHand;
 import com.efkrdnz.magical.magic.skill.kinesis.ReadyHands;
@@ -166,7 +167,7 @@ public final class SoulGameTests {
             helper.assertTrue(husk.isAlive(), "it died of being held");
             // Straight up from it, with the soul in hand: a soul does not leave the chunks that tick.
             player.setNoGravity(true);
-            player.setPos(player.position().add(0.0D, 24.0D, 0.0D));
+            player.setPos(player.position().add(0.0D, Cord.LENGTH + 8.0D, 0.0D));
             player.setXRot(-60.0F);
         });
         helper.runAtTickTime(32, () -> helper.succeedWhen(() -> {

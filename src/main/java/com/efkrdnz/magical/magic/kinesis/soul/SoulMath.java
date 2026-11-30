@@ -7,7 +7,7 @@ public final class SoulMath {
     /** Off the eye. */
     public static final double NEAREST = 2.2D;
     public static final double HELD = 3.2D;
-    public static final double FARTHEST = 8.0D;
+    public static final double FARTHEST = 32.0D;
     /** The chest of a body, as a share of its height: where a hand goes in, and what it holds a soul by. */
     public static final double CHEST = 0.64D;
     private static final double ASIDE = 0.62D;
@@ -27,7 +27,8 @@ public final class SoulMath {
     }
 
     public static double reach(double distance, int notches) {
-        return Math.max(NEAREST, Math.min(FARTHEST, distance + notches * 0.6D));
+        // A notch moves it further the further out it is, so the far end of the reach is a few notches away, not forty.
+        return Math.max(NEAREST, Math.min(FARTHEST, distance + notches * Math.max(0.6D, distance * 0.15D)));
     }
 
     /** What is added to the way a spirit moves at this place, its body being there; nothing inside the tether. */
