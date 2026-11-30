@@ -14,7 +14,7 @@ class StanceModeTest {
     void rendSeparatesWhatItOpensAndReapWhatItDoesToASoul() {
         assertEquals(List.of(StanceMode.CRACK, StanceMode.STORAGE, StanceMode.POCKET, StanceMode.GATE, StanceMode.RIFT, StanceMode.SQUEEZE),
                 StanceMode.of(HandStance.REND));
-        assertEquals(List.of(StanceMode.PULL, StanceMode.SPIRIT, StanceMode.SIPHON), StanceMode.of(HandStance.REAP));
+        assertEquals(List.of(StanceMode.PULL, StanceMode.SIPHON), StanceMode.of(HandStance.REAP));
         for (HandStance stance : HandStance.values()) {
             boolean modal = stance == HandStance.REND || stance == HandStance.REAP;
             assertEquals(modal, StanceMode.hasModes(stance), stance.name());

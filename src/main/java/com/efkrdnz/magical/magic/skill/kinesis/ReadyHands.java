@@ -387,7 +387,6 @@ public final class ReadyHands {
     private static void reap(ServerPlayer player, int side) {
         com.efkrdnz.magical.magic.kinesis.StanceMode mode = mode(player);
         switch (mode == null ? com.efkrdnz.magical.magic.kinesis.StanceMode.PULL : mode) {
-            case SPIRIT -> com.efkrdnz.magical.magic.skill.kinesis.soul.SpiritService.both(player);
             case SIPHON -> com.efkrdnz.magical.magic.skill.kinesis.soul.SiphonService.press(player, side);
             default -> ReapService.press(player, side);
         }

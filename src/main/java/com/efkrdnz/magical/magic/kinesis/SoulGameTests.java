@@ -278,13 +278,14 @@ public final class SoulGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "kinesis_soul_8")
-    public static void theSpiritModeTakesItsWielderOutAndTheWorldCannotBeTouched(GameTestHelper helper) {
+    public static void bothButtonsTakeTheWielderOutAndTheWorldCannotBeTouched(GameTestHelper helper) {
         ServerPlayer player = reaper(helper, "reap-leave-test");
-        state(player).setKinesisMode(HandStance.REAP.name(), StanceMode.SPIRIT.name());
+        state(player).setKinesisMode(HandStance.REAP.name(), StanceMode.PULL.name());
         int mana = state(player).mana();
         helper.runAtTickTime(4, () -> {
             press(player, KinesisGesture.LEFT);
-            helper.assertTrue(ReapService.souls(player).isEmpty(), "the Spirit mode pulled at a soul");
+            press(player, KinesisGesture.RIGHT);
+            helper.assertTrue(ReapService.souls(player).isEmpty(), "both buttons pulled at a soul");
         });
         helper.runAtTickTime(30, () -> {
             helper.assertTrue(SpiritService.isOut(player), "it never left");
@@ -292,8 +293,9 @@ public final class SoulGameTests {
             helper.assertTrue(state(player).mana() < mana, "it was free");
             helper.assertTrue(!SpiritService.allowsMagic(player), "a spirit casts");
             press(player, KinesisGesture.LEFT_UP);
+            press(player, KinesisGesture.RIGHT_UP);
             press(player, KinesisGesture.LEFT);
-            helper.assertTrue(!SpiritService.isOut(player), "a click in Spirit did not bring it home");
+            helper.assertTrue(!SpiritService.isOut(player), "a click did not bring it home");
             helper.assertTrue(state(player).isSkillOnCooldown(MagicContent.REAP_LEAVE.id()), "coming home set no clock");
             done(helper, player);
         });

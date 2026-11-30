@@ -8,7 +8,7 @@ import java.util.Locale;
  * What a stance's two buttons do, for the stances that do more than one thing: sneak and scroll walks
  * through them ({@link #step}). Rend's are the separate things the hands of Space can open - a crack, the
  * storage, the pocket room, a gate, the Rift - and the squeeze of a subspace's wall; Reap's are pulling a
- * soul, leaving the body and siphoning one. Saved by name per stance, sent by ordinal. Pure, pinned by
+ * soul (both buttons leave the body) and siphoning one. Saved by name per stance, sent by ordinal. Pure, pinned by
  * {@code StanceModeTest}.
  */
 public enum StanceMode {
@@ -24,10 +24,8 @@ public enum StanceMode {
     RIFT(HandStance.REND),
     /** Scroll, inside a subspace of the wielder's own, moves its wall. */
     SQUEEZE(HandStance.REND),
-    /** A button goes into a body and holds its soul out of it. */
+    /** A button goes into a body and holds its soul out of it; both together leave the wielder's own body. */
     PULL(HandStance.REAP),
-    /** A button leaves the body behind as a spirit, and brings the spirit home. */
-    SPIRIT(HandStance.REAP),
     /** A button kept down on a body drinks from it: left its life, right its mana. */
     SIPHON(HandStance.REAP);
 
