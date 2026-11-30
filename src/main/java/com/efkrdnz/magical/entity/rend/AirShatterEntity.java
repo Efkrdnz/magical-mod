@@ -74,18 +74,23 @@ public final class AirShatterEntity extends Entity implements CounterableSkillTh
     }
 
     public static AirShatterEntity loose(ServerPlayer owner, Vec3 at, Vec3 way, MagicSkillResolvedStats stats, float damage) {
+        return loose(owner, at, way, stats.size(), stats.speed(), damage, 1.0F);
+    }
+
+    /** With {@code loudness} under one for a lesser front (a chop's), heard and felt less. */
+    public static AirShatterEntity loose(ServerPlayer owner, Vec3 at, Vec3 way, float size, float speed, float damage, float loudness) {
         AirShatterEntity front = new AirShatterEntity(MagicalEntities.AIR_SHATTER.get(), owner.level());
         front.setPos(at);
         front.owner = owner.getUUID();
         front.damage = damage;
         front.entityData.set(WAY, way.normalize().toVector3f());
-        front.entityData.set(SIZE, stats.size());
-        front.entityData.set(SPEED, stats.speed());
+        front.entityData.set(SIZE, size);
+        front.entityData.set(SPEED, speed);
         front.terrain = new ApexTerrain(owner.serverLevel(), owner, ApexService.terrainModeFor(owner), ShatterCone.CAP);
         owner.level().addFreshEntity(front);
         ServerLevel level = owner.serverLevel();
-        level.playSound(null, at.x, at.y, at.z, MagicalSounds.REND_SHATTER.get(), SoundSource.PLAYERS, 4.0F, 1.0F);
-        ApexQuake.shake(level, at, 0.35D, 40.0D, ShatterCone.WINDUP);
+        level.playSound(null, at.x, at.y, at.z, MagicalSounds.REND_SHATTER.get(), SoundSource.PLAYERS, 4.0F * loudness, 1.0F + (1.0F - loudness) * 0.4F);
+        ApexQuake.shake(level, at, 0.35D * loudness, 40.0D * loudness, ShatterCone.WINDUP);
         return front;
     }
 

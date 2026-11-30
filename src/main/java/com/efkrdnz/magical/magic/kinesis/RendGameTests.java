@@ -286,6 +286,67 @@ public final class RendGameTests {
         helper.runAtTickTime(60, () -> done(helper, player));
     }
 
+    /** Left in Storage: a slit onto the wielder's other storage that anybody may reach into, until both buttons shut it. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 140, batch = "kinesis_rend_13")
+    public static void aSharedSlitStandsForAnybodyUntilBothButtonsShutIt(GameTestHelper helper) {
+        ServerPlayer player = render(helper, "rend-share-test");
+        mode(player, StanceMode.STORAGE);
+        ServerPlayer[] other = new ServerPlayer[1];
+        helper.runAtTickTime(4, () -> press(player, KinesisGesture.LEFT));
+        helper.runAtTickTime(40, () -> {
+            TearEntity slit = TearService.shared(player);
+            helper.assertTrue(slit != null && slit.shared() && slit.isPickable(), "the left button left no shared slit");
+            helper.assertTrue(player.containerMenu instanceof com.efkrdnz.magical.magic.menu.SpaceArsenalStorageMenu menu
+                    && menu.storage() == SpaceArsenalStorage.shared(player), "it did not open on the shared storage");
+            helper.assertTrue(SpaceArsenalStorage.shared(player) != SpaceArsenalStorage.of(player), "the two storages are one");
+            player.closeContainer();
+            other[0] = GameTestPlayers.another(helper, new BlockPos(2, 2, 2), "rend-reacher-test");
+            other[0].teleportTo(player.getX(), player.getY(), player.getZ());
+            TearService.reachInto(slit, other[0]);
+            helper.assertTrue(other[0].containerMenu instanceof com.efkrdnz.magical.magic.menu.SpaceArsenalStorageMenu menu
+                    && menu.storage() == SpaceArsenalStorage.shared(player), "somebody else could not reach into it");
+            other[0].closeContainer();
+            helper.assertTrue(TearService.shared(player) == slit, "the slit shut with its menu");
+            press(player, KinesisGesture.LEFT);
+        });
+        helper.runAtTickTime(42, () -> press(player, KinesisGesture.RIGHT));
+        helper.runAtTickTime(52, () -> {
+            helper.assertTrue(TearService.shared(player) == null, "both buttons did not shut it");
+            helper.assertTrue(!(player.containerMenu instanceof com.efkrdnz.magical.magic.menu.SpaceArsenalStorageMenu), "the first button opened it anyway");
+            press(player, KinesisGesture.RIGHT);
+        });
+        helper.runAtTickTime(90, () -> {
+            helper.assertTrue(player.containerMenu instanceof com.efkrdnz.magical.magic.menu.SpaceArsenalStorageMenu menu
+                    && menu.storage() == SpaceArsenalStorage.of(player), "the right button did not open the wielder's own");
+            helper.assertTrue(TearService.shared(player) == null, "the right button left a shared slit");
+            player.closeContainer();
+        });
+        helper.runAtTickTime(100, () -> {
+            helper.assertTrue(TearService.standing(player).isEmpty(), "the private slit outlived its menu");
+            done(helper, player);
+        });
+    }
+
+    /** The middle button in Crack mode: a slash held open in the air, and a lesser shatter out of it. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "kinesis_rend_14")
+    public static void aChopSlashesTheAirAndRupturesWhatIsBeforeIt(GameTestHelper helper) {
+        ServerPlayer player = render(helper, "rend-chop-test");
+        Husk husk = husk(helper, new BlockPos(2, 1, 8));
+        int price = CrackService.chopMana(MagicContent.REND_CRACK.resolve(MagicSkillTuning.DEFAULT));
+        helper.runAtTickTime(4, () -> press(player, KinesisGesture.CHOP));
+        helper.runAtTickTime(6, () -> press(player, KinesisGesture.CHOP));
+        helper.runAtTickTime(12, () -> {
+            helper.assertTrue(near(helper, player, TearEntity.class).stream().anyMatch(tear -> tear.state() == TearEntity.State.MOUTH),
+                    "no slash stands in the air");
+            helper.assertTrue(near(helper, player, AirShatterEntity.class).size() == 1, "no rupture, or one for the chop refused");
+            helper.assertTrue(state(player).maxMana() - state(player).mana() == price, "a chop cost " + (state(player).maxMana() - state(player).mana()));
+        });
+        helper.runAtTickTime(60, () -> {
+            helper.assertTrue(lost(husk) > 0.0F, "the rupture passed a body by" + KinesisGameTests.ticking(helper, husk));
+            done(helper, player);
+        });
+    }
+
     @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "kinesis_rend_7")
     public static void aGateLetGoOfBeforeItIsOneCostsNothing(GameTestHelper helper) {
         ServerPlayer player = render(helper, "rend-tap-test");

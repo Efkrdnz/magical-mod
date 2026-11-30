@@ -95,6 +95,25 @@ public final class MagicalAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** What the Rend hands' public slit opens on: the wielder's, though anybody may reach into it. Kept apart from {@link #SPACE_RIFT}. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.efkrdnz.magical.magic.SpaceArsenalStorage>> SPACE_RIFT_SHARED = ATTACHMENTS.register(
+            "space_rift_shared",
+            () -> AttachmentType.builder(com.efkrdnz.magical.magic.SpaceArsenalStorage::new)
+                    .serialize(new IAttachmentSerializer<CompoundTag, com.efkrdnz.magical.magic.SpaceArsenalStorage>() {
+                        @Override
+                        public com.efkrdnz.magical.magic.SpaceArsenalStorage read(IAttachmentHolder holder, CompoundTag tag, net.minecraft.core.HolderLookup.Provider provider) {
+                            return com.efkrdnz.magical.magic.SpaceArsenalStorage.load(tag, provider);
+                        }
+
+                        @Override
+                        public CompoundTag write(com.efkrdnz.magical.magic.SpaceArsenalStorage attachment, net.minecraft.core.HolderLookup.Provider provider) {
+                            return attachment.save(provider);
+                        }
+                    })
+                    .copyHandler((attachment, holder, provider) -> attachment.copy())
+                    .copyOnDeath()
+                    .build());
+
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.efkrdnz.magical.magic.mind.DreamReturn>> DREAM_RETURN = ATTACHMENTS.register(
             "dream_return",
             () -> AttachmentType.builder(com.efkrdnz.magical.magic.mind.DreamReturn::new)

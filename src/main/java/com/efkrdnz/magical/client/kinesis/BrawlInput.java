@@ -94,6 +94,9 @@ final class BrawlInput {
 
     private static boolean answers(Entity entity) {
         return entity instanceof AbstractVillager || entity instanceof VehicleEntity || entity instanceof HangingEntity
-                || entity instanceof ArmorStand || entity instanceof OwnableEntity pet && pet.getOwnerUUID() != null;
+                || entity instanceof ArmorStand || entity instanceof OwnableEntity pet && pet.getOwnerUUID() != null
+                // Somebody else's shared slit is reached into by hand; one's own is the hands' to open or shut.
+                || entity instanceof com.efkrdnz.magical.entity.rend.TearEntity tear && tear.shared()
+                && tear.ownerId() != net.minecraft.client.Minecraft.getInstance().player.getId();
     }
 }

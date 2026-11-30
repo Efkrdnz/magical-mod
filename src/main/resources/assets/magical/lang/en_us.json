@@ -3871,9 +3871,9 @@
   "item.magical.lacuna_heart": "Lacuna Heart",
   "message.magical.kinesis.mode": "%s: %s - %s",
   "hud.magical.kinesis.mode.crack": "Crack",
-  "hud.magical.kinesis.mode.crack.hint": "each click cracks the air; a third blow shatters it",
+  "hud.magical.kinesis.mode.crack.hint": "each click cracks the air, a third blow shatters it; middle click chops it open",
   "hud.magical.kinesis.mode.storage": "Storage",
-  "hud.magical.kinesis.mode.storage.hint": "click tears a slit onto your storage",
+  "hud.magical.kinesis.mode.storage.hint": "left: a slit anyone can reach into; right: your own; both: shut it and every gate",
   "hud.magical.kinesis.mode.pocket": "Pocket",
   "hud.magical.kinesis.mode.pocket.hint": "click tears a door into your pocket room",
   "hud.magical.kinesis.mode.gate": "Gate",
@@ -3901,5 +3901,7 @@
   "message.magical.kinesis.reap.siphon_broken": "The draught breaks.",
   "message.magical.kinesis.rend.pulling.not_yet": "Pulling... not yet a gate",
   "message.magical.kinesis.rend.no_gates": "No gate of yours stands.",
-  "message.magical.kinesis.rend.gates_shut": "Every gate shut (%s)."
+  "message.magical.kinesis.rend.gates_shut": "Every gate shut (%s).",
+  "container.magical.space_rift_shared": "Between (%s)",
+  "message.magical.kinesis.rend.shared_shut": "The shared slit is shut."
 }

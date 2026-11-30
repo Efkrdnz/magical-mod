@@ -64,7 +64,9 @@ public final class TearService {
     private static final double SHUT_REACH = 32.0D;
     private static final double SHUT_AIM = 0.6D;
     private static final double CUT_THICK = 0.3D;
-    /** Both buttons within this many ticks of each other, in Gate mode, shut every gate. */
+    /** How near a shared slit somebody reaching into it must stay. */
+    private static final double REACH_INTO = 8.0D;
+    /** Both buttons within this many ticks of each other, in Gate or Storage mode, shut every gate. */
     private static final int BOTH_WINDOW = 4;
 
     private static final Map<UUID, TearService> WIELDERS = new HashMap<>();
@@ -77,6 +79,12 @@ public final class TearService {
     /** What the hands in the air are opening, by the stance's mode: a slit or a door opens itself once torn that far. */
     private Kind goal = Kind.GATE;
     private TearEntity slit;
+    /** The slit anybody may reach into, on the wielder's other storage: it stands until both buttons shut it. */
+    private TearEntity shared;
+    /** Whether the slit being torn is that one. */
+    private boolean sharing;
+    /** A button aimed at the shared slit opens it this tick, unless the other button comes first and shuts it. */
+    private long reachAt = -1L;
     private TearEntity door;
     private long doorUntil;
     private Vec3 room = Vec3.ZERO;
@@ -97,7 +105,7 @@ public final class TearService {
 
     public static boolean owns(UUID wielder, TearEntity tear) {
         TearService tears = WIELDERS.get(wielder);
-        return tears != null && (tear == tears.ripping || tear == tears.slit || tear == tears.door || tears.gates.has(tear));
+        return tears != null && (tear == tears.ripping || tear == tears.slit || tear == tears.shared || tear == tears.door || tears.gates.has(tear));
     }
 
     /** Nothing is taken out of this place, or into it: a sealed dimension, a dream, the tower. */
@@ -125,6 +133,9 @@ public final class TearService {
         if (live(door)) {
             all.add(door);
         }
+        if (live(shared)) {
+            all.add(shared);
+        }
         return all;
     }
 
@@ -144,7 +155,7 @@ public final class TearService {
     }
 
     private void endAll() {
-        for (TearEntity tear : new TearEntity[] {ripping, slit, door}) {
+        for (TearEntity tear : new TearEntity[] {ripping, slit, shared, door}) {
             if (tear != null) {
                 tear.close();
             }
@@ -152,6 +163,7 @@ public final class TearService {
         gates.close();
         ripping = null;
         slit = null;
+        shared = null;
         door = null;
         shut = null;
     }
@@ -171,25 +183,84 @@ public final class TearService {
      * and clap it shut; otherwise they go into the air to open {@code goal}.
      */
     public static void press(ServerPlayer player, Kind goal) {
+        press(player, goal, false);
+    }
+
+    /**
+     * As {@link #press(ServerPlayer, Kind)}, and in Storage mode {@code sharing} says which storage the
+     * slit opens on: the left button's, which anybody may reach into, or the right's, the wielder's alone.
+     * Aimed at their own shared slit, either button opens it rather than shutting it.
+     */
+    public static void press(ServerPlayer player, Kind goal, boolean sharing) {
         TearService tears = WIELDERS.get(player.getUUID());
         if (tears != null && tears.ripping != null) {
             return;
         }
         long now = player.serverLevel().getGameTime();
-        if (goal == Kind.GATE && tears != null && now - tears.lastPress <= BOTH_WINDOW) {
+        if (bothShut(goal) && tears != null && now - tears.lastPress <= BOTH_WINDOW) {
             // The second of two buttons together, the first having gone to clap one shut: every gate is shut.
-            tears.closeGates(player);
+            tears.both(player, goal);
             return;
         }
         if (tears != null) {
             tears.lastPress = now;
         }
         TearEntity aimed = tears == null ? null : tears.aimed(player);
+        if (aimed != null && aimed == tears.shared) {
+            // Not at once: the other button may be on its way, and both together shut it.
+            tears.reachAt = now + BOTH_WINDOW + 1;
+            return;
+        }
         if (aimed != null) {
             shut(player, aimed);
             return;
         }
-        begin(player, goal);
+        begin(player, goal, sharing);
+    }
+
+    /** The modes in which both buttons together shut rather than tear. */
+    private static boolean bothShut(Kind goal) {
+        return goal == Kind.GATE || goal == Kind.SLIT;
+    }
+
+    /** Both buttons together: every gate shut, and in Storage mode the shared slit with them. */
+    private void both(ServerPlayer player, Kind goal) {
+        reachAt = -1L;
+        if (goal == Kind.SLIT && live(shared)) {
+            TearEntity was = shared;
+            shared = null;
+            was.become(State.SHUTTING, 0.0F, was.height());
+            clapped(player.serverLevel(), was.face().at());
+            if (gates.standing().isEmpty()) {
+                player.displayClientMessage(Component.translatable("message.magical.kinesis.rend.shared_shut"), true);
+                return;
+            }
+        }
+        closeGates(player);
+    }
+
+    /** Somebody reaches into a shared slit: the wielder's other storage opens for them. */
+    public static void reachInto(TearEntity tear, ServerPlayer reacher) {
+        TearService tears = WIELDERS.get(tear.owner());
+        if (tears == null || tear != tears.shared || !live(tear) || !(tear.level() instanceof ServerLevel level)) {
+            return;
+        }
+        ServerPlayer wielder = level.getServer().getPlayerList().getPlayer(tear.owner());
+        if (wielder == null || reacher.isSpectator() || reacher.distanceToSqr(tear.face().at()) > REACH_INTO * REACH_INTO) {
+            return;
+        }
+        SpaceArsenalStorage storage = SpaceArsenalStorage.shared(wielder);
+        reacher.openMenu(new SimpleMenuProvider((id, inventory, opener) -> new SpaceArsenalStorageMenu(id, inventory, storage,
+                        who -> tear == tears.shared && live(tear) && who.level() == tear.level() && who.distanceToSqr(tear.face().at()) <= REACH_INTO * REACH_INTO),
+                Component.translatable("container.magical.space_rift_shared", wielder.getDisplayName())));
+        Vec3 at = tear.face().at();
+        level.playSound(null, at.x, at.y, at.z, MagicalSounds.REND_OPEN.get(), SoundSource.PLAYERS, 0.6F, 1.5F);
+    }
+
+    /** The shared slit of this wielder's, or null. */
+    public static TearEntity shared(ServerPlayer player) {
+        TearService tears = WIELDERS.get(player.getUUID());
+        return tears == null || !live(tears.shared) ? null : tears.shared;
     }
 
     /** Every gate of this wielder's, both ends, shut at once. */
@@ -206,6 +277,10 @@ public final class TearService {
     }
 
     static void begin(ServerPlayer player, Kind goal) {
+        begin(player, goal, false);
+    }
+
+    static void begin(ServerPlayer player, Kind goal, boolean sharing) {
         if (ReadyHands.free(player) != HandPair.BOTH) {
             player.displayClientMessage(Component.translatable("message.magical.kinesis.needs_both"), true);
             return;
@@ -221,6 +296,7 @@ public final class TearService {
         Vec3 at = eye.add(look.scale(Math.min(AHEAD, open))).add(0.0D, -UNDER_EYE, 0.0D);
         TearService tears = of(player);
         tears.goal = goal;
+        tears.sharing = sharing && goal == Kind.SLIT;
         tears.lastPress = player.serverLevel().getGameTime();
         tears.ripping = TearEntity.rip(player, at, player.getYRot(), stats.size(), stats.speed());
         player.serverLevel().playSound(null, at.x, at.y, at.z, MagicalSounds.KINESIS_THROW.get(), SoundSource.PLAYERS, 0.8F, 0.7F);
@@ -250,11 +326,11 @@ public final class TearService {
                 tears.say(player);
             }
             default -> {
-                // The other button at once, in Gate mode: every gate of the wielder's is shut, and nothing is torn.
-                if (tears.goal == Kind.GATE && tears.ripping.tickCount <= BOTH_WINDOW) {
+                // The other button at once, in Gate or Storage mode: every gate of the wielder's is shut, and nothing is torn.
+                if (bothShut(tears.goal) && tears.ripping.tickCount <= BOTH_WINDOW) {
                     tears.ripping.close();
                     tears.ripping = null;
-                    tears.closeGates(player);
+                    tears.both(player, tears.goal);
                 }
             }
         }
@@ -280,9 +356,18 @@ public final class TearService {
         if (ripping != null) {
             rip(player);
         }
-        if (slit != null && (!live(slit) || !(player.containerMenu instanceof SpaceArsenalStorageMenu))) {
+        if (slit != null && (!live(slit) || !(player.containerMenu instanceof SpaceArsenalStorageMenu menu && menu.storage() == SpaceArsenalStorage.of(player)))) {
             slit.close();
             slit = null;
+        }
+        if (shared != null && !live(shared)) {
+            shared = null;
+        }
+        if (reachAt >= 0L && now >= reachAt) {
+            reachAt = -1L;
+            if (live(shared)) {
+                reachInto(shared, player);
+            }
         }
         if (door != null && (!live(door) || now >= doorUntil)) {
             door.close();
@@ -418,6 +503,17 @@ public final class TearService {
         long now = level.getGameTime();
         switch (size.kind()) {
             case SLIT -> {
+                if (sharing) {
+                    if (shared != null) {
+                        shared.close();
+                    }
+                    shared = tear;
+                    tear.become(State.SLIT, (float) size.width(), (float) size.height());
+                    tear.setShared(true);
+                    tear.setFarSky(0x2A1240);
+                    reachInto(tear, player);
+                    return;
+                }
                 if (slit != null) {
                     slit.close();
                 }
@@ -504,6 +600,8 @@ public final class TearService {
         } else if (tear == slit) {
             slit = null;
             player.closeContainer();
+        } else if (tear == shared) {
+            shared = null;
         }
         gates.release(tear);
         ends.forEach(end -> end.become(State.SHUTTING, 0.0F, end.height()));
@@ -559,7 +657,13 @@ public final class TearService {
 
     /** An opening of that kind ahead of the wielder, unpaid. */
     public static TearEntity conjure(ServerPlayer player, Kind kind) {
+        return conjure(player, kind, false);
+    }
+
+    /** As {@link #conjure(ServerPlayer, Kind)}; with {@code sharing}, the slit is the shared one. */
+    public static TearEntity conjure(ServerPlayer player, Kind kind, boolean sharing) {
         TearService tears = of(player);
+        tears.sharing = sharing && kind == Kind.SLIT;
         Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(AHEAD)).add(0.0D, -UNDER_EYE, 0.0D);
         TearEntity tear = TearEntity.rip(player, at, player.getYRot(), 1.0F, 1.0F);
         double ticks = switch (kind) {

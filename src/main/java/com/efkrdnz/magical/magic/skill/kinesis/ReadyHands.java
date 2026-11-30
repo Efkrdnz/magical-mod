@@ -323,6 +323,12 @@ public final class ReadyHands {
                 || SwordhandService.gesture(player, gesture) || StringService.gesture(player, gesture)) {
             return;
         }
+        if (gesture == KinesisGesture.CHOP) {
+            if (in(player, com.efkrdnz.magical.magic.kinesis.StanceMode.CRACK) && player.getMainHandItem().isEmpty()) {
+                CrackService.chop(player);
+            }
+            return;
+        }
         boolean isNotch = gesture == KinesisGesture.FARTHER || gesture == KinesisGesture.NEARER;
         if (isNotch && in(player, com.efkrdnz.magical.magic.kinesis.StanceMode.SQUEEZE)) {
             SqueezeService.notch(player, gesture == KinesisGesture.FARTHER ? 1 : -1);
@@ -368,7 +374,7 @@ public final class ReadyHands {
     private static void rend(ServerPlayer player, int side) {
         com.efkrdnz.magical.magic.kinesis.StanceMode mode = mode(player);
         switch (mode == null ? com.efkrdnz.magical.magic.kinesis.StanceMode.CRACK : mode) {
-            case STORAGE -> TearService.press(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.SLIT);
+            case STORAGE -> TearService.press(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.SLIT, side == HandPair.LEFT);
             case POCKET -> TearService.press(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.DOOR);
             case GATE -> TearService.press(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.GATE);
             case RIFT -> com.efkrdnz.magical.magic.skill.kinesis.rend.RiftService.press(player, side);

@@ -15,6 +15,7 @@ public final class SpaceArsenalStorageMenu extends AbstractContainerMenu {
     private static final int ROWS = 6;
     private static final int COLUMNS = 9;
     private final Container storage;
+    private final java.util.function.Predicate<Player> valid;
     private final int[] storageCounts = new int[SpaceArsenalStorage.SLOT_COUNT];
 
     /**
@@ -25,10 +26,21 @@ public final class SpaceArsenalStorageMenu extends AbstractContainerMenu {
         this(containerId, playerInventory, new net.minecraft.world.SimpleContainer(SpaceArsenalStorage.SLOT_COUNT));
     }
 
+    /** What it shows. */
+    public Container storage() {
+        return storage;
+    }
+
     public SpaceArsenalStorageMenu(int containerId, Inventory playerInventory, Container storage) {
+        this(containerId, playerInventory, storage, null);
+    }
+
+    /** With {@code valid}, it shuts when that stops being true: a shared slit that closes, or one walked away from. */
+    public SpaceArsenalStorageMenu(int containerId, Inventory playerInventory, Container storage, java.util.function.Predicate<Player> valid) {
         super(MagicalMenus.SPACE_ARSENAL_STORAGE.get(), containerId);
         checkContainerSize(storage, SpaceArsenalStorage.SLOT_COUNT);
         this.storage = storage;
+        this.valid = valid;
         storage.startOpen(playerInventory.player);
 
         for (int row = 0; row < ROWS; row++) {
@@ -67,7 +79,7 @@ public final class SpaceArsenalStorageMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return storage.stillValid(player);
+        return storage.stillValid(player) && (valid == null || valid.test(player));
     }
 
     @Override

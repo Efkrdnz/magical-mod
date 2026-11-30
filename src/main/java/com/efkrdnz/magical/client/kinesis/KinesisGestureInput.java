@@ -38,6 +38,8 @@ public final class KinesisGestureInput {
     /** The buttons whose press was a blow of the ready hands: their release is ours too, for hands that are in the air. */
     private static boolean leftStruck;
     private static boolean rightStruck;
+    /** The middle button went to a chop: its release is ours too. */
+    private static boolean chopped;
 
     private KinesisGestureInput() {}
 
@@ -69,6 +71,17 @@ public final class KinesisGestureInput {
     }
 
     public static boolean handleMouseButton(int button, int action) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && !holding()) {
+            if (action == GLFW.GLFW_PRESS && chops()) {
+                chopped = true;
+                send(KinesisGesture.CHOP);
+                return true;
+            }
+            if (action == GLFW.GLFW_RELEASE && chopped) {
+                chopped = false;
+                return true;
+            }
+        }
         if (MagicalKeyMappings.HOLD_WHEEL.matchesMouse(button)) {
             return wheel(action);
         }
@@ -122,6 +135,22 @@ public final class KinesisGestureInput {
         ClientReadyHands.Shown own = ClientReadyHands.own();
         if (own == null || !own.payload.out() || own.mode() == null || minecraft.screen != null
                 || !minecraft.player.isShiftKeyDown() || !minecraft.player.getMainHandItem().isEmpty()) {
+            return false;
+        }
+        for (KeyMapping cast : MagicalKeyMappings.CAST_SLOTS) {
+            if (cast.isDown()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Rend in its Crack mode with nothing in ours: the middle button is a chop. */
+    private static boolean chops() {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientReadyHands.Shown own = ClientReadyHands.own();
+        if (own == null || !own.payload.out() || own.mode() != com.efkrdnz.magical.magic.kinesis.StanceMode.CRACK
+                || minecraft.screen != null || minecraft.player.isSpectator() || !minecraft.player.getMainHandItem().isEmpty()) {
             return false;
         }
         for (KeyMapping cast : MagicalKeyMappings.CAST_SLOTS) {
@@ -204,6 +233,7 @@ public final class KinesisGestureInput {
             rightDown = false;
             leftStruck = false;
             rightStruck = false;
+            chopped = false;
             wheelByKey = false;
             KinesisHoldWheel.cancel();
             return;

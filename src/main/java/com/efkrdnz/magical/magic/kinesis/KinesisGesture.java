@@ -7,7 +7,9 @@ package com.efkrdnz.magical.magic.kinesis;
 public enum KinesisGesture {
     LEFT, RIGHT, NEARER, FARTHER, LEFT_UP, RIGHT_UP,
     /** Sneak and scroll with the hands out: the next or the last mode of their stance. */
-    MODE_NEXT, MODE_PREV;
+    MODE_NEXT, MODE_PREV,
+    /** The middle button with the hands out: Rend's chop, in its Crack mode. */
+    CHOP;
 
     private static final KinesisGesture[] VALUES = values();
 

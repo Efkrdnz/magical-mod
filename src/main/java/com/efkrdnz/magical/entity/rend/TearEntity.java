@@ -42,6 +42,8 @@ public final class TearEntity extends Entity {
     private static final EntityDataAccessor<Float> PITCH = SynchedEntityData.defineId(TearEntity.class, EntityDataSerializers.FLOAT);
     /** Stands about its own middle, any way up, rather than on where hands went in. */
     private static final EntityDataAccessor<Boolean> LOOSE = SynchedEntityData.defineId(TearEntity.class, EntityDataSerializers.BOOLEAN);
+    /** A slit anybody may reach into: it can be aimed at and used. */
+    private static final EntityDataAccessor<Boolean> SHARED = SynchedEntityData.defineId(TearEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** Ticks an opening takes to close. */
     public static final int CLOSING_TICKS = 12;
@@ -134,6 +136,7 @@ public final class TearEntity extends Entity {
         builder.define(FAR_SKY, -1);
         builder.define(PITCH, 0.0F);
         builder.define(LOOSE, false);
+        builder.define(SHARED, false);
     }
 
     // ---- what it is ----
@@ -171,12 +174,23 @@ public final class TearEntity extends Entity {
         entityData.set(FAR_SKY, rgb);
     }
 
+    /** A slit anybody may reach into. */
+    public boolean shared() {
+        return entityData.get(SHARED);
+    }
+
+    public void setShared(boolean shared) {
+        entityData.set(SHARED, shared);
+        refreshBox();
+    }
+
     public void become(State state, float width, float height) {
         entityData.set(WIDTH, width);
         entityData.set(HEIGHT, height);
         entityData.set(STATE, state.ordinal());
         stateAge = 0;
         before.clear();
+        refreshBox();
     }
 
     /** What the hands have pulled so far. */
@@ -340,6 +354,56 @@ public final class TearEntity extends Entity {
     public void passed(Entity entity) {
         crossed.put(entity.getUUID(), tickCount);
         before.remove(entity.getUUID());
+    }
+
+    // ---- a shared slit, reached into ----
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SHARED.equals(key) || WIDTH.equals(key) || HEIGHT.equals(key) || STATE.equals(key)) {
+            refreshBox();
+        }
+    }
+
+    private void refreshBox() {
+        setBoundingBox(makeBoundingBox(position()));
+    }
+
+    /** A shared slit is as big as it looks, so a crosshair finds it; anything else keeps its small box. */
+    @Override
+    protected AABB makeBoundingBox(Vec3 at) {
+        if (entityData == null || !shared() || state() != State.SLIT) {
+            return super.makeBoundingBox(at);
+        }
+        double wide = Math.max(0.5D, width() * 0.5D);
+        double high = Math.max(0.5D, height() * 0.5D);
+        Vec3 middle = at.add(0.0D, rise(height()), 0.0D);
+        Vec3 right = way().cross(new Vec3(0.0D, 1.0D, 0.0D));
+        right = right.lengthSqr() < 1.0E-6D ? new Vec3(1.0D, 0.0D, 0.0D) : right.normalize();
+        double across = 0.25D;
+        return new AABB(middle, middle).inflate(Math.abs(right.x) * wide + across, high, Math.abs(right.z) * wide + across);
+    }
+
+    @Override
+    public boolean isPickable() {
+        return shared() && state() == State.SLIT;
+    }
+
+    @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        return true;
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        if (!isPickable()) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer reacher) {
+            TearService.reachInto(this, reacher);
+        }
+        return net.minecraft.world.InteractionResult.SUCCESS;
     }
 
     @Override

@@ -36,6 +36,10 @@ public final class RendCommands {
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> tear = Commands.literal("tear");
+        tear.then(Commands.literal("shared").executes(context -> {
+            TearService.conjure(context.getSource().getPlayerOrException(), Kind.SLIT, true);
+            return 1;
+        }));
         for (Kind kind : List.of(Kind.SLIT, Kind.DOOR, Kind.GATE)) {
             tear.then(Commands.literal(kind.name().toLowerCase(Locale.ROOT)).executes(context -> {
                 TearService.conjure(context.getSource().getPlayerOrException(), kind);
@@ -46,6 +50,10 @@ public final class RendCommands {
                 .then(Commands.literal("rend")
                         .then(Commands.literal("crack").executes(context -> crack(context.getSource())))
                         .then(Commands.literal("shatter").executes(context -> shatter(context.getSource())))
+                        .then(Commands.literal("chop").executes(context -> {
+                            com.efkrdnz.magical.magic.skill.kinesis.rend.CrackService.chop(context.getSource().getPlayerOrException());
+                            return 1;
+                        }))
                         .then(Commands.literal("squeeze").then(Commands.argument("radius", FloatArgumentType.floatArg(1.0F, 32.0F))
                                 .executes(context -> squeeze(context.getSource(), FloatArgumentType.getFloat(context, "radius")))))
                         .then(Commands.literal("stance").executes(context -> {

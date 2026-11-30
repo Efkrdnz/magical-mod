@@ -66,6 +66,17 @@ public final class CrackService {
     public static final double AIR = 5.5D;
     private static final double LINK_SEEKS = 4.0D;
     private static final double LINK_REACH = 3.2D;
+    /** The chop: a slash of the air ahead, and the ground and bodies before it ruptured. */
+    private static final int CHOP_MANA = 24;
+    private static final float CHOP_DAMAGE = 18.0F;
+    public static final int CHOP_EVERY = 40;
+    /** How far ahead the slash stands, how wide and how thin it is, and how long it is held open. */
+    public static final double CHOP_AHEAD = 2.4D;
+    public static final float CHOP_WIDTH = 6.0F;
+    public static final float CHOP_THIN = 0.22F;
+    public static final int CHOP_HOLD = 14;
+    /** The rupture's reach against a shatter's, as a factor of its size. */
+    private static final float CHOP_SIZE = 0.5F;
 
     private static final Map<UUID, CrackService> WIELDERS = new HashMap<>();
 
@@ -85,6 +96,20 @@ public final class CrackService {
     }
 
     private final List<Punch> punches = new ArrayList<>();
+
+    /** A chop on its way, then the slash it left held open. */
+    private static final class Chop {
+        final int hand;
+        int age;
+        com.efkrdnz.magical.entity.rend.TearEntity slash;
+
+        Chop(int hand) {
+            this.hand = hand;
+        }
+    }
+
+    private final List<Chop> chops = new ArrayList<>();
+    private long nextChop;
     private Cracks cracks = Cracks.NONE;
     private long nextShatter;
     private long nextXp;
@@ -106,6 +131,11 @@ public final class CrackService {
         if (fists != null) {
             for (Punch punch : fists.punches) {
                 mask |= punch.hand;
+            }
+            for (Chop chop : fists.chops) {
+                if (chop.age < Strike.SWEEP.total()) {
+                    mask |= chop.hand;
+                }
             }
         }
         return mask;
@@ -184,6 +214,68 @@ public final class CrackService {
         player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), MagicalSounds.KINESIS_THROW.get(), SoundSource.PLAYERS, 0.45F, 0.9F);
     }
 
+    /**
+     * The middle button in Crack mode: a hand slashes the air ahead open along the look, and the ground
+     * and bodies before the slash are ruptured by a lesser shatter ({@link AirShatterEntity}).
+     */
+    public static void chop(ServerPlayer player) {
+        int free = ReadyHands.free(player);
+        int side = (free & HandPair.RIGHT) != 0 ? HandPair.RIGHT : free & HandPair.LEFT;
+        if (side == 0) {
+            return;
+        }
+        CrackService fists = of(player);
+        long now = player.serverLevel().getGameTime();
+        if (now < fists.nextChop) {
+            player.displayClientMessage(Component.translatable("message.magical.skill_cooling"), true);
+            return;
+        }
+        MagicSkillResolvedStats stats = stats(player);
+        if (!pay(player, chopMana(stats))) {
+            return;
+        }
+        fists.nextChop = now + CHOP_EVERY;
+        fists.chops.add(new Chop(side));
+        show(player, Strike.SWEEP, side, Strike.SWEEP.total());
+        player.level().playSound(null, player.getX(), player.getEyeY(), player.getZ(), MagicalSounds.KINESIS_THROW.get(), SoundSource.PLAYERS, 0.7F, 0.6F);
+    }
+
+    /** What a chop costs. */
+    public static int chopMana(MagicSkillResolvedStats stats) {
+        return Math.round(CHOP_MANA * stats.costScale());
+    }
+
+    private void tickChops(ServerPlayer player) {
+        for (Chop chop : List.copyOf(chops)) {
+            chop.age++;
+            if (chop.age == Strike.SWEEP.lands()) {
+                slash(player, chop);
+            }
+            if (chop.slash != null && chop.age <= Strike.SWEEP.lands() + CHOP_HOLD && !chop.slash.isRemoved()) {
+                chop.slash.keep();
+            }
+            if (chop.age > Strike.SWEEP.lands() + CHOP_HOLD) {
+                chops.remove(chop);
+            }
+        }
+    }
+
+    private void slash(ServerPlayer player, Chop chop) {
+        ServerLevel level = player.serverLevel();
+        MagicSkillResolvedStats stats = stats(player);
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        double open = clear(level, player, eye, look, CHOP_AHEAD + OFF_WALL);
+        Vec3 at = eye.add(look.scale(Math.max(NEAREST, Math.min(CHOP_AHEAD, open - OFF_WALL)))).add(0.0D, -0.2D, 0.0D);
+        float wide = CHOP_WIDTH * (float) Math.sqrt(Math.max(0.25F, stats.size()));
+        chop.slash = com.efkrdnz.magical.entity.rend.TearEntity.mouth(player, level, at, look, wide, CHOP_THIN);
+        level.playSound(null, at.x, at.y, at.z, MagicalSounds.REND_TEAR.get(), SoundSource.PLAYERS, 1.6F, 1.3F);
+        level.sendParticles(MagicalParticles.glass(), at.x, at.y, at.z, 24, wide * 0.3D, 0.05D, wide * 0.3D, 0.15D);
+        float base = MagicContent.REND_CRACK.baseDamage();
+        AirShatterEntity.loose(player, at, look, stats.size() * CHOP_SIZE, stats.speed(), CHOP_DAMAGE * stats.damage() / base, 0.6F);
+        learn(player);
+    }
+
     private Punch coming(int side) {
         for (Punch punch : punches) {
             if (punch.hand == side && !punch.landed) {
@@ -216,6 +308,7 @@ public final class CrackService {
     }
 
     private void tick(ServerPlayer player) {
+        tickChops(player);
         for (Punch punch : List.copyOf(punches)) {
             if (!player.isAlive()) {
                 punches.clear();
@@ -260,6 +353,7 @@ public final class CrackService {
         }
         cracks = Cracks.NONE;
         punches.clear();
+        chops.clear();
     }
 
     private static void end(MinecraftServer server, Cracks.Crack crack) {

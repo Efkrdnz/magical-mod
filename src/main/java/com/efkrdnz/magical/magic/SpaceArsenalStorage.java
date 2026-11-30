@@ -32,6 +32,11 @@ public final class SpaceArsenalStorage extends SimpleContainer {
         return storage;
     }
 
+    /** The wielder's other container, the one their public slit opens on for anybody. */
+    public static SpaceArsenalStorage shared(ServerPlayer owner) {
+        return owner.getData(MagicalAttachments.SPACE_RIFT_SHARED);
+    }
+
     @Override
     public int getMaxStackSize() {
         return SLOT_CAPACITY;
