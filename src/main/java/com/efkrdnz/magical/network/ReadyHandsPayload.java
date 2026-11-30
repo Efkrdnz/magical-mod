@@ -9,10 +9,10 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * How one wielder's two ghost hands stand, for everyone who can see them: out or not, in which stance
- * ({@code HandStance} by ordinal), each hand's clock in game time, and the projectile each palm holds
- * (-1 for none).
+ * ({@code HandStance} by ordinal) and which of its modes ({@code StanceMode} by ordinal, -1 for a stance of
+ * one), each hand's clock in game time, and the projectile each palm holds (-1 for none).
  */
-public record ReadyHandsPayload(int wielder, boolean out, int stance, HandPair.Hand left, HandPair.Hand right, int leftHeld,
+public record ReadyHandsPayload(int wielder, boolean out, int stance, int mode, HandPair.Hand left, HandPair.Hand right, int leftHeld,
         int rightHeld) implements CustomPacketPayload {
     public static final Type<ReadyHandsPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "ready_hands"));
@@ -22,12 +22,13 @@ public record ReadyHandsPayload(int wielder, boolean out, int stance, HandPair.H
                 buf.writeVarInt(payload.wielder());
                 buf.writeBoolean(payload.out());
                 buf.writeByte(payload.stance());
+                buf.writeByte(payload.mode());
                 write(buf, payload.left());
                 write(buf, payload.right());
                 buf.writeInt(payload.leftHeld());
                 buf.writeInt(payload.rightHeld());
             },
-            buf -> new ReadyHandsPayload(buf.readVarInt(), buf.readBoolean(), buf.readByte(), read(buf), read(buf),
+            buf -> new ReadyHandsPayload(buf.readVarInt(), buf.readBoolean(), buf.readByte(), buf.readByte(), read(buf), read(buf),
                     buf.readInt(), buf.readInt()));
 
     private static void write(RegistryFriendlyByteBuf buf, HandPair.Hand hand) {

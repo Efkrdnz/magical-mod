@@ -89,6 +89,11 @@ public final class ClientReadyHands {
             return stance == null ? HandStance.GUARD : stance;
         }
 
+        /** The mode of the stance, or null for a stance of one. */
+        com.efkrdnz.magical.magic.kinesis.StanceMode mode() {
+            return com.efkrdnz.magical.magic.kinesis.StanceMode.byOrdinal(payload.mode());
+        }
+
         Reach reach(int side) {
             return side == HandPair.LEFT ? left : right;
         }

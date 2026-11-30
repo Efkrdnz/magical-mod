@@ -84,10 +84,11 @@ class ReadyPoseTest {
     @Test
     void aRungHasItsStancesAndASavedOneItDoesNotHaveIsTheFirst() {
         assertEquals(List.of(HandStance.BRAWL), HandStance.known(HandBonds.of(1)));
-        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.SKY), HandStance.known(HandBonds.of(2)));
+        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD), HandStance.known(HandBonds.of(2)));
         assertEquals(HandStance.BRAWL, HandStance.pick("GUARD", HandBonds.of(1)));
         assertNull(HandStance.pick("BRAWL", HandBonds.of(-1)));
-        assertEquals(HandStance.SKY, HandStance.pick("SKY", HandBonds.of(2)));
+        // A save that still names the removed Sky stance stands in Guard.
+        assertEquals(HandStance.GUARD, HandStance.pick("SKY", HandBonds.of(2)));
         assertEquals(HandStance.BRAWL, HandStance.pick("BRAWL", HandBonds.of(4)));
         assertEquals(HandStance.GUARD, HandStance.pick("REACH", HandBonds.of(4)));
         assertEquals(HandStance.GUARD, HandStance.pick("", HandBonds.of(4)));

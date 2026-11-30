@@ -103,7 +103,8 @@ class KinesisHandClientTest {
 
     @Test
     void theReadyHandsSurviveTheWire() {
-        ReadyHandsPayload sent = new ReadyHandsPayload(9, true, HandStance.SKY.ordinal(), new HandPair.Hand(123456789012L, true),
+        ReadyHandsPayload sent = new ReadyHandsPayload(9, true, HandStance.REND.ordinal(),
+                com.efkrdnz.magical.magic.kinesis.StanceMode.GATE.ordinal(), new HandPair.Hand(123456789012L, true),
                 HandPair.Hand.WHOLE, 4321, -1);
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.NEOFORGE);
         ReadyHandsPayload.STREAM_CODEC.encode(buf, sent);

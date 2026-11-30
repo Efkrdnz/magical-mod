@@ -67,6 +67,7 @@ public final class SoulGameTests {
         ReapService.forget(player.getUUID());
         ReadyHands.choose(player, HandStance.REAP);
         helper.assertTrue(ReadyHands.out(player), "choosing a stance did not call the hands");
+        state(player).setKinesisMode(HandStance.REAP.name(), StanceMode.PULL.name());
         return player;
     }
 
@@ -276,13 +277,13 @@ public final class SoulGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "kinesis_soul_8")
-    public static void bothHandsTakeTheirWielderOutAndTheWorldCannotBeTouched(GameTestHelper helper) {
+    public static void theSpiritModeTakesItsWielderOutAndTheWorldCannotBeTouched(GameTestHelper helper) {
         ServerPlayer player = reaper(helper, "reap-leave-test");
+        state(player).setKinesisMode(HandStance.REAP.name(), StanceMode.SPIRIT.name());
         int mana = state(player).mana();
         helper.runAtTickTime(4, () -> {
             press(player, KinesisGesture.LEFT);
-            press(player, KinesisGesture.RIGHT);
-            helper.assertTrue(ReapService.souls(player).isEmpty(), "two hands pulled at nothing");
+            helper.assertTrue(ReapService.souls(player).isEmpty(), "the Spirit mode pulled at a soul");
         });
         helper.runAtTickTime(30, () -> {
             helper.assertTrue(SpiritService.isOut(player), "it never left");
@@ -290,10 +291,8 @@ public final class SoulGameTests {
             helper.assertTrue(state(player).mana() < mana, "it was free");
             helper.assertTrue(!SpiritService.allowsMagic(player), "a spirit casts");
             press(player, KinesisGesture.LEFT_UP);
-            press(player, KinesisGesture.RIGHT_UP);
             press(player, KinesisGesture.LEFT);
-            press(player, KinesisGesture.RIGHT);
-            helper.assertTrue(!SpiritService.isOut(player), "both hands did not bring it home");
+            helper.assertTrue(!SpiritService.isOut(player), "a click in Spirit did not bring it home");
             helper.assertTrue(state(player).isSkillOnCooldown(MagicContent.REAP_LEAVE.id()), "coming home set no clock");
             done(helper, player);
         });

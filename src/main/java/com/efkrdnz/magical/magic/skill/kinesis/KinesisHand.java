@@ -182,7 +182,7 @@ public final class KinesisHand implements KinesisService.Job {
         if (gesture == null) {
             return;
         }
-        if (hand == null) {
+        if (hand == null || gesture == KinesisGesture.MODE_NEXT || gesture == KinesisGesture.MODE_PREV) {
             ReadyHands.gesture(caster, gesture);
             return;
         }

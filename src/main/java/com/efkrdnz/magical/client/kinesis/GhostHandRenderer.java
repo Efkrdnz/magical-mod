@@ -99,7 +99,7 @@ public final class GhostHandRenderer {
         boolean drawn = false;
         for (Shown shown : ClientKinesisHands.all()) {
             Entity caster = minecraft.level.getEntity(shown.payload.caster());
-            if (caster != null && Look.of(caster.getId()) == look) {
+            if (caster != null && Look.of(caster.getId()) == look && !com.efkrdnz.magical.client.rend.ClientRift.hides(caster)) {
                 hand(frame, minecraft, caster, shown, partial);
                 drawn = true;
             }

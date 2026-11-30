@@ -57,7 +57,44 @@ public final class RendCommands {
                             CrackService.forget(context.getSource().getPlayerOrException().getUUID());
                             return 1;
                         }))
-                        .then(tear)));
+                        .then(tear)
+                        .then(Commands.literal("rift")
+                                .then(Commands.literal("enter").executes(context -> rift(context.getSource(), HandPair.RIGHT, false)))
+                                .then(Commands.literal("pull").executes(context -> rift(context.getSource(), HandPair.LEFT, true)))
+                                .then(Commands.literal("leave").executes(context -> rift(context.getSource(), HandPair.RIGHT, true)))))
+                .then(Commands.literal("hands").then(Commands.literal("mode")
+                        .then(Commands.argument("mode", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                        java.util.Arrays.stream(StanceMode.values()).map(StanceMode::key), builder))
+                                .executes(context -> mode(context.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(context, "mode")))))));
+    }
+
+    /** The Rift's buttons as the mode has them, the mode set first: enter and leave are the right, pull the left. */
+    private static int rift(CommandSourceStack source, int side, boolean inside) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        mode(source, "rift");
+        if (inside != com.efkrdnz.magical.magic.skill.kinesis.rend.RiftService.inRift(player)) {
+            return 0;
+        }
+        com.efkrdnz.magical.magic.skill.kinesis.rend.RiftService.cool(player.getUUID());
+        com.efkrdnz.magical.magic.skill.kinesis.rend.RiftService.press(player, side);
+        return 1;
+    }
+
+    /** Sets the mode of its stance, the hands called out in that stance. */
+    private static int mode(CommandSourceStack source, String name) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        StanceMode mode;
+        try {
+            mode = StanceMode.valueOf(name.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(net.minecraft.network.chat.Component.literal("No mode " + name));
+            return 0;
+        }
+        player.getData(com.efkrdnz.magical.registry.MagicalAttachments.MAGIC_STATE).setKinesisMode(mode.stance().name(), mode.name());
+        ReadyHands.choose(player, mode.stance());
+        ReadyHands.tell(player);
+        return 1;
     }
 
     private static int crack(CommandSourceStack source) throws CommandSyntaxException {

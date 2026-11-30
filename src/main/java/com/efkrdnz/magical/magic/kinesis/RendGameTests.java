@@ -63,7 +63,13 @@ public final class RendGameTests {
         CrackService.forget(player.getUUID());
         ReadyHands.choose(player, HandStance.REND);
         helper.assertTrue(ReadyHands.out(player), "choosing a stance did not call the hands");
+        mode(player, StanceMode.CRACK);
         return player;
+    }
+
+    /** Sets the mode the hands are in, as sneak and scroll would. */
+    static void mode(ServerPlayer player, StanceMode mode) {
+        state(player).setKinesisMode(mode.stance().name(), mode.name());
     }
 
     static PlayerMagicState state(ServerPlayer player) {
@@ -232,16 +238,16 @@ public final class RendGameTests {
     @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "kinesis_rend_6")
     public static void aTearIsPaidForWhenItIsLetGoOfAndAsFarAsItGot(GameTestHelper helper) {
         ServerPlayer player = render(helper, "rend-pay-test");
+        mode(player, StanceMode.POCKET);
         helper.runAtTickTime(4, () -> {
             press(player, KinesisGesture.LEFT);
-            press(player, KinesisGesture.RIGHT);
-            helper.assertTrue(TearService.ripping(player) != null, "two buttons are no tear");
+            helper.assertTrue(TearService.ripping(player) != null, "a button in Pocket is no tear");
             helper.assertTrue(state(player).mana() == state(player).maxMana(), "it was paid for before it opened");
-        });
-        // Past a slit, short of a gate.
-        helper.runAtTickTime(32, () -> {
+            // A button let go of does not stop a door: it is torn as far as it needs and opens itself.
             press(player, KinesisGesture.LEFT_UP);
-            helper.assertTrue(TearService.ripping(player) == null, "it was not let go of");
+        });
+        helper.runAtTickTime(40, () -> {
+            helper.assertTrue(TearService.ripping(player) == null, "it never opened itself");
             int paid = state(player).maxMana() - state(player).mana();
             int door = Kind.DOOR.mana(MagicContent.REND_TEAR.resolve(MagicSkillTuning.DEFAULT).costScale());
             boolean hasRoom = player.server.getLevel(com.efkrdnz.magical.magic.SpacePocketService.POCKET_DIMENSION) != null;
@@ -256,6 +262,7 @@ public final class RendGameTests {
     @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "kinesis_rend_12")
     public static void aTearIsNotCarriedOutOfItsWorld(GameTestHelper helper) {
         ServerPlayer player = render(helper, "rend-left-test");
+        mode(player, StanceMode.GATE);
         ServerLevel elsewhere = helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
         if (elsewhere == null) {
             done(helper, player);
@@ -280,8 +287,9 @@ public final class RendGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "kinesis_rend_7")
-    public static void aTapIsNoTearAndCostsNothing(GameTestHelper helper) {
+    public static void aGateLetGoOfBeforeItIsOneCostsNothing(GameTestHelper helper) {
         ServerPlayer player = render(helper, "rend-tap-test");
+        mode(player, StanceMode.GATE);
         helper.runAtTickTime(4, () -> {
             press(player, KinesisGesture.LEFT);
             press(player, KinesisGesture.RIGHT);

@@ -13,8 +13,6 @@ public enum HandStance {
     BRAWL(0),
     /** They answer what comes at the wielder ({@link GuardRule}). */
     GUARD(2),
-    /** Raised, and left alone: empty hands are Repulse, Stillness and Ascension. */
-    SKY(2),
     /** Hands of Space: a button is a punch that leaves a crack in the air. */
     REND(HandBond.RUNG, HandBond.SPACE),
     /** Hands of Soul: a button goes into a body and holds what comes out of it. */

@@ -229,7 +229,7 @@ public final class KinesisGuardGameTests {
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 60, batch = "kinesis_guard_7")
-    public static void nothingIsAnsweredWithoutTheManaOrInTheSkyStance(GameTestHelper helper) {
+    public static void nothingIsAnsweredWithoutTheManaOrInAnotherStance(GameTestHelper helper) {
         ServerPlayer wielder = guard(helper, "kinesis-dry-test", MagicContent.TELEKINESIS_3);
         Husk husk = KinesisGameTests.husk(helper, new BlockPos(2, 1, 8));
         helper.runAtTickTime(5, () -> {
@@ -237,8 +237,8 @@ public final class KinesisGuardGameTests {
             helper.assertTrue(blow(wielder, husk, ofTier(0)), "a blow was answered for nothing");
             stand(helper, wielder, State.READY, State.READY);
             state(wielder).setMana(state(wielder).maxMana());
-            ReadyHands.choose(wielder, HandStance.SKY);
-            helper.assertTrue(blow(wielder, husk, ofTier(0)), "hands raised to the sky guarded");
+            ReadyHands.choose(wielder, HandStance.BRAWL);
+            helper.assertTrue(blow(wielder, husk, ofTier(0)), "hands in Brawl guarded");
             ReadyHands.choose(wielder, HandStance.GUARD);
             ReadyHands.dismiss(wielder);
             helper.assertTrue(blow(wielder, husk, ofTier(0)), "hands that are away guarded");

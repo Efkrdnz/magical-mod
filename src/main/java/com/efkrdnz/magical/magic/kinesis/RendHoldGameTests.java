@@ -343,9 +343,10 @@ public final class RendHoldGameTests {
         ServerPlayer player = holder(helper, "rend-squeeze-test");
         SpaceSubspaceEntity domain = raise(helper, player, 10.0F);
         helper.runAtTickTime(3, () -> {
+            RendGameTests.mode(player, StanceMode.CRACK);
             KinesisHand.gesture(player, KinesisGesture.NEARER);
-            helper.assertTrue(domain.radius() == 10.0F, "it moves for somebody who is not sneaking");
-            player.setShiftKeyDown(true);
+            helper.assertTrue(domain.radius() == 10.0F, "it moves outside the Squeeze mode");
+            RendGameTests.mode(player, StanceMode.SQUEEZE);
             int mana = RendGameTests.state(player).mana();
             for (int i = 0; i < 3; i++) {
                 KinesisHand.gesture(player, KinesisGesture.NEARER);

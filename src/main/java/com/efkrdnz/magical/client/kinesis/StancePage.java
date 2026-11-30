@@ -59,7 +59,6 @@ record StancePage(int rung, List<HandStance> known) implements WheelPage {
             case BRAWL -> Component.translatable(key + ".2");
             case GUARD -> Component.translatable(key + ".2", MagicContent.TELEKINESIS_GUARD
                     .resolve(ClientMagicState.get().tuningFor(MagicContent.TELEKINESIS_GUARD.id())).manaCost());
-            case SKY -> Component.translatable(key + ".2", skyPowers());
             case REND, REAP, RESOUND, SWORDHAND, PUPPETEER -> Component.translatable(key + ".2");
         };
         Component first = switch (stance) {
@@ -76,16 +75,6 @@ record StancePage(int rung, List<HandStance> known) implements WheelPage {
             default -> Component.translatable(key + ".1");
         };
         return List.of(new Line(first, true), new Line(second, true));
-    }
-
-    private Component skyPowers() {
-        MutableComponent powers = SkillNameText.plain(MagicContent.TELEKINESIS_REPULSE).copy();
-        for (MagicSkillDefinition skill : List.of(MagicContent.TELEKINESIS_STILLNESS, MagicContent.TELEKINESIS_ASCENSION)) {
-            if (rung >= skill.tier()) {
-                powers.append(", ").append(SkillNameText.plain(skill));
-            }
-        }
-        return powers;
     }
 
     @Override

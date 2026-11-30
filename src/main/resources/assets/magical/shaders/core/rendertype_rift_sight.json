@@ -1,0 +1,12 @@
+{
+  "vertex": "magical:core/rendertype_rift_sight",
+  "fragment": "magical:core/rendertype_rift_sight",
+  "samplers": [
+    { "name": "Sampler0" }
+  ],
+  "uniforms": [
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+    { "name": "RiftTime", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "RiftAmount", "type": "float", "count": 1, "values": [ 1.0 ] }
+  ]
+}

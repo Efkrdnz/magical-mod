@@ -50,6 +50,10 @@ public final class KinesisGestureInput {
             return true;
         }
         if (!holding()) {
+            if (cyclesModes()) {
+                send(delta > 0.0D ? KinesisGesture.MODE_PREV : KinesisGesture.MODE_NEXT);
+                return true;
+            }
             if (squeezes() || cups()) {
                 send(delta > 0.0D ? KinesisGesture.FARTHER : KinesisGesture.NEARER);
                 return true;
@@ -112,12 +116,28 @@ public final class KinesisGestureInput {
         return false;
     }
 
-    /** Sneaking inside a domain of our own with the hands of Space out and nothing in ours: the wheel is the wall of it. */
+    /** Sneaking with the hands out in a stance of several modes and nothing in ours: the wheel walks the modes. */
+    private static boolean cyclesModes() {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientReadyHands.Shown own = ClientReadyHands.own();
+        if (own == null || !own.payload.out() || own.mode() == null || minecraft.screen != null
+                || !minecraft.player.isShiftKeyDown() || !minecraft.player.getMainHandItem().isEmpty()) {
+            return false;
+        }
+        for (KeyMapping cast : MagicalKeyMappings.CAST_SLOTS) {
+            if (cast.isDown()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Rend in its Squeeze mode inside a domain of our own, with nothing in ours: the wheel is the wall of it. */
     private static boolean squeezes() {
         Minecraft minecraft = Minecraft.getInstance();
         ClientReadyHands.Shown own = ClientReadyHands.own();
-        if (own == null || !own.payload.out() || own.stance() != HandStance.REND || minecraft.screen != null
-                || !minecraft.player.isShiftKeyDown() || !minecraft.player.getMainHandItem().isEmpty()) {
+        if (own == null || !own.payload.out() || own.mode() != com.efkrdnz.magical.magic.kinesis.StanceMode.SQUEEZE
+                || minecraft.screen != null || !minecraft.player.getMainHandItem().isEmpty()) {
             return false;
         }
         for (KeyMapping cast : MagicalKeyMappings.CAST_SLOTS) {

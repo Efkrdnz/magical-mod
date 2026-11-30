@@ -61,7 +61,7 @@ public final class ReadyHandsRenderer {
     static boolean draw(Frame frame, Minecraft minecraft, Shown shown, float partial) {
         Entity wielder = minecraft.level.getEntity(shown.payload.wielder());
         float presence = shown.presence(partial);
-        if (wielder == null || presence <= 0.01F || wielder.isSpectator()) {
+        if (wielder == null || presence <= 0.01F || wielder.isSpectator() || com.efkrdnz.magical.client.rend.ClientRift.hides(wielder)) {
             return false;
         }
         boolean own = wielder == minecraft.getCameraEntity() && minecraft.options.getCameraType().isFirstPerson();

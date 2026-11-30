@@ -152,13 +152,21 @@ public final class CrackService {
 
     // ---- the press ----
 
-    /** The second button before the first punch has landed is both hands at a tear, and that punch is given back. */
+    /** A punch that leaves a crack in the air: Rend in its Crack mode, where both buttons are two punches. */
     public static void press(ServerPlayer player, int side) {
+        press(player, side, false);
+    }
+
+    /**
+     * With {@code tears}, the second button before the first punch has landed is both hands at a gate, and
+     * that punch is given back (the debug command's way to a gate without the mode).
+     */
+    public static void press(ServerPlayer player, int side, boolean tears) {
         if ((ReadyHands.free(player) & side) == 0) {
             return;
         }
         CrackService fists = of(player);
-        Punch begun = fists.coming(HandPair.BOTH & ~side);
+        Punch begun = tears ? fists.coming(HandPair.BOTH & ~side) : null;
         if (begun != null) {
             fists.punches.remove(begun);
             refund(player, begun.price);

@@ -210,7 +210,7 @@ public final class KinesisBrawlGameTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
             left(player);
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            ReadyHands.choose(player, HandStance.SKY);
+            ReadyHands.choose(player, HandStance.GUARD);
             left(player);
             ReadyHands.choose(player, HandStance.BRAWL);
             int mana = state(player).mana();

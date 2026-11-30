@@ -78,7 +78,7 @@ final class HandBondTest {
     void rendIsOnTheWheelOnlyWithTheLastRungAndSpace() {
         assertFalse(HandStance.known(HandBonds.of(4)).contains(HandStance.REND));
         assertFalse(HandStance.known(HandBonds.of(3, HandBond.SPACE)).contains(HandStance.REND));
-        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.SKY, HandStance.REND), HandStance.known(HandBonds.of(4, HandBond.SPACE)));
+        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.REND), HandStance.known(HandBonds.of(4, HandBond.SPACE)));
         assertEquals(HandStance.REND, HandStance.pick("REND", HandBonds.of(4, HandBond.SPACE)));
         assertEquals(HandStance.GUARD, HandStance.pick("REND", HandBonds.of(4)));
     }
@@ -87,7 +87,7 @@ final class HandBondTest {
     void reapIsOnTheWheelOnlyWithTheLastRungAndSoul() {
         assertFalse(HandStance.known(HandBonds.of(4, HandBond.SPACE)).contains(HandStance.REAP));
         assertFalse(HandStance.known(HandBonds.of(3, HandBond.SOUL)).contains(HandStance.REAP));
-        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.SKY, HandStance.REAP), HandStance.known(HandBonds.of(4, HandBond.SOUL)));
+        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.REAP), HandStance.known(HandBonds.of(4, HandBond.SOUL)));
         assertEquals(HandStance.GUARD, HandStance.pick("REAP", HandBonds.of(4, HandBond.SPACE)));
     }
 
@@ -95,7 +95,7 @@ final class HandBondTest {
     void resoundIsOnTheWheelOnlyWithTheLastRungAndSound() {
         assertFalse(HandStance.known(HandBonds.of(4, HandBond.SOUL)).contains(HandStance.RESOUND));
         assertFalse(HandStance.known(HandBonds.of(3, HandBond.SOUND)).contains(HandStance.RESOUND));
-        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.SKY, HandStance.RESOUND), HandStance.known(HandBonds.of(4, HandBond.SOUND)));
+        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.RESOUND), HandStance.known(HandBonds.of(4, HandBond.SOUND)));
         assertEquals(HandStance.GUARD, HandStance.pick("RESOUND", HandBonds.of(4, HandBond.SOUL)));
     }
 
@@ -103,7 +103,7 @@ final class HandBondTest {
     void puppeteerIsOnTheWheelOnlyWithTheLastRungAndMind() {
         assertFalse(HandStance.known(HandBonds.of(4, HandBond.SOUND)).contains(HandStance.PUPPETEER));
         assertFalse(HandStance.known(HandBonds.of(3, HandBond.MIND)).contains(HandStance.PUPPETEER));
-        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.SKY, HandStance.PUPPETEER), HandStance.known(HandBonds.of(4, HandBond.MIND)));
+        assertEquals(List.of(HandStance.BRAWL, HandStance.GUARD, HandStance.PUPPETEER), HandStance.known(HandBonds.of(4, HandBond.MIND)));
         assertEquals(HandStance.GUARD, HandStance.pick("PUPPETEER", HandBonds.of(4, HandBond.SPACE)));
     }
 

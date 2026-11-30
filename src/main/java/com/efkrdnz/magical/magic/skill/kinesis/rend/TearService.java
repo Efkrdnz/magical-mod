@@ -72,6 +72,8 @@ public final class TearService {
 
     private final Map<Kind, Long> clocks = new EnumMap<>(Kind.class);
     private TearEntity ripping;
+    /** What the hands in the air are opening, by the stance's mode: a slit or a door opens itself once torn that far. */
+    private Kind goal = Kind.GATE;
     private TearEntity slit;
     private TearEntity door;
     private long doorUntil;
@@ -158,6 +160,27 @@ public final class TearService {
     // ---- into the air ----
 
     static void begin(ServerPlayer player) {
+        begin(player, Kind.GATE);
+    }
+
+    /**
+     * A button in Storage, Pocket or Gate: aimed at an opening of the wielder's own, the hands fly to it
+     * and clap it shut; otherwise they go into the air to open {@code goal}.
+     */
+    public static void press(ServerPlayer player, Kind goal) {
+        TearService tears = WIELDERS.get(player.getUUID());
+        if (tears != null && tears.ripping != null) {
+            return;
+        }
+        TearEntity aimed = tears == null ? null : tears.aimed(player);
+        if (aimed != null) {
+            shut(player, aimed);
+            return;
+        }
+        begin(player, goal);
+    }
+
+    static void begin(ServerPlayer player, Kind goal) {
         if (ReadyHands.free(player) != HandPair.BOTH) {
             player.displayClientMessage(Component.translatable("message.magical.kinesis.needs_both"), true);
             return;
@@ -172,6 +195,7 @@ public final class TearService {
         MagicSkillResolvedStats stats = CrackService.stats(player, MagicContent.REND_TEAR);
         Vec3 at = eye.add(look.scale(Math.min(AHEAD, open))).add(0.0D, -UNDER_EYE, 0.0D);
         TearService tears = of(player);
+        tears.goal = goal;
         tears.ripping = TearEntity.rip(player, at, player.getYRot(), stats.size(), stats.speed());
         player.serverLevel().playSound(null, at.x, at.y, at.z, MagicalSounds.KINESIS_THROW.get(), SoundSource.PLAYERS, 0.8F, 0.7F);
     }
@@ -189,7 +213,12 @@ public final class TearService {
             return false;
         }
         switch (gesture) {
-            case LEFT_UP, RIGHT_UP -> tears.release(player);
+            case LEFT_UP, RIGHT_UP -> {
+                // A slit or a door is torn as far as it needs and opens itself; only a gate waits on the button.
+                if (tears.goal == Kind.GATE) {
+                    tears.release(player);
+                }
+            }
             case FARTHER, NEARER -> {
                 tears.gates.choose(player, gesture == KinesisGesture.FARTHER ? 1 : -1);
                 tears.say(player);
@@ -241,6 +270,8 @@ public final class TearService {
             ripping = null;
         } else if (!held) {
             release(player);
+        } else if (goal != Kind.GATE && ripping.reached(0.0F).kind().ordinal() >= goal.ordinal()) {
+            release(player);
         } else {
             felt(player);
         }
@@ -289,6 +320,12 @@ public final class TearService {
         TearEntity tear = ripping;
         TearSize reached = tear.reached(0.0F);
         ripping = null;
+        if (goal == Kind.GATE && reached.kind() != Kind.GATE) {
+            // Let go of before it was a gate: nothing opens, though an opening aimed at is still clapped shut.
+            reached = reached.atMost(Kind.NONE);
+        } else if (goal != Kind.GATE && reached.kind().ordinal() > goal.ordinal()) {
+            reached = reached.atMost(goal);
+        }
         if (reached.kind() == Kind.NONE) {
             tear.close();
             TearEntity aimed = aimed(player);

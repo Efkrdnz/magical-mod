@@ -119,6 +119,38 @@ public final class ReadyHands {
         return HandStance.pick(state.kinesisStance(), KinesisService.bonds(state));
     }
 
+    /** The mode of the stance chosen, or null for a stance that has only one thing on its buttons. */
+    public static com.efkrdnz.magical.magic.kinesis.StanceMode mode(ServerPlayer player) {
+        HandStance stance = stance(player);
+        if (stance == null) {
+            return null;
+        }
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        return com.efkrdnz.magical.magic.kinesis.StanceMode.pick(stance, state.kinesisMode(stance.name()));
+    }
+
+    /** Whether the hands are out in this stance and its buttons are set to this mode. */
+    public static boolean in(ServerPlayer player, com.efkrdnz.magical.magic.kinesis.StanceMode mode) {
+        return mode != null && standing(player, mode.stance()) && mode(player) == mode;
+    }
+
+    /** Sneak and scroll: the next mode of the stance the hands are out in, said on the action bar. */
+    public static void cycleMode(ServerPlayer player, int by) {
+        HandStance stance = stance(player);
+        if (!out(player) || stance == null || !com.efkrdnz.magical.magic.kinesis.StanceMode.hasModes(stance)) {
+            return;
+        }
+        com.efkrdnz.magical.magic.kinesis.StanceMode next = com.efkrdnz.magical.magic.kinesis.StanceMode.step(stance, mode(player), by);
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        state.setKinesisMode(stance.name(), next.name());
+        player.displayClientMessage(Component.translatable("message.magical.kinesis.mode",
+                Component.translatable("hud.magical.kinesis.stance." + stance.key()),
+                Component.translatable("hud.magical.kinesis.mode." + next.key()),
+                Component.translatable("hud.magical.kinesis.mode." + next.key() + ".hint")), true);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), MagicalSounds.KINESIS_GRAB.get(), SoundSource.PLAYERS, 0.35F, 1.9F);
+        tell(player);
+    }
+
     /** Out, in Guard, and nothing forbids the wielder magic. */
     static boolean guarding(ServerPlayer player) {
         return standing(player, HandStance.GUARD);
@@ -211,6 +243,7 @@ public final class ReadyHands {
         BrawlService.forget(id);
         CrackService.forget(id);
         ReapService.forget(id);
+        com.efkrdnz.magical.magic.skill.kinesis.soul.SiphonService.forget(id);
         ResoundService.forget(id);
         SwordhandService.forget(id);
         StringService.letGo(id);
@@ -281,12 +314,17 @@ public final class ReadyHands {
 
     /** A button with nothing in the main hand: the palm on that side throws back what it caught, else the hand strikes. */
     public static void gesture(ServerPlayer player, KinesisGesture gesture) {
-        if (TearService.gesture(player, gesture) || ReapService.gesture(player, gesture) || ResoundService.gesture(player, gesture)
+        if (gesture == KinesisGesture.MODE_NEXT || gesture == KinesisGesture.MODE_PREV) {
+            cycleMode(player, gesture == KinesisGesture.MODE_NEXT ? 1 : -1);
+            return;
+        }
+        if (TearService.gesture(player, gesture) || com.efkrdnz.magical.magic.skill.kinesis.soul.SiphonService.gesture(player, gesture)
+                || ReapService.gesture(player, gesture) || ResoundService.gesture(player, gesture)
                 || SwordhandService.gesture(player, gesture) || StringService.gesture(player, gesture)) {
             return;
         }
         boolean isNotch = gesture == KinesisGesture.FARTHER || gesture == KinesisGesture.NEARER;
-        if (isNotch && standing(player, HandStance.REND)) {
+        if (isNotch && in(player, com.efkrdnz.magical.magic.kinesis.StanceMode.SQUEEZE)) {
             SqueezeService.notch(player, gesture == KinesisGesture.FARTHER ? 1 : -1);
             return;
         }
@@ -314,15 +352,38 @@ public final class ReadyHands {
         if (standing(player, HandStance.BRAWL)) {
             BrawlService.press(player, side);
         } else if (standing(player, HandStance.REND)) {
-            CrackService.press(player, side);
+            rend(player, side);
         } else if (standing(player, HandStance.REAP)) {
-            ReapService.press(player, side);
+            reap(player, side);
         } else if (standing(player, HandStance.RESOUND)) {
             ResoundService.press(player, side);
         } else if (standing(player, HandStance.SWORDHAND)) {
             SwordhandService.press(player, side);
         } else if (standing(player, HandStance.PUPPETEER)) {
             StringService.press(player, side);
+        }
+    }
+
+    /** A button of the hands of Space, by the mode they are in. */
+    private static void rend(ServerPlayer player, int side) {
+        com.efkrdnz.magical.magic.kinesis.StanceMode mode = mode(player);
+        switch (mode == null ? com.efkrdnz.magical.magic.kinesis.StanceMode.CRACK : mode) {
+            case STORAGE -> TearService.press(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.SLIT);
+            case POCKET -> TearService.press(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.DOOR);
+            case GATE -> TearService.press(player, com.efkrdnz.magical.magic.kinesis.rend.TearSize.Kind.GATE);
+            case RIFT -> com.efkrdnz.magical.magic.skill.kinesis.rend.RiftService.press(player, side);
+            case SQUEEZE -> SqueezeService.notch(player, side == HandPair.RIGHT ? 1 : -1);
+            default -> CrackService.press(player, side);
+        }
+    }
+
+    /** A button of the hands of Soul, by the mode they are in. */
+    private static void reap(ServerPlayer player, int side) {
+        com.efkrdnz.magical.magic.kinesis.StanceMode mode = mode(player);
+        switch (mode == null ? com.efkrdnz.magical.magic.kinesis.StanceMode.PULL : mode) {
+            case SPIRIT -> com.efkrdnz.magical.magic.skill.kinesis.soul.SpiritService.both(player);
+            case SIPHON -> com.efkrdnz.magical.magic.skill.kinesis.soul.SiphonService.press(player, side);
+            default -> ReapService.press(player, side);
         }
     }
 
@@ -397,8 +458,9 @@ public final class ReadyHands {
         ReadyHands hands = OUT.get(player.getUUID());
         HandPair pair = pair(player);
         HandStance stance = stance(player);
+        com.efkrdnz.magical.magic.kinesis.StanceMode mode = mode(player);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new ReadyHandsPayload(player.getId(), hands != null,
-                stance == null ? 0 : stance.ordinal(), pair.left(), pair.right(),
+                stance == null ? 0 : stance.ordinal(), mode == null ? -1 : mode.ordinal(), pair.left(), pair.right(),
                 hands == null ? -1 : hands.held(HandPair.LEFT), hands == null ? -1 : hands.held(HandPair.RIGHT)));
     }
 }

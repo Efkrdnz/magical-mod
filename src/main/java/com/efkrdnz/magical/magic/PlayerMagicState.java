@@ -130,6 +130,8 @@ public final class PlayerMagicState {
     private final java.util.EnumSet<com.efkrdnz.magical.magic.kinesis.HandBond> foundBonds =
             java.util.EnumSet.noneOf(com.efkrdnz.magical.magic.kinesis.HandBond.class);
     private String kinesisStance = "";
+    /** The mode each stance that has more than one was last left in, stance name to mode name. */
+    private final java.util.Map<String, String> kinesisModes = new java.util.TreeMap<>();
     /**
      * What dark magic charges. Corruption is not a resource: nothing spends it, nothing refunds it,
      * and no amount of time removes it. It only ever goes up, and only Purification brings it down.
@@ -375,6 +377,19 @@ public final class PlayerMagicState {
 
     public void setKinesisStance(String stance) {
         kinesisStance = stance == null ? "" : stance;
+    }
+
+    /** The mode a stance was last left in, by name; empty for none. */
+    public String kinesisMode(String stance) {
+        return kinesisModes.getOrDefault(stance, "");
+    }
+
+    public void setKinesisMode(String stance, String mode) {
+        if (mode == null || mode.isEmpty()) {
+            kinesisModes.remove(stance);
+        } else {
+            kinesisModes.put(stance, mode);
+        }
     }
 
     /** Which shape the next cast will use, 0..8. */
@@ -2330,6 +2345,7 @@ public final class PlayerMagicState {
         copy.kinesisHold = kinesisHold;
         copy.foundBonds.addAll(foundBonds);
         copy.kinesisStance = kinesisStance;
+        copy.kinesisModes.putAll(kinesisModes);
         copy.corruption = corruption;
         copy.notice = notice;
         copy.manaBoostPurchases = manaBoostPurchases;
@@ -2467,6 +2483,11 @@ public final class PlayerMagicState {
         }
         if (!kinesisStance.isEmpty()) {
             tag.putString("kinesisStance", kinesisStance);
+        }
+        if (!kinesisModes.isEmpty()) {
+            CompoundTag modes = new CompoundTag();
+            kinesisModes.forEach(modes::putString);
+            tag.put("kinesisModes", modes);
         }
         tag.putInt("corruption", corruption);
         tag.putInt("notice", notice);
@@ -2674,6 +2695,10 @@ public final class PlayerMagicState {
             }
         }
         state.setKinesisStance(tag.getString("kinesisStance"));
+        CompoundTag modes = tag.getCompound("kinesisModes");
+        for (String stance : modes.getAllKeys()) {
+            state.setKinesisMode(stance, modes.getString(stance));
+        }
         state.corruption = clamp(tag.getInt("corruption"), 0, MAX_CORRUPTION);
         state.notice = clamp(tag.getInt("notice"), 0, MAX_NOTICE);
         state.classMaxManaBonus = tag.getInt("classMaxManaBonus");

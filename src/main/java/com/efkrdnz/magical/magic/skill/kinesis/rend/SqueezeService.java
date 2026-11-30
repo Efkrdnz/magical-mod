@@ -25,7 +25,7 @@ public final class SqueezeService {
     /** A notch out or in. Nothing for anyone whose hands are not free, or who is not inside; one that moves no wall is free. */
     public static void notch(ServerPlayer player, int step) {
         PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
-        if (KinesisService.authority(state) != HandBond.SPACE || !player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()
+        if (KinesisService.authority(state) != HandBond.SPACE || !player.getMainHandItem().isEmpty()
                 || ReadyHands.free(player) != HandPair.BOTH) {
             return;
         }

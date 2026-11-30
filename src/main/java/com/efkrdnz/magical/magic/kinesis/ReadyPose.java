@@ -98,7 +98,6 @@ public record ReadyPose(Vec3 palm, Vec3 fingers, float curl) {
         return switch (stance) {
             case BRAWL -> new ReadyPose(inward.add(look.scale(-0.35D)).normalize(), UP.add(look.scale(0.5D)), 0.9F);
             case GUARD -> new ReadyPose(look.add(inward.scale(0.35D)).normalize(), UP.add(inward.scale(0.12D)), 0.12F);
-            case SKY -> new ReadyPose(UP.add(inward.scale(0.25D)).normalize(), look.subtract(inward.scale(0.3D)), 0.2F);
             // Open a little and pointing ahead, as hands about to take hold of an edge are.
             case REND -> new ReadyPose(inward.add(UP.scale(-0.3D)).normalize(), look.add(UP.scale(0.15D)), 0.35F);
             // Palm up and half open, as hands asking for something are.

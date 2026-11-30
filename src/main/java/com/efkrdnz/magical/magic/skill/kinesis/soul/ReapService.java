@@ -239,15 +239,8 @@ public final class ReapService {
     // ---- the press ----
 
     public static void press(ServerPlayer player, int side) {
+        // Leaving the body is the Spirit mode's now; in Pull both hands are two pulls.
         ReapService reaper = of(player);
-        Pull begun = reaper.begun(HandPair.BOTH & ~side);
-        if (begun != null && (ReadyHands.free(player) & side) != 0) {
-            reaper.pulls.remove(begun);
-            end(begun);
-            refund(player, begun.price);
-            SpiritService.both(player);
-            return;
-        }
         if ((ReadyHands.free(player) & side) == 0) {
             return;
         }

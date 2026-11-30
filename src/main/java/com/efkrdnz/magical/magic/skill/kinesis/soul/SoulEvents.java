@@ -36,6 +36,7 @@ public final class SoulEvents {
 
     public static void tick(MinecraftServer server) {
         ReapService.tick(server);
+        SiphonService.tick(server);
         SpiritService.tick(server);
         ExchangeService.tick(server);
     }
