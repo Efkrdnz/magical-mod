@@ -36,7 +36,14 @@ public final class MagicalFxRenderTypes {
     private static final ShaderProgram SMOKE_VEIL = program("rendertype_smoke_veil");
     private static final ShaderProgram FP_OVERLAY = program("rendertype_fp_overlay");
     private static final ShaderProgram HUD_SIGIL = program("rendertype_hud_sigil");
-    private static final ShaderProgram SUBSPACE = program("rendertype_subspace");
+    /**
+     * The subspace boundary is drawn on a format the mod owns, so that under an Iris shader pack it
+     * can go through {@code DeferredWorldShaders}: a pack hooks vanilla's format singletons by
+     * identity and drew nothing of the boundary at all.
+     */
+    private static final VertexFormat SUBSPACE_FORMAT = com.efkrdnz.magical.client.renderer.MagicalVertexFormats.POSITION_COLOR_TEX_LIGHTMAP;
+    private static final ShaderProgram SUBSPACE = new ShaderProgram(
+            ResourceLocation.fromNamespaceAndPath(MagicalMod.MODID, "core/rendertype_subspace"), SUBSPACE_FORMAT, ShaderDefines.EMPTY);
 
     /**
      * ONE / ONE_MINUS_SRC_ALPHA over premultiplied colour. The HUD shader writes premultiplied
@@ -215,9 +222,10 @@ public final class MagicalFxRenderTypes {
     public static RenderType subspaceShell() {
         if (subspaceShell == null) {
             // Bytes, not vertices: 112 to a quad, and the worst case is 2560 quads of membrane.
-            subspaceShell = create("subspace_shell", base(SUBSPACE, false, true)
-                    .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
-                    .setCullState(RenderStateShard.CULL), 393216, false);
+            subspaceShell = RenderType.create("magical_subspace_shell", SUBSPACE_FORMAT, VertexFormat.Mode.QUADS, 393216, false, false,
+                    base(SUBSPACE, false, true)
+                            .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
+                            .setCullState(RenderStateShard.CULL).createCompositeState(false));
         }
         return subspaceShell;
     }
@@ -232,8 +240,9 @@ public final class MagicalFxRenderTypes {
      */
     public static RenderType subspaceMark() {
         if (subspaceMark == null) {
-            subspaceMark = create("subspace_mark", base(SUBSPACE, false, true)
-                    .setTransparencyState(PREMULTIPLIED_TRANSPARENCY), 65536, false);
+            subspaceMark = RenderType.create("magical_subspace_mark", SUBSPACE_FORMAT, VertexFormat.Mode.QUADS, 65536, false, false,
+                    base(SUBSPACE, false, true)
+                            .setTransparencyState(PREMULTIPLIED_TRANSPARENCY).createCompositeState(false));
         }
         return subspaceMark;
     }

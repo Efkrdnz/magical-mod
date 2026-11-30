@@ -4,6 +4,7 @@ import com.efkrdnz.magical.client.hud.HudPalette;
 import com.efkrdnz.magical.client.renderer.fx.FxMesh;
 import com.efkrdnz.magical.client.renderer.fx.MagicVertex;
 import com.efkrdnz.magical.client.renderer.fx.MagicalFxRenderTypes;
+import com.efkrdnz.magical.client.renderer.iris.DeferredWorldShaders;
 import com.efkrdnz.magical.client.renderer.space.SubspaceCrossings;
 import com.efkrdnz.magical.client.renderer.space.SubspaceKind;
 import com.efkrdnz.magical.client.renderer.space.SubspaceLedger;
@@ -137,7 +138,7 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
      * through the near one and they share a silhouette.
      */
     private void drawPane(State state, PoseStack poseStack, MultiBufferSource buffer) {
-        VertexConsumer consumer = buffer.getBuffer(MagicalFxRenderTypes.subspaceShell());
+        VertexConsumer consumer = DeferredWorldShaders.buffer(buffer, MagicalFxRenderTypes.subspaceShell());
         float radius = state.radius;
         int segments = SubspaceLod.segments(state.rung);
         int rings = SubspaceLod.rings(state.rung);
@@ -161,7 +162,7 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
 
     /** Everything built on the wall, on the render type that has no front and no back. */
     private void drawVault(State state, PoseStack poseStack, MultiBufferSource buffer) {
-        VertexConsumer consumer = buffer.getBuffer(MagicalFxRenderTypes.subspaceMark());
+        VertexConsumer consumer = DeferredWorldShaders.buffer(buffer, MagicalFxRenderTypes.subspaceMark());
         int lift = sunStep(state);
         float radius = state.radius;
         int segments = SubspaceLod.segments(state.rung);

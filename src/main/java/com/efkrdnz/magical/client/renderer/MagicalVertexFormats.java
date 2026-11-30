@@ -17,6 +17,17 @@ public final class MagicalVertexFormats {
             .add("Color", VertexFormatElement.COLOR)
             .build();
 
+    /**
+     * {@code DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP}, owned: the subspace boundary, whose
+     * lightmap carries the packed magic vertex rather than light.
+     */
+    public static final VertexFormat POSITION_COLOR_TEX_LIGHTMAP = VertexFormat.builder()
+            .add("Position", VertexFormatElement.POSITION)
+            .add("Color", VertexFormatElement.COLOR)
+            .add("UV0", VertexFormatElement.UV0)
+            .add("UV2", VertexFormatElement.UV2)
+            .build();
+
     /** {@code DefaultVertexFormat.NEW_ENTITY}, owned: what would be the overlay and the light carry a soul's own place and age. */
     public static final VertexFormat SOUL = VertexFormat.builder()
             .add("Position", VertexFormatElement.POSITION)
