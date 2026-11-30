@@ -1,6 +1,7 @@
 package com.efkrdnz.magical.client.renderer;
 
 import com.efkrdnz.magical.client.hud.HudPalette;
+import com.efkrdnz.magical.magic.SpaceRuleChange;
 import com.efkrdnz.magical.client.renderer.fx.FxMesh;
 import com.efkrdnz.magical.client.renderer.fx.MagicVertex;
 import com.efkrdnz.magical.client.renderer.fx.MagicalFxRenderTypes;
@@ -11,10 +12,9 @@ import com.efkrdnz.magical.client.renderer.space.SubspaceLedger;
 import com.efkrdnz.magical.client.renderer.space.SubspaceLod;
 import com.efkrdnz.magical.client.renderer.space.SubspaceOptics;
 import com.efkrdnz.magical.client.renderer.space.SubspaceSun;
-import com.efkrdnz.magical.client.renderer.space.SubspaceVault;
+import com.efkrdnz.magical.client.renderer.space.SubspaceGrid;
 import com.efkrdnz.magical.entity.SpaceSubspaceEntity;
 import com.efkrdnz.magical.magic.SpaceRuleCategory;
-import com.efkrdnz.magical.magic.SpaceRuleChange;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -28,26 +28,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The boundary of a subspace: a vault of cold glass, wound as tight as the law written on it.
+ * The boundary of a subspace: a coordinate grid laid on the sphere, bent by every law written in it.
  *
- * <p>You are standing under an arch rather than inside a bubble. A ring runs round the wall at
- * head height and a bit, twelve ribs spring from it and climb, leaning, to an open eye of sky
- * straight overhead, and a second ring traces the floor where the wall meets the world you were
- * standing in. Six of the twelve carry a law: heavier, in the operation own colour, swelling into
- * a boss that bears its glyph. The other six pinch to an empty socket at the same height, so the
- * denominator is drawn as well as the numerator. Between all of it the pane is three percent.
- *
- * <p>Two geometric facts about that viewpoint decide everything, and the dome this replaces fell
- * foul of both. The domain is a sphere pinned to the caster body centre while the camera is at
- * their eyes, so the eye is {@code SubspaceVault.EYE_OFFSET} above the centre and nowhere else.
- * First: every sight line therefore runs along the surface normal, so the inverted Fresnel the old
- * wall was built on was a constant to ten decimal places and the wall was a flat seven percent
- * that moved blackstone by two values out of two hundred and fifty-five. Second: every meridian
- * plane contains the eye, so any member drawn up a meridian projects to an exactly straight line -
- * which is a tree trunk or a fence post, not architecture. Hence the twist.
- *
- * <p>Nothing moves except a ring where something crossed, a rib climbing once as its law is
- * written, and the wall fading up when it is raised.
+ * <p>Nothing about the grid is built here: the wall is one shell, and the shader draws the grid on
+ * it from the shell's own coordinates and the laws this domain carries on its vertices
+ * ({@link SubspaceGrid}). Gravity sags it, velocity sets how fast it flows round the wall, time
+ * flow the pace of the light climbing it, and a law that stops or holds a thing freezes the part
+ * of the grid it governs. What is built here are the ripples: one runs out from where something
+ * crossed the wall, and one from a law's own bearing as it is written.
  */
 public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEntity, SpaceSubspaceRenderer.State> {
 
@@ -60,12 +48,8 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
     private static final int RIPPLE_STEPS = 8;
     private static final int CATEGORIES = SpaceRuleCategory.values().length;
 
-    private static final float RING_HALF = (float) SubspaceVault.RING_HALF_DEGREES;
-    private static final float RIB_HALF = (float) SubspaceVault.RIB_HALF_DEGREES;
-    private static final float BOSS_HALF = (float) SubspaceVault.BOSS_HALF_DEGREES;
-    private static final float NOTCH_HALF_SWEEP = (float) SubspaceVault.NOTCH_HALF_SWEEP_DEGREES;
-    private static final float NOTCH_HALF_HEIGHT = (float) SubspaceVault.NOTCH_HALF_HEIGHT_DEGREES;
-    private static final float OCULUS_LATITUDE = (float) SubspaceVault.OCULUS_LATITUDE_DEGREES;
+    /** Where a law's ripple runs out from on its bearing, in degrees of latitude. */
+    private static final float LAW_RIPPLE_LATITUDE = 18.0F;
 
     public SpaceSubspaceRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -102,12 +86,13 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
 
         SubspaceLedger ledger = SubspaceLedger.of(entity.lawOrdinals());
         state.sealed = ledger.sealed();
-        state.gravity = ledger.gravityState();
         state.lawCount = ledger.lawCount();
         for (int slot = 0; slot < CATEGORIES; slot++) {
             state.change[slot] = ledger.change(slot);
+            state.codes[slot] = SubspaceGrid.code(ledger.change(slot));
             state.settle[slot] = entity.lawSettle01(slot, state.age);
         }
+        state.packed = SubspaceGrid.pack(state.codes, SubspaceGrid.footLevel(state.radius));
 
         // The camera, not the entity own position, decides everything about cost and about which
         // walls are emitted - a domain is the one effect in the mod you can stand inside.
@@ -128,7 +113,7 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
     public void render(State state, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         drawPane(state, poseStack, buffer);
-        drawVault(state, poseStack, buffer);
+        drawRipples(state, poseStack, buffer);
         poseStack.popPose();
         super.render(state, poseStack, buffer, packedLight);
     }
@@ -143,108 +128,58 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
         int segments = SubspaceLod.segments(state.rung);
         int rings = SubspaceLod.rings(state.rung);
         int flags = (state.sealed ? 1 : 0) | (state.inside ? 0 : 2);
-        // The phase carries where the wall meets the floor, so the skirt can stand on it: a quarter
-        // of the footprint's depth below the centre, in the shell own height.
-        float foot = (float) (SubspaceVault.FOOTPRINT_DROP / Math.max(1.0F, radius)) * 4.0F;
-        int packed = MagicVertex.pack(SubspaceKind.MEMBRANE, sunStep(state), flags, foot, 0, 0);
+        SubspaceGrid.Packed laws = state.packed;
+        // The laws ride on every vertex: the colour carries eight of them, the phase, seed and mode
+        // the other four and the depth of the floor (SubspaceGrid).
+        int packed = MagicVertex.pack(SubspaceKind.MEMBRANE, sunStep(state), flags,
+                laws.phase() / 255.0F, laws.seed(), laws.mode());
 
         if (state.inside) {
-            emit(consumer, poseStack, FxMesh.globeInverted(segments, rings), radius, SubspaceOptics.BODY, state.opacity, packed);
+            emit(consumer, poseStack, FxMesh.globeInverted(segments, rings), radius, laws.rgb(), state.opacity, packed);
             return;
         }
         // Far wall first: the blend is premultiplied and the type does not sort, so emission order
         // is the depth order, and it is already correct without a single comparison.
         int far = Math.min(SubspaceLod.RUNGS - 1, state.rung + 2);
         emit(consumer, poseStack, FxMesh.globeInverted(SubspaceLod.segments(far), SubspaceLod.rings(far)),
-                radius, SubspaceOptics.BODY, state.opacity, packed);
-        emit(consumer, poseStack, FxMesh.globe(segments, rings), radius, SubspaceOptics.BODY, state.opacity, packed);
-    }
-
-    /** Everything built on the wall, on the render type that has no front and no back. */
-    private void drawVault(State state, PoseStack poseStack, MultiBufferSource buffer) {
-        VertexConsumer consumer = DeferredWorldShaders.buffer(buffer, MagicalFxRenderTypes.subspaceMark());
-        int lift = sunStep(state);
-        float radius = state.radius;
-        int segments = SubspaceLod.segments(state.rung);
-        float spring = (float) SubspaceVault.springLatitudeDegrees(radius);
-        float foot = (float) SubspaceVault.footprintLatitudeDegrees(radius);
-
-        // Where the wall meets the world. Everything below this is behind the floor and the depth
-        // test has already removed it, so this ring is the one place the two actually touch - and
-        // it is the only reading a player looking down ever gets.
-        emit(consumer, poseStack, FxMesh.shellBand(segments, foot, RING_HALF, 360.0F), radius,
-                SubspaceOptics.GLAZE, state.opacity,
-                MagicVertex.pack(SubspaceKind.FOOT, lift, state.gravity, 0.0F, 0, 0));
-
-        // The course the ribs spring from, and gravity read a second time: level is one course,
-        // inverted winds the other way and lights from beneath, dissolved breaks into dashes.
-        emit(consumer, poseStack, FxMesh.shellBand(segments, spring, RING_HALF, 360.0F), radius,
-                SubspaceOptics.GLAZE, state.opacity,
-                MagicVertex.pack(SubspaceKind.SPRING, lift, state.gravity, 0.0F, 0, 0));
-
-        emit(consumer, poseStack, FxMesh.shellBand(segments, OCULUS_LATITUDE, RING_HALF, 360.0F), radius,
-                SubspaceOptics.GLAZE, state.opacity,
-                MagicVertex.pack(SubspaceKind.OCULUS, lift, 0, 0.0F, 0, 0));
-
-        drawRibs(state, poseStack, consumer, lift, spring);
-        drawRipples(state, poseStack, consumer, lift);
+                radius, laws.rgb(), state.opacity, packed);
+        emit(consumer, poseStack, FxMesh.globe(segments, rings), radius, laws.rgb(), state.opacity, packed);
     }
 
     /**
-     * The twelve. Each one springs from the course at the bearing its category owns and winds up to
-     * the oculus; a written law makes its rib heavier, colours both of its lips and hangs a boss on
-     * it, and an unwritten one leaves a socket at the same height so the count has a denominator.
+     * The only things on the wall that are meshes of their own: a ring running out from where
+     * something crossed it, and one from a law's own bearing for as long as it is being written.
      */
-    private void drawRibs(State state, PoseStack poseStack, VertexConsumer consumer, int lift, float spring) {
-        float radius = state.radius;
-        // A domain that has been turned upside down is wound the other way, which is a thing you can
-        // see in the silhouette from any distance - unlike a mirrored line, which would be buried.
-        float twist = (float) SubspaceVault.twist(state.lawCount)
-                * (state.gravity == SubspaceLedger.GRAVITY_FLIP ? -1.0F : 1.0F);
-        int rings = Math.max(8, SubspaceLod.rings(state.rung) * 3 / 4);
-        float[] rib = FxMesh.shellHelix(rings, RIB_HALF, spring, OCULUS_LATITUDE, twist);
-        float[] notch = FxMesh.shellMeridian(2, NOTCH_HALF_SWEEP, -NOTCH_HALF_HEIGHT, NOTCH_HALF_HEIGHT);
-        float[] boss = FxMesh.shellBand(2, 0.0F, BOSS_HALF, BOSS_HALF * 2.0F);
-        float bossLatitude = (float) SubspaceVault.bossLatitudeDegrees(radius);
-        int inverted = state.gravity == SubspaceLedger.GRAVITY_FLIP ? 2 : 0;
-
+    private void drawRipples(State state, PoseStack poseStack, MultiBufferSource buffer) {
+        VertexConsumer consumer = DeferredWorldShaders.buffer(buffer, MagicalFxRenderTypes.subspaceMark());
+        int lift = sunStep(state);
+        for (int slot = 0; slot < SubspaceCrossings.SLOTS; slot++) {
+            float phase = state.ripplePhase[slot];
+            if (phase >= 0.0F) {
+                ripple(consumer, poseStack, state, lift, phase, state.rippleBearing[slot], state.rippleLatitude[slot],
+                        SubspaceOptics.BURNISH);
+            }
+        }
         for (int slot = 0; slot < CATEGORIES; slot++) {
             int change = state.change[slot];
-            boolean lit = change >= 0;
-            int rgb = lit ? HudPalette.change(SpaceRuleChange.values()[change]) : SubspaceOptics.GLAZE;
-            float bearing = (float) SubspaceLedger.slotBearingDegrees(slot);
-            float settle = lit ? state.settle[slot] : 1.0F;
-
-            place(consumer, poseStack, notch, radius, bearing, spring, rgb, state.opacity,
-                    MagicVertex.pack(SubspaceKind.NOTCH, lift, lit ? 1 : 0, 1.0F, 0, 0));
-            place(consumer, poseStack, rib, radius, bearing, 0.0F, rgb, state.opacity,
-                    MagicVertex.pack(SubspaceKind.RIB, lift, (lit ? 1 : 0) | inverted, settle, 0, 0));
-            if (lit) {
-                place(consumer, poseStack, boss, radius,
-                        (float) SubspaceVault.bossBearingDegrees(slot, radius, state.lawCount), bossLatitude,
-                        rgb, state.opacity, MagicVertex.pack(SubspaceKind.BOSS, lift, change, settle, 0, 0));
+            float settle = state.settle[slot];
+            if (change >= 0 && settle < 1.0F) {
+                ripple(consumer, poseStack, state, lift, settle, (float) SubspaceLedger.slotBearingDegrees(slot),
+                        LAW_RIPPLE_LATITUDE, HudPalette.change(SpaceRuleChange.values()[change]));
             }
         }
     }
 
-    /** The only moving part in the domain, and it moves only because something happened. */
-    private void drawRipples(State state, PoseStack poseStack, VertexConsumer consumer, int lift) {
-        for (int slot = 0; slot < SubspaceCrossings.SLOTS; slot++) {
-            float phase = state.ripplePhase[slot];
-            if (phase < 0.0F) {
-                continue;
-            }
-            // Quantised so the ring is one of eight cached meshes rather than a rebuild per frame.
-            int step = Math.min(RIPPLE_STEPS - 1, (int) (phase * RIPPLE_STEPS));
-            float reach = RIPPLE_REACH * (step + 0.5F) / RIPPLE_STEPS;
-            float[] ring = FxMesh.shellBand(20, 90.0F - reach, RIPPLE_HALF_WIDTH, 360.0F);
-            // The ring is built round the north pole, so swinging the pole onto the crossing takes
-            // the same two rotations everything else here uses.
-            place(consumer, poseStack, ring, state.radius,
-                    state.rippleBearing[slot], state.rippleLatitude[slot] - 90.0F,
-                    SubspaceOptics.BURNISH, state.opacity,
-                    MagicVertex.pack(SubspaceKind.RIPPLE, lift, 0, phase, 0, 0));
-        }
+    private void ripple(VertexConsumer consumer, PoseStack poseStack, State state, int lift, float phase,
+            float bearing, float latitude, int rgb) {
+        // Quantised so the ring is one of eight cached meshes rather than a rebuild per frame.
+        int step = Math.min(RIPPLE_STEPS - 1, (int) (phase * RIPPLE_STEPS));
+        float reach = RIPPLE_REACH * (step + 0.5F) / RIPPLE_STEPS;
+        float[] ring = FxMesh.shellBand(20, 90.0F - reach, RIPPLE_HALF_WIDTH, 360.0F);
+        // The ring is built round the north pole, so swinging the pole onto the point takes the
+        // same two rotations everything else here uses.
+        place(consumer, poseStack, ring, state.radius, bearing, latitude - 90.0F, rgb, state.opacity,
+                MagicVertex.pack(SubspaceKind.RIPPLE, lift, 0, phase, 0, 0));
     }
 
     /**
@@ -283,8 +218,9 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
         private int lawCount;
         private boolean inside;
         private boolean sealed;
-        private int gravity;
         private final int[] change = new int[CATEGORIES];
+        private final int[] codes = new int[CATEGORIES];
+        private SubspaceGrid.Packed packed = SubspaceGrid.pack(new int[CATEGORIES], 0);
         private final float[] settle = new float[CATEGORIES];
         private final float[] ripplePhase = new float[SubspaceCrossings.SLOTS];
         private final float[] rippleBearing = new float[SubspaceCrossings.SLOTS];

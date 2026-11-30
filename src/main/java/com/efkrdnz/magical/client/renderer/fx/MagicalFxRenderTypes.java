@@ -224,6 +224,7 @@ public final class MagicalFxRenderTypes {
             // Bytes, not vertices: 112 to a quad, and the worst case is 2560 quads of membrane.
             subspaceShell = RenderType.create("magical_subspace_shell", SUBSPACE_FORMAT, VertexFormat.Mode.QUADS, 393216, false, false,
                     base(SUBSPACE, false, true)
+                            .setShaderState(new com.efkrdnz.magical.client.renderer.space.SubspaceShaderState(SUBSPACE))
                             .setTransparencyState(PREMULTIPLIED_TRANSPARENCY)
                             .setCullState(RenderStateShard.CULL).createCompositeState(false));
         }
@@ -242,6 +243,7 @@ public final class MagicalFxRenderTypes {
         if (subspaceMark == null) {
             subspaceMark = RenderType.create("magical_subspace_mark", SUBSPACE_FORMAT, VertexFormat.Mode.QUADS, 65536, false, false,
                     base(SUBSPACE, false, true)
+                            .setShaderState(new com.efkrdnz.magical.client.renderer.space.SubspaceShaderState(SUBSPACE))
                             .setTransparencyState(PREMULTIPLIED_TRANSPARENCY).createCompositeState(false));
         }
         return subspaceMark;

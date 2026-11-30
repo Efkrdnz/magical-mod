@@ -126,22 +126,7 @@ class SubspaceLedgerTest {
         }
     }
 
-    /**
-     * A subspace is centred on its caster chest and raised where they stand, so its whole lower
-     * hemisphere is underground. Anything written down there is written for nobody, and the band
-     * that used to carry the laws sat below the horizon and was buried by the floor.
-     */
     @Test
-    @DisplayName("everything written on the wall is above the horizon, because the rest is buried")
-    void theWritingIsAboveGround() {
-        for (double radius : new double[] {5.0D, 8.0D, 12.0D, 16.0D}) {
-            double springing = SubspaceVault.springLatitudeDegrees(radius);
-            assertTrue(radius * Math.sin(Math.toRadians(springing)) > 0.90D,
-                    "the course the laws are counted on is underground at R=" + radius);
-        }
-    }
-
-        @Test
     @DisplayName("a nonsense ordinal on the wire is ignored rather than drawn")
     void aForgedOrdinalDrawsNothing() {
         int[] ops = noLaws();

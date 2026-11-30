@@ -69,18 +69,24 @@ class SubspaceShaderAssetsTest {
     }
 
     /**
-     * A subspace at rest is still. The old dome moved constantly - the shell pulsed, the bands
-     * counted up and down, the rings spun, the glints wandered - and constant motion with no
-     * meaning behind it is exactly what makes a thing look generated rather than made. Every
-     * animation the boundary has left is a one-shot the CPU drives through {@code phase01}, so the
-     * shader has no clock at all and cannot grow one without this failing.
+     * The grid flows, pulses and shivers as its laws say, off one clock the Java side wraps on
+     * {@link SubspaceGrid#TIME_WRAP}; the periods the shader divides it by have to be the ones the
+     * wrap was chosen to divide.
      */
     @Test
-    @DisplayName("the shader has no clock, because a domain at rest does not move")
-    void nothingAnimatesItself() throws IOException {
-        assertFalse(read(SHADER + ".fsh").contains("GameTime"), "the fragment shader found a clock");
-        assertFalse(read(SHADER + ".vsh").contains("GameTime"), "the vertex shader found a clock");
-        assertFalse(read(SHADER + ".json").contains("GameTime"), "the definition hands over a clock");
+    @DisplayName("the grid's clock is wrapped, and its periods are the ones the wrap divides")
+    void theClockIsWrapped() throws IOException {
+        // The grid moves, and everything that moves is a whole number of cycles over the wrap the
+        // Java side applies, so the clock is handed in already wrapped and never read raw.
+        for (String stage : new String[] {".fsh", ".vsh", ".json"}) {
+            assertFalse(read(SHADER + stage).contains("GameTime"), "the " + stage + " reads the raw game clock");
+        }
+        assertTrue(read(SHADER + ".json").contains("\"SubspaceTime\""), "the definition never declares the wrapped clock");
+        String fragment = read(SHADER + ".fsh");
+        assertTrue(fragment.contains("const float FLOW_PERIOD = " + SubspaceGrid.FLOW_PERIOD + ".0;"), "the flow period drifted");
+        assertTrue(fragment.contains("const float PULSE_PERIOD = " + SubspaceGrid.PULSE_PERIOD + ".0;"), "the pulse period drifted");
+        assertTrue(fragment.contains("const float JITTER_PERIOD = " + SubspaceGrid.JITTER_PERIOD + ".0;"), "the jitter period drifted");
+        assertTrue(fragment.contains("const float JITTER_FRAMES = " + SubspaceGrid.JITTER_FRAMES + ".0;"), "the jitter frames drifted");
     }
 
     @Test

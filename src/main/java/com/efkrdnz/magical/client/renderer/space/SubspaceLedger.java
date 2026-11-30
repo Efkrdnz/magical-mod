@@ -27,7 +27,7 @@ public final class SubspaceLedger {
     public static final int GRAVITY_ZERO = 2;
 
     /** Degrees between one slot's centre and the next. */
-    public static final double SLOT_PITCH_DEGREES = SubspaceVault.RIB_PITCH_DEGREES;
+    public static final double SLOT_PITCH_DEGREES = 30.0;
     private static final SpaceRuleCategory[] CATEGORIES = SpaceRuleCategory.values();
     private static final SpaceRuleOperation[] OPERATIONS = SpaceRuleOperation.values();
 

@@ -21,7 +21,7 @@ package com.efkrdnz.magical.client.renderer.space;
  *
  * <p>which is {@link #chamferFloor(int)}: fifty-seven levels of two hundred and fifty-five in the
  * worst channel against the worst background in the game, proved rather than sampled, and pinned
- * by {@code SubspaceVaultTest}. That is the number the old wall got three on.
+ * by {@code SubspaceOpticsTest}. That is the number the old wall got three on.
  *
  * <p>The Fresnel is kept, and only on the branch where it was always right: from outside, the
  * impact parameter genuinely sweeps the disc, the limb genuinely is where a silhouette lives, and
@@ -30,12 +30,8 @@ package com.efkrdnz.magical.client.renderer.space;
 public final class SubspaceOptics {
 
     /**
-     * The pane, looking through it from inside.
-     *
-     * <p>Three percent: six levels of cold slate over daylight sand, at the floor of what an eye
-     * detects, and less than half what the wall it replaces laid over the entire frame. It carries
-     * no reading whatever and it is not supposed to - it is the difference between a world and a
-     * world held under glass.
+     * The pane, looking through it from inside: a tint that carries no reading. The grid carries
+     * the reading.
      */
     public static final double A_PANE = 0.030;
     /** The one law allowed to thicken the wall, because a seal is a wall you cannot pass. */
@@ -48,51 +44,67 @@ public final class SubspaceOptics {
     public static final double K_LIMB = 3.0;
     public static final double K_SEALED = 2.4;
 
-    /** The darkening lip of every stroke, and the lightening one. See the class note. */
+    /** The darkening lip of a ripple, and the lightening one. See the class note. */
     public static final double A_SHADOW = 0.62;
     public static final double A_HIGHLIGHT = 0.52;
-    /**
-     * The arris between the two lips, in pixels.
-     *
-     * <p>Measured in the same screen-space derivative the stroke is, so the two blow up together at
-     * grazing incidence and the chamfer can never flatten into one mid-blue line - which is the one
-     * real hazard in the whole idea, designed out rather than tuned around.
-     */
+    /** The arris between the two lips, in pixels, measured in the same derivative as the stroke. */
     public static final double ARRIS_PIXELS = 1.2;
     /** How much solid lip a stroke must keep either side of the arris, or the two average out. */
     public static final double MIN_LIP_PIXELS = 1.5;
-
-/**
-     * Stroke widths in pixels, all of them wide enough to hold two lips and an arris.
-     *
-     * <p>Every one of these went up by about a sixth after the first capture: the arithmetic said
-     * a five-pixel stroke clears fifty-seven levels against any background and that is true, but a
-     * five-pixel line thirty blocks away on a bright sky is a thread, and a wall you have to look
-     * for is the failure this was rebuilt to fix. The plinth is the heaviest because it is the only
-     * member in the lower half of the frame and because a plinth carries a wall.
-     */
-    public static final double PX_RIB = 6.2;
-    /** A rib carrying a law is half again as heavy, which is the cue that survives at any distance. */
-    public static final double RIB_LIT_GAIN = 1.34;
-    public static final double PX_SPRING = 6.2;
-    public static final double PX_FOOT = 7.0;
-    public static final double PX_OCULUS = 6.0;
-    public static final double PX_NOTCH = 6.0;
-    public static final double PX_GLYPH = 6.6;
+    /** A ripple running out from a crossing, in pixels. */
     public static final double PX_RIPPLE = 6.0;
 
-    /** How much an unwritten slot is held back by, so an empty socket is drawn and not just absent. */
-    public static final double NOTCH_DIM = 0.72;
-    /** The panel a law glyph is embossed on, so the glyph has ground of its own to sit against. */
-    public static final double BOSS_LIFT = 0.060;
-    /** Where the medallion a glyph sits in is rimmed, as a fraction of its half-width. */
-    public static final double BOSS_RIM = 0.86;
+    /**
+     * The grid: meridians round the wall and parallels up it, every fourth one a major line.
+     * The counts are whole numbers because a meridian count that is not would leave a seam at
+     * the bearing where the mesh closes; a pressure law changes them by whole factors for the
+     * same reason.
+     */
+    public static final double MERIDIANS = 24.0;
+    public static final double PARALLELS = 24.0;
+    public static final double MAJOR_EVERY = 4.0;
+    /** A grid line, in pixels, and a major one; each is cut out of a dark outline wider by this. */
+    public static final double PX_LINE = 1.6;
+    public static final double PX_MAJOR = 2.6;
+    public static final double PX_OUTLINE = 2.2;
+    /**
+     * A line is a light core inside a dark outline, so it reads over noon sky and over night
+     * terrain alike: whichever the background defeats, the other carries.
+     */
+    public static final double A_LINE = 0.50;
+    public static final double A_MAJOR = 0.72;
+    public static final double A_OUTLINE = 0.30;
+    /** How much light a line carries on top of its colour, before the ceiling. */
+    public static final double LINE_GLOW = 0.55;
+    /**
+     * Below this cosine of latitude the meridians fade, because they all meet at the pole and a
+     * hundred lines converging on one point is a solid smear, not a grid.
+     */
+    public static final double POLE_FADE_COS = 0.24;
+    /** How far a warp has to move a line before it is drawn in the warp colour, in radians. */
+    public static final double WARP_TINT_AT = 0.18;
+
+    /** Where the pane stops, as the height the shader reads back off the shell. */
+    public static final double APERTURE_SIN = Math.sin(Math.toRadians(78.0));
 
     /**
-     * The skirt: a curtain of haze where the wall stands on the world, gone by the springing
-     * course. It is a function of height on the shell and of nothing else, so the inside branch
-     * can carry it - and it is what turns the world beyond the wall into a distance, which is the
-     * whole of what makes the inside read as a space of its own and not a cage of lines.
+     * Light is clamped before it is added, so no stack of strokes can reach white.
+     */
+    public static final double GLOW_CEILING = 0.30;
+    public static final double GLOW_KNEE = 3.0;
+    /** How much of a stroke own colour is mixed into the light in its groove. */
+    public static final double GLOW_TINT = 0.45;
+    /**
+     * The floor under a screen-space derivative. At the limb a shell's parameters stop changing
+     * across a pixel and an antialiased stroke divides by the derivative; without this the rim
+     * grows a ring of fireflies.
+     */
+    public static final double MIN_GRAD = 1.0e-4;
+
+    /**
+     * The skirt: a curtain of haze where the wall stands on the world, gone by the time it has
+     * climbed a little way, which turns everything past the wall into a distance. A function of
+     * height on the shell and of nothing else.
      */
     public static final double A_SKIRT = 0.28;
     /** How fast the skirt thins, per unit of sine-latitude above the footprint. */
@@ -100,51 +112,20 @@ public final class SubspaceOptics {
     /** The light hugging the footprint, where the curtain is thickest. */
     public static final double SKIRT_GLOW = 0.5;
 
-    /**
-     * The stars set in the pane. Fixed on the shell - nothing moves - and laid on a grid in three
-     * dimensions rather than in bearing and height, so they do not crowd toward the oculus.
-     */
-    public static final double STAR_GRID = 40.0;
-    /** The share of grid cells that hold a star. */
-    public static final double STAR_CHANCE = 0.12;
-    public static final double PX_STAR = 2.4;
-    public static final double A_STAR = 0.62;
-
-    /** Where the pane stops, as the height the shader reads back off the shell. */
-    public static final double APERTURE_SIN = Math.sin(Math.toRadians(SubspaceVault.OCULUS_LATITUDE_DEGREES));
-    /** How many dashes a dissolved-gravity ring breaks into, right round the wall. */
-    public static final double DASH_CYCLES = 72.0;
-
-    /**
-     * Light is clamped before it is added, so no stack of strokes can reach white.
-     *
-     * <p>The knee sets how fast a stroke reaches that ceiling; at noon a line arrives with only
-     * {@code SubspaceSun.DAY_LIFT} of lift, and at a knee of one that came out as the same grey for
-     * every law in the domain.
-     */
-    public static final double GLOW_CEILING = 0.30;
-    public static final double GLOW_KNEE = 3.0;
-    /** How much of a stroke own colour is mixed into the light in its groove. */
-    public static final double GLOW_TINT = 0.45;
-    /** The softness of the lighting term across a glyph stroke, in signed-distance gradient. */
-    public static final double GLYPH_LIGHT_SPREAD = 0.35;
-    /**
-     * The floor under a screen-space derivative. Exactly at the limb a shell parameters stop
-     * changing across a pixel, {@code fwidth} collapses toward zero and an antialiased stroke
-     * divides by it; without this the rim grows a ring of fireflies.
-     */
-    public static final double MIN_GRAD = 1.0e-4;
-
     /** The wall own colour: a cold slate that darkens daylight instead of whitening it. */
     public static final int BODY = 0x121A26;
-    /** The lit lip. Cold and near-white, and the reason the guaranteed floor is as high as it is. */
+    /** The lit lip of a ripple. */
     public static final int GLAZE = 0xDCEBFF;
     /** The light in the groove of a stroke the sun has caught. */
     public static final int BURNISH = 0x57BCFF;
     /** The skirt: a cold mist, paler than the sky it hangs in front of. */
     public static final int HAZE = 0xA9C8F0;
-
-    private SubspaceOptics() {}
+    /** A grid line at rest. */
+    public static final int GRID = 0xA8DCFF;
+    /** A grid line a law has dragged out of place. */
+    public static final int WARP = 0xC58BFF;
+    /** The grid of a domain whose gravity has been turned upside down. */
+    public static final int INVERTED = 0xFF8AA8;
 
     /** What the pane takes out of the world, from inside, at every angle, because there is only one. */
     public static double paneAlpha(boolean sealed) {
