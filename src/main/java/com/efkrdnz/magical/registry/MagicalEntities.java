@@ -228,7 +228,6 @@ public final class MagicalEntities {
                     .updateInterval(20)
                     .build(key("tower_aura")));
 
-    /** A magical altar's impossible heart; {@code Size} in the summon NBT scales it (UnstableCoreEntity). */
     /** The Lacuna's globe: a room that is enormous inside, because everything in it is shrunk (LacunaGlobeEntity). */
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity>> LACUNA_GLOBE = ENTITY_TYPES.register(
             "lacuna_globe",
@@ -238,6 +237,25 @@ public final class MagicalEntities {
                     .clientTrackingRange(16)
                     .updateInterval(20)
                     .build(key("lacuna_globe")));
+    /** The Lacuna: a hole in the world that fights in its own globe at half its size (LacunaEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.boss.lacuna.LacunaEntity>> LACUNA = ENTITY_TYPES.register(
+            "lacuna",
+            () -> EntityType.Builder.<com.efkrdnz.magical.boss.lacuna.LacunaEntity>of(com.efkrdnz.magical.boss.lacuna.LacunaEntity::new, MobCategory.MONSTER)
+                    .sized(2.4F, 2.4F)
+                    .eyeHeight(1.2F)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .build(key("lacuna")));
+    /** A real block the Lacuna drops into its globe: a monolith to a shrunk eye (LacunaMonolithEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.boss.lacuna.LacunaMonolithEntity>> LACUNA_MONOLITH = ENTITY_TYPES.register(
+            "lacuna_monolith",
+            () -> EntityType.Builder.<com.efkrdnz.magical.boss.lacuna.LacunaMonolithEntity>of(com.efkrdnz.magical.boss.lacuna.LacunaMonolithEntity::new, MobCategory.MISC)
+                    .sized(0.98F, 0.98F)
+                    .noSummon()
+                    .clientTrackingRange(16)
+                    .build(key("lacuna_monolith")));
+
+    /** A magical altar's impossible heart; {@code Size} in the summon NBT scales it (UnstableCoreEntity). */
 
     public static final DeferredHolder<EntityType<?>, EntityType<UnstableCoreEntity>> UNSTABLE_CORE = ENTITY_TYPES.register(
             "unstable_core",

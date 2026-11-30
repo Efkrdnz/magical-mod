@@ -251,6 +251,8 @@ public final class MagicalClientEvents {
         event.registerEntityRenderer(MagicalEntities.TOWER_AURA.get(), TowerAuraRenderer::new);
         event.registerEntityRenderer(MagicalEntities.UNSTABLE_CORE.get(), com.efkrdnz.magical.client.renderer.unstable.UnstableCoreRenderer::new);
         event.registerEntityRenderer(MagicalEntities.LACUNA_GLOBE.get(), com.efkrdnz.magical.client.renderer.lacuna.LacunaGlobeRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.LACUNA.get(), com.efkrdnz.magical.client.renderer.lacuna.LacunaRenderer::new);
+        event.registerEntityRenderer(MagicalEntities.LACUNA_MONOLITH.get(), com.efkrdnz.magical.client.renderer.lacuna.LacunaMonolithRenderer::new);
         event.registerEntityRenderer(MagicalEntities.RIFT_SHARD.get(), com.efkrdnz.magical.client.renderer.rift.RiftShardRenderer::new);
         event.registerEntityRenderer(MagicalEntities.CONFLUENCE.get(), com.efkrdnz.magical.client.renderer.confluence.ConfluenceRenderer::new);
         event.registerEntityRenderer(MagicalEntities.MAGIC_EXPLOSION.get(), com.efkrdnz.magical.client.renderer.blast.MagicExplosionRenderer::new);

@@ -42,6 +42,12 @@ public final class LacunaGlobeEntity extends Entity {
     private static final EntityDataAccessor<Integer> RADIUS = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> FACTOR = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> FORMED = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> CRACK = SynchedEntityData.defineId(LacunaGlobeEntity.class, EntityDataSerializers.FLOAT);
+
+    /** A body with this tag is let in whole and never shrunk: the Lacuna's intrusions. */
+    public static final String WHOLE_TAG = "magical_lacuna_whole";
+    /** Ticks a bound globe waits with no player in it before it gives up the fight. */
+    public static final int EMPTY_GRACE = 600;
 
     /** Cells taken a tick while the room is being made. */
     public static final int CARVE_BUDGET = 256;
@@ -60,6 +66,11 @@ public final class LacunaGlobeEntity extends Entity {
     private int nextSweep;
     private final Set<UUID> held = new HashSet<>();
     private boolean closed;
+    private UUID keeper;
+    private final Set<UUID> intrusions = new HashSet<>();
+    private int ending = -1;
+    private double endingFrom = Diminution.GLOBE;
+    private int empty;
 
     public LacunaGlobeEntity(EntityType<? extends LacunaGlobeEntity> type, Level level) {
         super(type, level);
@@ -81,6 +92,54 @@ public final class LacunaGlobeEntity extends Entity {
         return globe;
     }
 
+    /** The globe standing in this body's level that has taken it, or null. */
+    public static LacunaGlobeEntity holding(LivingEntity body) {
+        for (LacunaGlobeEntity globe : LIVE) {
+            if (globe.level() == body.level() && globe.holds(body.getUUID())) {
+                return globe;
+            }
+        }
+        return null;
+    }
+
+    /** Whether a body keeps its own size in a globe: the Lacuna itself and what it let in whole. */
+    public static boolean keepsItsSize(LivingEntity body) {
+        return body instanceof LacunaEntity || body.getTags().contains(WHOLE_TAG);
+    }
+
+    /** Binds the globe to the Lacuna fighting in it: it stands as long as that fight does. */
+    public void bind(LacunaEntity lacuna) {
+        keeper = lacuna.getUUID();
+    }
+
+    /** Something the Lacuna let in, taken away again when the globe closes. */
+    public void intrude(Entity entity) {
+        intrusions.add(entity.getUUID());
+    }
+
+    /** How cracked the wall is, 0 whole to 1 about to break. */
+    public float crack() {
+        return entityData.get(CRACK);
+    }
+
+    /** Whether the globe is ending: cracking, then growing everyone back. */
+    public boolean ending() {
+        return ending >= 0;
+    }
+
+    /** Starts the end: the wall cracks, everyone grows back whole, and then the ground comes back. */
+    public void shatter() {
+        if (ending < 0 && !closed) {
+            ending = 0;
+            endingFrom = factor();
+        }
+    }
+
+    /** Every body this globe has taken. */
+    public Set<UUID> held() {
+        return java.util.Collections.unmodifiableSet(held);
+    }
+
     /** Every globe standing on this server. */
     public static Set<LacunaGlobeEntity> live() {
         return LIVE;
@@ -91,6 +150,7 @@ public final class LacunaGlobeEntity extends Entity {
         builder.define(RADIUS, GlobeShape.DEFAULT);
         builder.define(FACTOR, (float) Diminution.GLOBE);
         builder.define(FORMED, false);
+        builder.define(CRACK, 0.0F);
     }
 
     public GlobeShape shape() {
@@ -145,11 +205,61 @@ public final class LacunaGlobeEntity extends Entity {
         if (!formed()) {
             carve(level);
         }
+        if (ending >= 0) {
+            tickEnding(level);
+            if (closed) {
+                return;
+            }
+        }
         if (tickCount % 2 == 0) {
             hold(level);
         }
-        if (tickCount > MAX_LIFE) {
+        if (keeper != null) {
+            if (ending < 0 && !(level.getEntity(keeper) instanceof LacunaEntity lacuna && lacuna.isAlive())) {
+                // The Lacuna went some way other than falling (a command, a reset): nothing to crack.
+                close();
+                return;
+            }
+            boolean anyone = held.stream().anyMatch(id -> level.getEntity(id) instanceof ServerPlayer player && player.isAlive());
+            empty = anyone || !formed() ? 0 : empty + 1;
+            if (empty > EMPTY_GRACE) {
+                close();
+            }
+        } else if (tickCount > MAX_LIFE) {
             close();
+        }
+    }
+
+    private void tickEnding(ServerLevel level) {
+        ending++;
+        entityData.set(CRACK, (float) Ending.crack(ending));
+        if (ending == Ending.CRACK) {
+            clearOfTheWall(level);
+            level.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.GLASS_BREAK,
+                    net.minecraft.sounds.SoundSource.HOSTILE, 4.0F, 0.5F);
+        }
+        setFactor(Ending.factorAt(endingFrom, ending));
+        if (Ending.done(ending)) {
+            close();
+        }
+    }
+
+    /** Moves every held body far enough from the shell that a whole body grows into the room, not the wall. */
+    private void clearOfTheWall(ServerLevel level) {
+        double floorY = getY() + shape().floorOffset() + 0.5D;
+        double keep = Math.max(1.0D, radius() * 0.6D - Ending.WALL_CLEARANCE);
+        for (UUID id : held) {
+            if (!(level.getEntity(id) instanceof LivingEntity body)) {
+                continue;
+            }
+            double dx = body.getX() - getX();
+            double dz = body.getZ() - getZ();
+            double across = Math.sqrt(dx * dx + dz * dz);
+            if (across <= keep) {
+                continue;
+            }
+            double k = keep / across;
+            body.teleportTo(getX() + dx * k, Math.max(floorY, body.getY()), getZ() + dz * k);
         }
     }
 
@@ -205,7 +315,7 @@ public final class LacunaGlobeEntity extends Entity {
         double factor = factor();
         Set<UUID> inside = new HashSet<>();
         for (LivingEntity body : Bodies.of(level, LivingEntity.class, box, LivingEntity::isAlive)) {
-            if (!holds(body.position().add(0.0D, 0.01D, 0.0D))) {
+            if (keepsItsSize(body) || !holds(body.position().add(0.0D, 0.01D, 0.0D))) {
                 continue;
             }
             inside.add(body.getUUID());
@@ -227,6 +337,7 @@ public final class LacunaGlobeEntity extends Entity {
                 DiminutionService.clear(living);
                 if (living instanceof ServerPlayer player) {
                     player.removeData(MagicalAttachments.LACUNA_RETURN);
+                    LacunaSpells.forget(id);
                 }
             }
             // A body the level cannot find has logged out or died; the login sets it right.
@@ -261,7 +372,18 @@ public final class LacunaGlobeEntity extends Entity {
                 }
             }
         }
+        for (UUID id : intrusions) {
+            Entity intruder = level.getEntity(id);
+            if (intruder != null) {
+                intruder.discard();
+            }
+        }
+        intrusions.clear();
+        held.forEach(LacunaSpells::forget);
         held.clear();
+        if (keeper != null && level.getEntity(keeper) instanceof LacunaEntity lacuna && lacuna.isAlive()) {
+            lacuna.discard();
+        }
     }
 
     @Override

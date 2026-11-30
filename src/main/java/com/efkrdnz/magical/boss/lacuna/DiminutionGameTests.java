@@ -108,4 +108,65 @@ public final class DiminutionGameTests {
             helper.succeed();
         });
     }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 200, batch = "lacuna_boss_1")
+    public static void theLacunaRaisesItsGlobeLetsInWholeThingsAndCracksItWhenItFalls(GameTestHelper helper) {
+        BlockPos ground = BlockPos.containing(GameTestPlayers.onFloor(helper, new BlockPos(2, 2, 2))).below();
+        ServerPlayer[] made = new ServerPlayer[1];
+        LacunaEntity[] boss = new LacunaEntity[1];
+        net.minecraft.world.entity.LivingEntity[] kaiju = new net.minecraft.world.entity.LivingEntity[1];
+        helper.runAtTickTime(3, () -> {
+            made[0] = GameTestPlayers.another(helper, new BlockPos(2, 2, 2), "lacuna-boss-test");
+            LacunaEntity lacuna = com.efkrdnz.magical.registry.MagicalEntities.LACUNA.get().create(helper.getLevel(),
+                    net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            lacuna.setGlobeRadius(GlobeShape.SMALLEST);
+            lacuna.setPos(ground.getX() + 0.5D, ground.getY() + 1.0D, ground.getZ() + 0.5D);
+            helper.getLevel().addFreshEntity(lacuna);
+            boss[0] = lacuna;
+        });
+        helper.runAtTickTime(70, () -> {
+            LacunaEntity lacuna = boss[0];
+            LacunaGlobeEntity globe = lacuna.globe();
+            helper.assertTrue(globe != null && globe.formed(), "the Lacuna raised no globe");
+            helper.assertTrue(Math.abs(DiminutionService.factor(lacuna) - LacunaEntity.SIZE) < 1.0E-4, "the Lacuna is not its own size");
+            helper.assertTrue(Math.abs(DiminutionService.factor(made[0]) - Diminution.GLOBE) < 1.0E-4, "the player is not shrunk");
+            helper.assertTrue(!lacuna.hurtServer(helper.getLevel(), helper.getLevel().damageSources().fall(), 50.0F), "a fall hurt a hole in the world");
+            lacuna.force(LacunaPattern.Move.KAIJU);
+        });
+        helper.runAtTickTime(74, () -> {
+            java.util.List<net.minecraft.world.entity.monster.Husk> whole = com.efkrdnz.magical.magic.service.Bodies.of(helper.getLevel(),
+                    net.minecraft.world.entity.monster.Husk.class, boss[0].globe().getBoundingBox().inflate(6.0D),
+                    h -> h.getTags().contains(LacunaGlobeEntity.WHOLE_TAG));
+            helper.assertTrue(whole.size() == 1, "no kaiju was let in");
+            kaiju[0] = whole.get(0);
+            helper.assertTrue(DiminutionService.factor(kaiju[0]) == Diminution.WHOLE, "the kaiju was shrunk");
+            boss[0].kill(helper.getLevel());
+            helper.assertTrue(boss[0].globe().ending(), "the globe did not start to crack");
+        });
+        helper.runAtTickTime(74 + Ending.LENGTH + 4, () -> {
+            helper.assertTrue(boss[0].globe().isRemoved() && !LacunaGlobeEntity.live().contains(boss[0].globe()), "the globe outlived its Lacuna");
+            helper.assertTrue(DiminutionService.factor(made[0]) == Diminution.WHOLE, "the player was not grown back");
+            helper.assertTrue(kaiju[0].isRemoved(), "the kaiju outlived the globe");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "lacuna_boss_2")
+    public static void aMonolithCrushesWhatItLandsOnAndStands(GameTestHelper helper) {
+        Husk husk = helper.spawn(EntityType.HUSK, new BlockPos(2, 2, 2));
+        husk.setNoAi(true);
+        // A husk with no AI hangs where it is put, so it is put on the floor.
+        net.minecraft.world.phys.Vec3 floor = GameTestPlayers.onFloor(helper, new BlockPos(2, 2, 2));
+        husk.setPos(floor.x, floor.y, floor.z);
+        net.minecraft.world.phys.Vec3 at = floor.add(0.0D, 3.5D, 0.0D);
+        LacunaMonolithEntity monolith = LacunaMonolithEntity.drop(helper.getLevel(), at,
+                net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), null);
+        helper.runAtTickTime(40, () -> {
+            helper.assertTrue(monolith.landed() && monolith.isAlive(), "the monolith did not land and stand");
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth() - LacunaMonolithEntity.CRUSH * 0.5F, "the monolith crushed nothing");
+            helper.assertTrue(monolith.canBeCollidedWith(), "a standing monolith is no obstacle");
+            monolith.discard();
+            helper.succeed();
+        });
+    }
 }

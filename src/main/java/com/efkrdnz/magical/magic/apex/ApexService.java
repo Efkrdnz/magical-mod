@@ -42,7 +42,9 @@ public final class ApexService {
         // isDream, not the dimension alone: it is the same test in the game, and it also knows a game
         // test's plots, which stand in the test level because the test server drops the dream dimension
         if (DreamService.isDream(caster)
-                || caster.level().dimension().equals(SpacePocketService.POCKET_DIMENSION)) {
+                || caster.level().dimension().equals(SpacePocketService.POCKET_DIMENSION)
+                // A landscape-scale cast in a room an eighth of the world's size would take the room.
+                || com.efkrdnz.magical.boss.lacuna.LacunaGlobeEntity.holding(caster) != null) {
             tell(caster, "message.magical.apex.not_here");
             return false;
         }

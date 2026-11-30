@@ -64,7 +64,7 @@ public final class MagicSinService {
         }
 
         MagicSkillResolvedStats adjusted = new MagicSkillResolvedStats(stats.definition(), stats.tuning(), damage, stats.speed(), size, mana, cooldown, stats.durationTicks(), knockback, stats.barrierRestore(), stats.costScale());
-        return ClassPassiveEffects.adjustCast(player, state, adjusted);
+        return com.efkrdnz.magical.boss.lacuna.LacunaSpells.adjust(player, ClassPassiveEffects.adjustCast(player, state, adjusted));
     }
 
     public static boolean spendManaForSkill(ServerPlayer player, PlayerMagicState state, int amount) {

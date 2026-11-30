@@ -10,6 +10,7 @@ uniform mat4 ProjMat;
 out vec3 viewRay;
 out vec3 shellNormal;
 out vec4 vertexColor;
+out vec2 ringUv;
 
 const float TWO_PI = 6.2831853;
 
@@ -23,4 +24,5 @@ void main() {
     float s = sqrt(max(0.0, 1.0 - ny * ny));
     shellNormal = vec3(sin(phi) * s, ny, -cos(phi) * s);
     vertexColor = Color;
+    ringUv = UV0;
 }

@@ -6,6 +6,7 @@ uniform float LacunaTime;
 in vec3 viewRay;
 in vec3 shellNormal;
 in vec4 vertexColor;
+in vec2 ringUv;
 
 out vec4 fragColor;
 
@@ -91,13 +92,85 @@ vec3 sky(vec3 dir, bool withStars) {
     return colour;
 }
 
+const vec3 CRACK_LIGHT = vec3(1.0, 0.96, 1.0);
+const vec3 EMBER = vec3(255.0, 170.0, 70.0) / 255.0;
+const vec3 VOID_VIOLET = vec3(110.0, 40.0, 190.0) / 255.0;
+
+// Cracks: the edges between the cells of a Voronoi pattern on a direction. Each cell's edge shows
+// once the crack passes that cell's own threshold, so they run out across the surface as it rises.
+float cracks(vec3 p, float amount) {
+    if (amount <= 0.0) {
+        return 0.0;
+    }
+    vec3 cell = floor(p);
+    float f1 = 8.0;
+    float f2 = 8.0;
+    vec3 near = cell;
+    for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+            for (int z = -1; z <= 1; z++) {
+                vec3 c = cell + vec3(x, y, z);
+                vec3 site = c + vec3(hash(c), hash(c + 7.0), hash(c + 13.0));
+                float d = length(p - site);
+                if (d < f1) {
+                    f2 = f1;
+                    f1 = d;
+                    near = c;
+                } else if (d < f2) {
+                    f2 = d;
+                }
+            }
+        }
+    }
+    float edge = f2 - f1;
+    float width = max(fwidth(edge), 1.0e-4) * 1.5;
+    float line = 1.0 - smoothstep(0.0, width, edge);
+    float shown = smoothstep(0.0, 0.25, amount * 1.3 - hash(near + 41.0));
+    return line * shown;
+}
+
+// The Lacuna's own body: another space seen through a hole - black, ember stars, a slow smoulder -
+// with a burning rim where the skin turns from the eye.
+vec3 body(vec3 dir, vec3 n) {
+    float turn = LacunaTime * 0.002;
+    vec3 d = vec3(dir.x * cos(turn) - dir.z * sin(turn), dir.y, dir.x * sin(turn) + dir.z * cos(turn));
+    float smoulder = fbm(d * 3.0 + vec3(0.0, LacunaTime * 0.004, 0.0));
+    vec3 colour = vec3(0.01, 0.0, 0.03) + VOID_VIOLET * smoothstep(0.5, 0.85, smoulder) * 0.35;
+    colour += EMBER * (stars(d, 60.0, 0.3) + stars(d, 130.0, 0.15) * 0.6);
+    float facing = abs(dot(n, -dir));
+    colour += EMBER * pow(1.0 - facing, 2.5) * 1.4;
+    colour += vec3(1.0, 0.9, 0.8) * pow(1.0 - facing, 9.0);
+    return colour;
+}
+
 void main() {
     vec3 dir = normalize(viewRay);
+    float mode = vertexColor.b;
+    float crack = vertexColor.g;
+    if (mode > 0.75) {
+        vec3 n = normalize(shellNormal);
+        vec3 colour = body(dir, n) + vec3(0.6, 0.1, 0.1) * vertexColor.r * 2.0;
+        colour = mix(colour, EMBER * 1.5, cracks(n * 3.0, crack));
+        fragColor = vec4(colour, 1.0) * ColorModulator;
+        return;
+    }
+    if (mode > 0.25) {
+        // A ring round the body: u runs round it, v across it.
+        float across = ringUv.y;
+        float band = smoothstep(0.0, 0.3, across) * (1.0 - smoothstep(0.7, 1.0, across));
+        float flow = 0.55 + 0.45 * sin(ringUv.x * TWO_PI * 6.0 + LacunaTime * 0.08);
+        float alpha = clamp(band * flow * 0.8, 0.0, 0.9) * vertexColor.a;
+        vec3 colour = mix(EMBER, RIM, across);
+        fragColor = vec4(colour * alpha, alpha) * ColorModulator;
+        return;
+    }
     bool inside = vertexColor.r > 0.5;
     if (inside) {
         // From inside the wall is the sky of another world, opaque: nothing of the world outside,
         // which would be eight times too big, is seen through it.
-        fragColor = vec4(sky(dir, true), 1.0) * ColorModulator;
+        vec3 colour = sky(dir, true);
+        colour = mix(colour, CRACK_LIGHT, cracks(dir * 4.0, crack));
+        fragColor = vec4(colour, 1.0) * ColorModulator;
         return;
     }
     // From outside it is glass round a world in miniature: clear across the middle, a rim of light at
@@ -107,5 +180,8 @@ void main() {
     float rim = pow(1.0 - facing, 3.0);
     float alpha = clamp(0.06 + 0.7 * rim, 0.0, 0.85) * vertexColor.a;
     vec3 colour = mix(sky(reflect(dir, normalize(shellNormal)), false), RIM, rim * 0.6);
+    float broken = cracks(normalize(shellNormal) * 4.0, crack);
+    alpha = max(alpha, broken * vertexColor.a);
+    colour = mix(colour, CRACK_LIGHT, broken);
     fragColor = vec4(colour * alpha, alpha) * ColorModulator;
 }

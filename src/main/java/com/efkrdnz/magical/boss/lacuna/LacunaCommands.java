@@ -28,6 +28,16 @@ public final class LacunaCommands {
     public static void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("magical-debug")
                 .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("lacuna")
+                        .then(Commands.literal("summon").executes(c -> summon(c.getSource())))
+                        .then(Commands.literal("move")
+                                .then(Commands.argument("move", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                                java.util.Arrays.stream(LacunaPattern.Move.values()).map(m -> m.name().toLowerCase(java.util.Locale.ROOT)), b))
+                                        .executes(c -> move(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "move")))))
+                        .then(Commands.literal("health")
+                                .then(Commands.argument("share", DoubleArgumentType.doubleArg(0.01D, 1.0D))
+                                        .executes(c -> health(c.getSource(), DoubleArgumentType.getDouble(c, "share"))))))
                 .then(Commands.literal("globe")
                         .then(Commands.literal("raise")
                                 .executes(c -> raise(c.getSource(), GlobeShape.DEFAULT, Diminution.GLOBE))
@@ -78,6 +88,50 @@ public final class LacunaCommands {
         int whole = count;
         source.sendSuccess(() -> Component.literal("Set " + whole + " whole"), false);
         return count;
+    }
+
+    private static int summon(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer player = source.getPlayerOrException();
+        LacunaEntity lacuna = com.efkrdnz.magical.registry.MagicalEntities.LACUNA.get().create(player.serverLevel(),
+                net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (lacuna == null) {
+            return 0;
+        }
+        lacuna.setPos(player.getX(), player.getY(), player.getZ());
+        player.serverLevel().addFreshEntity(lacuna);
+        source.sendSuccess(() -> Component.literal("The Lacuna opens"), false);
+        return 1;
+    }
+
+    private static java.util.List<LacunaEntity> lacunae(CommandSourceStack source) {
+        java.util.List<LacunaEntity> out = new java.util.ArrayList<>();
+        for (LacunaGlobeEntity globe : LacunaGlobeEntity.live()) {
+            if (globe.level() == source.getLevel()) {
+                out.addAll(com.efkrdnz.magical.magic.service.Bodies.of(source.getLevel(), LacunaEntity.class,
+                        globe.getBoundingBox().inflate(globe.radius() + 2), LacunaEntity::isAlive));
+            }
+        }
+        return out;
+    }
+
+    private static int move(CommandSourceStack source, String name) {
+        LacunaPattern.Move move;
+        try {
+            move = LacunaPattern.Move.valueOf(name.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            source.sendFailure(Component.literal("No move " + name));
+            return 0;
+        }
+        java.util.List<LacunaEntity> all = lacunae(source);
+        all.forEach(l -> l.force(move));
+        source.sendSuccess(() -> Component.literal(all.size() + " Lacuna(e) " + move.name().toLowerCase(java.util.Locale.ROOT)), false);
+        return all.size();
+    }
+
+    private static int health(CommandSourceStack source, double share) {
+        java.util.List<LacunaEntity> all = lacunae(source);
+        all.forEach(l -> l.setHealth((float) (l.getMaxHealth() * share)));
+        return all.size();
     }
 
     private static int raise(CommandSourceStack source, int radius, double factor) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

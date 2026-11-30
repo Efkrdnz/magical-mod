@@ -49,6 +49,7 @@ public final class LacunaGlobeRenderer extends EntityRenderer<LacunaGlobeEntity,
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         state.inside = camera.distanceToSqr(entity.getX(), entity.getY(), entity.getZ()) < state.radius * state.radius;
         state.opacity = Math.min(1.0F, (entity.tickCount + partialTick) / 20.0F);
+        state.crack = entity.crack();
     }
 
     @Override
@@ -59,10 +60,11 @@ public final class LacunaGlobeRenderer extends EntityRenderer<LacunaGlobeEntity,
         Matrix4f pose = poseStack.last().pose();
         int red = state.inside ? 255 : 0;
         int alpha = Math.round(state.opacity * 255.0F);
+        int crack = Math.round(state.crack * 255.0F);
         for (int i = 0; i + VERTEX <= mesh.length; i += VERTEX) {
             consumer.addVertex(pose, mesh[i] * state.radius, mesh[i + 1] * state.radius, mesh[i + 2] * state.radius)
                     .setUv(mesh[i + 3], mesh[i + 4])
-                    .setColor(red, 0, 0, alpha);
+                    .setColor(red, crack, 0, alpha);
         }
         super.render(state, poseStack, buffer, packedLight);
     }
@@ -71,5 +73,6 @@ public final class LacunaGlobeRenderer extends EntityRenderer<LacunaGlobeEntity,
         private float radius;
         private boolean inside;
         private float opacity;
+        private float crack;
     }
 }

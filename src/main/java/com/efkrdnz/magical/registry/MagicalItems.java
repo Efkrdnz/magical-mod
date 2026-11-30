@@ -54,6 +54,8 @@ public final class MagicalItems {
     // A titan of two or three attributes at random (GolemTitanEntity.chooseAtRandom).
     public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> GOLEM_TITAN_SPAWN_EGG =
             ITEMS.registerItem("golem_titan_spawn_egg", p -> new net.minecraft.world.item.SpawnEggItem(MagicalEntities.GOLEM_TITAN.get(), p), new Item.Properties());
+    public static final DeferredItem<net.minecraft.world.item.SpawnEggItem> LACUNA_SPAWN_EGG =
+            ITEMS.registerItem("lacuna_spawn_egg", p -> new net.minecraft.world.item.SpawnEggItem(MagicalEntities.LACUNA.get(), p), new Item.Properties());
     public static final DeferredItem<com.efkrdnz.magical.item.TrainingDummyItem> TRAINING_DUMMY =
             ITEMS.registerItem("training_dummy", com.efkrdnz.magical.item.TrainingDummyItem::new, new Item.Properties());
 

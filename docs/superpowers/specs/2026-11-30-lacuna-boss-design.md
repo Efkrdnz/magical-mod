@@ -48,7 +48,10 @@ arena is the boss's own construct, an entity drawn small with its own collision.
    Entering shrinks, leaving grows; while the fight runs the wall holds. A recovery attachment
    (like the Dream's `DreamReturn`) puts a logged-out or crashed player back at full size
    somewhere they fit, and a body is always set down safely before it grows.
-3. **The Lacuna.** The boss stands at `s = 1/2` inside, four times a shrunk player's height.
+3. **The Lacuna** (built 2026-11-30, as below; the breath goes through the globe's factor, the
+   un-scaling casts the player's last spell back through `MagicMobCastingService` rather than catching
+   it in flight, and a spell's size follows its caster's factor through
+   `MagicSinService.adjustStatsBeforeCast`). The boss stands at `s = 1/2` inside, four times a shrunk player's height.
    - **Breath**: it changes `s` mid-fight. Breathing in shrinks everyone to 1/16 (the arena
      doubles and its attacks become mountains), breathing out grows them to 1/4 (the horizon
      rushes in). How fast `s` is moving is the telegraph.
