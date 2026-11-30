@@ -648,6 +648,23 @@ public final class MagicalEntities {
                     .noSave()
                     .noSummon()
                     .build(key("pulled_soul")));
+    // The attuned golem: an iron golem's footprint at rank 1, grown by the SCALE attribute after that.
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.golem.GolemEntity>> GOLEM = ENTITY_TYPES.register(
+            "golem",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.golem.GolemEntity>of(com.efkrdnz.magical.entity.golem.GolemEntity::new, MobCategory.MONSTER)
+                    .sized(1.4F, 2.7F)
+                    .eyeHeight(2.3F)
+                    .clientTrackingRange(10)
+                    .build(key("golem")));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.golem.GolemBoltEntity>> GOLEM_BOLT = ENTITY_TYPES.register(
+            "golem_bolt",
+            () -> EntityType.Builder.<com.efkrdnz.magical.entity.golem.GolemBoltEntity>of(com.efkrdnz.magical.entity.golem.GolemBoltEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .noSave()
+                    .noSummon()
+                    .build(key("golem_bolt")));
     public static final DeferredHolder<EntityType<?>, EntityType<com.efkrdnz.magical.entity.soul.SoulGolemEntity>> SOUL_GOLEM = ENTITY_TYPES.register(
             "soul_golem",
             () -> EntityType.Builder.<com.efkrdnz.magical.entity.soul.SoulGolemEntity>of(com.efkrdnz.magical.entity.soul.SoulGolemEntity::new, MobCategory.MISC)

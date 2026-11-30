@@ -67,12 +67,12 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class AuraDispel {
     /**
      * Entities of this mod that the aura leaves alone: the aura and the other set pieces, bosses and
-     * practice targets (their spells are dispelled, not them), a dreamer's sleeping body, a wrenched
+     * practice targets and the golem (their spells are dispelled, not them), a dreamer's sleeping body, a wrenched
      * weapon, which is somebody's real item on its way home, and a thrown shell, which is one too.
      */
     static final Set<String> SPARED = Set.of(
             "tower_aura", "unstable_core", "rift_shard", "confluence",
-            "training_dummy", "magic_opponent", "unwaking_god",
+            "training_dummy", "magic_opponent", "unwaking_god", "golem",
             "sleeper", "wrenched_item", "thrown_shell");
 
     /** How often the Mind's scenes are looked over for one that reaches into the aura. */

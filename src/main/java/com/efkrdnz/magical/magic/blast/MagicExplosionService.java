@@ -96,7 +96,8 @@ public final class MagicExplosionService {
         return explode(level, centre, spec, owner, 0);
     }
 
-    static MagicExplosionEntity explode(ServerLevel level, Vec3 centre, BlastSpec spec, @Nullable Entity owner, int generation) {
+    /** As {@link #explode(ServerLevel, Vec3, BlastSpec, Entity)}, with how many blasts led to it: above 0, a Chaos blast sets off no cascade. */
+    public static MagicExplosionEntity explode(ServerLevel level, Vec3 centre, BlastSpec spec, @Nullable Entity owner, int generation) {
         MagicExplosionEntity blast = new MagicExplosionEntity(MagicalEntities.MAGIC_EXPLOSION.get(), level);
         blast.setPos(centre);
         blast.setup(spec, owner, level.random.nextInt());

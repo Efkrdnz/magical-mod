@@ -154,5 +154,8 @@ public final class MagicalCreativeTabs {
             event.accept(MagicalItems.SACRIFICIAL_CORE);
             event.accept(MagicalItems.TRAINING_DUMMY);
         }
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(MagicalItems.GOLEM_SPAWN_EGG);
+        }
     }
 }
