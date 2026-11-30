@@ -71,11 +71,11 @@ public final class SubspaceOptics {
      * A line is a light core inside a dark outline, so it reads over noon sky and over night
      * terrain alike: whichever the background defeats, the other carries.
      */
-    public static final double A_LINE = 0.50;
-    public static final double A_MAJOR = 0.72;
-    public static final double A_OUTLINE = 0.30;
+    public static final double A_LINE = 0.30;
+    public static final double A_MAJOR = 0.48;
+    public static final double A_OUTLINE = 0.16;
     /** How much light a line carries on top of its colour, before the ceiling. */
-    public static final double LINE_GLOW = 0.55;
+    public static final double LINE_GLOW = 0.40;
     /**
      * Below this cosine of latitude the meridians fade, because they all meet at the pole and a
      * hundred lines converging on one point is a solid smear, not a grid.
@@ -102,15 +102,12 @@ public final class SubspaceOptics {
     public static final double MIN_GRAD = 1.0e-4;
 
     /**
-     * The skirt: a curtain of haze where the wall stands on the world, gone by the time it has
-     * climbed a little way, which turns everything past the wall into a distance. A function of
-     * height on the shell and of nothing else.
+     * Below the eye the grid fades out, between these two heights in sine-latitude, so the
+     * ground past the wall is seen clean. A pale haze used to stand there and read as a white band
+     * across the bottom of the dome.
      */
-    public static final double A_SKIRT = 0.28;
-    /** How fast the skirt thins, per unit of sine-latitude above the footprint. */
-    public static final double SKIRT_FALLOFF = 5.0;
-    /** The light hugging the footprint, where the curtain is thickest. */
-    public static final double SKIRT_GLOW = 0.5;
+    public static final double LOWER_FADE_FROM = -0.14;
+    public static final double LOWER_FADE_TO = 0.04;
 
     /** The wall own colour: a cold slate that darkens daylight instead of whitening it. */
     public static final int BODY = 0x121A26;
@@ -118,8 +115,6 @@ public final class SubspaceOptics {
     public static final int GLAZE = 0xDCEBFF;
     /** The light in the groove of a stroke the sun has caught. */
     public static final int BURNISH = 0x57BCFF;
-    /** The skirt: a cold mist, paler than the sky it hangs in front of. */
-    public static final int HAZE = 0xA9C8F0;
     /** A grid line at rest. */
     public static final int GRID = 0xA8DCFF;
     /** A grid line a law has dragged out of place. */

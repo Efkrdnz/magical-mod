@@ -38,10 +38,10 @@ const float MAJOR_EVERY = 4.0;
 const float PX_LINE = 1.6;
 const float PX_MAJOR = 2.6;
 const float PX_OUTLINE = 2.2;
-const float A_LINE = 0.5;
-const float A_MAJOR = 0.72;
-const float A_OUTLINE = 0.3;
-const float LINE_GLOW = 0.55;
+const float A_LINE = 0.3;
+const float A_MAJOR = 0.48;
+const float A_OUTLINE = 0.16;
+const float LINE_GLOW = 0.4;
 const float POLE_FADE_COS = 0.24;
 const float WARP_TINT_AT = 0.18;
 const float APERTURE_SIN = 0.9781476007338057;
@@ -49,9 +49,8 @@ const float GLOW_CEILING = 0.3;
 const float GLOW_KNEE = 3.0;
 const float GLOW_TINT = 0.45;
 const float MIN_GRAD = 0.0001;
-const float A_SKIRT = 0.28;
-const float SKIRT_FALLOFF = 5.0;
-const float SKIRT_GLOW = 0.5;
+const float LOWER_FADE_FROM = -0.14;
+const float LOWER_FADE_TO = 0.04;
 
 // The clock, mirrored in SubspaceGrid: everything that moves is a whole number of cycles over
 // the wrap, so the clock can wrap without the grid jumping.
@@ -59,13 +58,10 @@ const float FLOW_PERIOD = 1200.0;
 const float PULSE_PERIOD = 240.0;
 const float JITTER_PERIOD = 400.0;
 const float JITTER_FRAMES = 32.0;
-const float FOOT_DEEPEST = 0.13;
-const float FOOT_STEPS = 15.0;
 
 const vec3 BODY = vec3(18.0, 26.0, 38.0) / 255.0;
 const vec3 GLAZE = vec3(220.0, 235.0, 255.0) / 255.0;
 const vec3 BURNISH = vec3(87.0, 188.0, 255.0) / 255.0;
-const vec3 HAZE = vec3(169.0, 200.0, 240.0) / 255.0;
 const vec3 GRID = vec3(168.0, 220.0, 255.0) / 255.0;
 const vec3 WARP = vec3(197.0, 139.0, 255.0) / 255.0;
 const vec3 INVERTED = vec3(255.0, 138.0, 168.0) / 255.0;
@@ -102,7 +98,7 @@ const float SAG[8] = float[8](0.0, 0.55, -0.4, 0.0, -0.75, 0.0, 0.9, 0.0);
 const float TWIST[8] = float[8](0.35, 0.9, 0.12, 0.0, -0.55, 0.35, 1.5, 0.35);
 const float DENSITY[8] = float[8](1.0, 1.5, 0.5, 1.0, 1.0, 1.0, 2.0, 1.0);
 const float WELLS[8] = float[8](0.0, 0.55, -0.35, 0.0, -0.5, 0.0, 0.85, 0.4);
-const float HAZE_AMOUNT[8] = float[8](1.0, 1.8, 0.5, 0.0, 1.0, 1.0, 2.4, 1.0);
+const float AIR_GLOW[8] = float[8](1.0, 1.5, 0.7, 0.0, 1.0, 1.0, 2.0, 1.0);
 const float JITTER[8] = float[8](0.0, 0.05, 0.0, 0.0, 0.025, 0.0, 0.12, 0.025);
 const float WEIGHT[8] = float[8](1.0, 1.6, 0.7, 0.55, 1.0, 1.25, 2.1, 1.0);
 const float PANE[8] = float[8](1.0, 2.5, 0.4, 0.0, 1.0, 1.6, 3.2, 1.0);
@@ -121,12 +117,6 @@ int lawCode(int category) {
         return (phase >> (3 * (category - 8))) & 7;
     }
     return (low >> (3 * (category - 10))) & 7;
-}
-
-float footDepth() {
-    int phase = int(floor(magicB.x * 255.0 + 0.5));
-    int level = (((phase >> 6) & 3) << 2) | (magicA.w & 3);
-    return float(level) * FOOT_DEEPEST / FOOT_STEPS;
 }
 
 // A point on the shell as a direction from its centre, rebuilt off the mesh own coordinates.
@@ -359,7 +349,7 @@ void main() {
         float ny = texCoord0.y * 2.0 - 1.0;
         float open = 1.0 - step(APERTURE_SIN, abs(ny));
         float pane = A_PANE * PANE[lawCode(BOUNDARY)] + (sealedWall ? SEAL_LIFT : 0.0);
-        float hazeAmount = HAZE_AMOUNT[lawCode(AIR)];
+        float airGlow = AIR_GLOW[lawCode(AIR)];
 
         if ((param & 2) != 0) {
             // From outside, and only from outside, the impact parameter genuinely sweeps the disc
@@ -374,24 +364,23 @@ void main() {
 
         // --- membrane, from inside: no view-angle term ---
         // From the centre of a sphere every sight line runs along its normal, so nothing here may
-        // depend on the angle between them. The wall is read by where on it a fragment is: the
-        // pane, a skirt of haze where it stands on the world, and the warped grid over both.
-        float above = max(0.0, ny + footDepth());
-        float skirt = exp(-above * SKIRT_FALLOFF);
-        float haze = A_SKIRT * skirt * hazeAmount;
+        // depend on the angle between them. The wall is read by where on it a fragment is: a thin
+        // pane, and the warped grid over it, which fades out below the eye so the ground beyond
+        // the wall is seen clean - the haze that used to stand there read as a white band.
+        float lower = smoothstep(LOWER_FADE_FROM, LOWER_FADE_TO, ny);
+        float outline = grid.outline * lower;
+        float core = grid.core * lower;
 
         vec3 colour = BODY * pane;
         alpha = pane;
-        colour = HAZE * haze + colour * (1.0 - haze);
-        alpha = haze + alpha * (1.0 - haze);
-        colour = BODY * grid.outline + colour * (1.0 - grid.outline);
-        alpha = grid.outline + alpha * (1.0 - grid.outline);
-        colour = grid.colour * grid.core + colour * (1.0 - grid.core);
-        alpha = grid.core + alpha * (1.0 - grid.core);
+        colour = BODY * outline + colour * (1.0 - outline);
+        alpha = outline + alpha * (1.0 - outline);
+        colour = grid.colour * core + colour * (1.0 - core);
+        alpha = core + alpha * (1.0 - core);
 
         material = alpha > 1.0e-5 ? colour / alpha : BODY;
-        glowColour = mix(grid.colour, HAZE, 0.3);
-        glow = (grid.glow + SKIRT_GLOW * skirt * skirt * skirt * hazeAmount) * (0.35 + 0.65 * sunLift);
+        glowColour = grid.colour;
+        glow = grid.glow * lower * airGlow * (0.35 + 0.65 * sunLift);
         alpha *= open;
         glow *= open;
         // --- end membrane, from inside ---

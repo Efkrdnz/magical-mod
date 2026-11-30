@@ -205,6 +205,15 @@ public abstract class DomainEntity extends Entity {
     }
 
 
+    /**
+     * The owner as the client knows it, for drawing a following domain on the owner's own
+     * interpolated position rather than on this entity's, which steps a tick behind them.
+     */
+    public Entity ownerOnClient() {
+        int id = entityData.get(OWNER_ID);
+        return id < 0 || !level().isClientSide() ? null : level().getEntity(id);
+    }
+
     protected Entity ownerEntity() {
         return ownerUuid == null || !(level() instanceof ServerLevel serverLevel) ? null : serverLevel.getEntity(ownerUuid);
     }

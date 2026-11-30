@@ -80,6 +80,18 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
     public void extractRenderState(SpaceSubspaceEntity entity, State state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.radius = entity.shownRadius(partialTick);
+        // A following domain is drawn on its owner's interpolated position. Its own position is
+        // set to theirs once a tick, a tick behind the camera that rides with them, so drawn from
+        // itself it stepped and shivered round a walking caster.
+        state.followX = 0.0;
+        state.followY = 0.0;
+        state.followZ = 0.0;
+        if (entity.followsOwner() && entity.ownerOnClient() instanceof net.minecraft.world.entity.Entity owner && owner.isAlive()) {
+            Vec3 at = owner.getPosition(partialTick).add(0.0D, owner.getBbHeight() * 0.5D, 0.0D);
+            state.followX = at.x - state.x;
+            state.followY = at.y - state.y;
+            state.followZ = at.z - state.z;
+        }
         state.age = entity.tickCount + partialTick;
         state.opacity = Math.min(1.0F, state.age / BIRTH_TICKS);
         state.sunLift = SubspaceSun.lift(entity.level().getSkyDarken());
@@ -97,7 +109,7 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
         // The camera, not the entity own position, decides everything about cost and about which
         // walls are emitted - a domain is the one effect in the mod you can stand inside.
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        double distanceSq = camera.distanceToSqr(entity.position());
+        double distanceSq = camera.distanceToSqr(state.x + state.followX, state.y + state.followY, state.z + state.followZ);
         state.rung = SubspaceLod.rungFor(state.radius, distanceSq);
         state.inside = distanceSq < state.radius * state.radius;
 
@@ -112,6 +124,7 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
     @Override
     public void render(State state, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
+        poseStack.translate(state.followX, state.followY, state.followZ);
         drawPane(state, poseStack, buffer);
         drawRipples(state, poseStack, buffer);
         poseStack.popPose();
@@ -220,6 +233,9 @@ public final class SpaceSubspaceRenderer extends EntityRenderer<SpaceSubspaceEnt
         private boolean sealed;
         private final int[] change = new int[CATEGORIES];
         private final int[] codes = new int[CATEGORIES];
+        private double followX;
+        private double followY;
+        private double followZ;
         private SubspaceGrid.Packed packed = SubspaceGrid.pack(new int[CATEGORIES], 0);
         private final float[] settle = new float[CATEGORIES];
         private final float[] ripplePhase = new float[SubspaceCrossings.SLOTS];
