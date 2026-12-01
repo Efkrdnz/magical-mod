@@ -89,4 +89,32 @@ public final class SoulAuthorityGameTests {
             KinesisGameTests.done(helper);
         });
     }
+
+    /** Soulfire burns through armour by weight, and leaps from what it kills to the enemy beside it. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "soul_authority_3")
+    public static void soulfireBurnsAndLeapsFromTheDead(GameTestHelper helper) {
+        ServerPlayer player = wielder(helper, "soulfire-test");
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        state.unlock(MagicContent.SOULFIRE.id());
+        Husk first = KinesisGameTests.husk(helper, new BlockPos(2, 1, 5));
+        first.getAttribute(Attributes.ARMOR).setBaseValue(20.0D);
+        first.setHealth(1.0F);
+        Husk second = KinesisGameTests.husk(helper, new BlockPos(4, 1, 6));
+        second.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0D);
+        second.setHealth(200.0F);
+        helper.runAtTickTime(4, () -> {
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, first.getBoundingBox().getCenter());
+            com.efkrdnz.magical.magic.soul.SoulfireService.cast(player, state);
+            helper.assertTrue(com.efkrdnz.magical.magic.soul.SoulfireService.burning(first), "the husk does not burn");
+        });
+        helper.runAtTickTime(4 + 2 * com.efkrdnz.magical.magic.soul.SoulfireService.EVERY + 2, () -> {
+            helper.assertTrue(!first.isAlive(), "the fire never bit");
+            helper.assertTrue(com.efkrdnz.magical.magic.soul.SoulfireService.burning(second), "the fire did not leap");
+        });
+        helper.runAtTickTime(4 + 4 * com.efkrdnz.magical.magic.soul.SoulfireService.EVERY + 4, () -> {
+            helper.assertTrue(second.getHealth() < 200.0F, "the leapt fire never bit");
+            com.efkrdnz.magical.magic.soul.SoulfireService.clear();
+            KinesisGameTests.done(helper);
+        });
+    }
 }

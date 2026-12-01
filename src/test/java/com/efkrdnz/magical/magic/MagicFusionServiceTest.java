@@ -195,4 +195,38 @@ class MagicFusionServiceTest {
             }
         }
     }
+
+    @Test
+    void soulfireIsMadeOfAnAuthoritySkillKeepsItsInputsAndGoesWithTheAuthority() {
+        PlayerMagicState state = new PlayerMagicState();
+        assertTrue(state.unlockClass(MagicalClasses.MAGIC_ORIGINATOR));
+        state.unlock(MagicContent.WILDFIRE.id());
+        assertFalse(MagicFusionService.canCreate(state, MagicContent.WEIGH.id(), MagicContent.WILDFIRE.id()));
+        assertTrue(state.setAuthority(AuthorityContent.SOUL));
+        assertTrue(MagicFusionService.canCreate(state, MagicContent.WEIGH.id(), MagicContent.WILDFIRE.id()));
+        FusionRecipe soulfire = recipe("soulfire");
+        assertFalse(soulfire.consumesInputs(), "the inputs are kept");
+        assertTrue(MagicContent.isCreatedSkill(MagicContent.SOULFIRE.id()));
+        assertTrue(MagicContent.authoritySkills().contains(MagicContent.SOULFIRE), "it is drawn on the Authority page");
+        assertEquals(AuthorityContent.SOUL, AuthorityContent.fusedOf(MagicContent.SOULFIRE.id()));
+
+        state.unlock(MagicContent.SOULFIRE.id());
+        assertTrue(state.hasUnlocked(MagicContent.WILDFIRE.id()));
+        PlayerMagicState kept = PlayerMagicState.load(state.save());
+        assertTrue(kept.hasUnlocked(MagicContent.SOULFIRE.id()), "a save that holds the Authority keeps it");
+
+        assertTrue(state.setAuthority(AuthorityContent.SPACE));
+        assertFalse(state.hasUnlocked(MagicContent.SOULFIRE.id()), "it outlived its Authority");
+        assertTrue(state.hasUnlocked(MagicContent.WILDFIRE.id()), "Wildfire went with it");
+
+        kept.clearAuthority();
+        assertFalse(kept.hasUnlocked(MagicContent.SOULFIRE.id()), "clearing the Authority left it");
+    }
+
+    @Test
+    void aSaveWithoutTheAuthorityDropsWhatWasMadeOfIt() {
+        PlayerMagicState state = new PlayerMagicState();
+        state.unlock(MagicContent.SOULFIRE.id());
+        assertFalse(PlayerMagicState.load(state.save()).hasUnlocked(MagicContent.SOULFIRE.id()));
+    }
 }

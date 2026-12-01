@@ -1387,6 +1387,10 @@ public final class PlayerMagicState {
                 removeSkill(skillId);
             }
         }
+        // What was made of the Authority goes with it.
+        for (ResourceLocation skillId : AuthorityContent.fusedWith(authorityId)) {
+            removeSkill(skillId);
+        }
     }
 
     /**
@@ -2767,7 +2771,12 @@ public final class PlayerMagicState {
 
         ListTag unlocked = tag.getList("unlockedSkills", Tag.TAG_STRING);
         for (Tag entry : unlocked) {
-            state.unlock(ResourceLocation.parse(entry.getAsString()));
+            ResourceLocation id = ResourceLocation.parse(entry.getAsString());
+            ResourceLocation fusedOf = AuthorityContent.fusedOf(id);
+            // A skill made of an Authority is not kept by a save that no longer holds it.
+            if (fusedOf == null || fusedOf.equals(state.authorityId)) {
+                state.unlock(id);
+            }
         }
         AuthorityDefinition loadedAuthority = AuthorityContent.get(state.authorityId);
         if (loadedAuthority != null) {

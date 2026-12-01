@@ -3914,5 +3914,8 @@
   "message.magical.weigh.verdict.damned": "damned",
   "skill.magical.soul_sight": "Soul Sight",
   "skill.magical.soul_sight.desc": "Authority of Soul: open your eyes to souls. Every living soul within 48 blocks shows through walls in the colour of its weight, pale for the innocent and red for the damned. Press again to close; it drains mana while open.",
-  "message.magical.soul_sight.dry": "Your sight of souls fades: no mana left to hold it."
+  "message.magical.soul_sight.dry": "Your sight of souls fades: no mana left to hold it.",
+  "skill.magical.soulfire": "Soulfire",
+  "skill.magical.soulfire.desc": "Made of Weigh and Wildfire. The soul you look at burns blue, hurting it every second by what it weighs; water and fire immunity do nothing. If it dies burning, the fire leaps to the nearest enemy, up to three times. Lost if you give up the Authority of Soul.",
+  "screen.magical.fusion.soulfire.requirement": "Requires Magic Originator, the Authority of Soul's Weigh, and Wildfire. Kept only while you hold the Authority of Soul."
 }

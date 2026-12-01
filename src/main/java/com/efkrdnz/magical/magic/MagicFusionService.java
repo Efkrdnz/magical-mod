@@ -51,7 +51,10 @@ public final class MagicFusionService {
             consuming("equinox", MagicContent.EQUINOX, MagicalClasses.MAGIC_ORIGINATOR,
                     MagicContent.CRUCIBLE, MagicContent.LEVIATHAN_COIL),
             consuming("cyclone", MagicContent.CYCLONE, MagicalClasses.MAGIC_ORIGINATOR,
-                    MagicContent.HEAVENS_GAZE, MagicContent.RIP_CURRENT));
+                    MagicContent.HEAVENS_GAZE, MagicContent.RIP_CURRENT),
+            // --- Magic Originator, of an Authority: inputs kept, and what is made goes with the Authority ---
+            preserving("soulfire", MagicContent.SOULFIRE, MagicalClasses.MAGIC_ORIGINATOR,
+                    MagicContent.WEIGH, MagicContent.WILDFIRE));
 
     private MagicFusionService() {}
 

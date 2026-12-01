@@ -64,6 +64,23 @@ public final class AuthorityContent {
         return definition;
     }
 
+    /**
+     * Skills a Magic Originator makes out of an Authority's own: each is kept only while that Authority
+     * is held, and goes with it however it goes (a command, another Authority taken).
+     */
+    private static final Map<ResourceLocation, ResourceLocation> FUSED = Map.of(
+            MagicContent.SOULFIRE.id(), SOUL);
+
+    /** The Authority a made skill belongs to; null for a skill no Authority owns. */
+    public static ResourceLocation fusedOf(ResourceLocation skillId) {
+        return FUSED.get(skillId);
+    }
+
+    /** Every made skill of this Authority. */
+    public static List<ResourceLocation> fusedWith(ResourceLocation authorityId) {
+        return FUSED.entrySet().stream().filter(entry -> entry.getValue().equals(authorityId)).map(Map.Entry::getKey).sorted().toList();
+    }
+
     public static AuthorityDefinition get(ResourceLocation id) {
         return AUTHORITIES.get(id);
     }

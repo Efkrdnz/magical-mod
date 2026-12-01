@@ -100,6 +100,8 @@ class AuthorityGrantTest {
         // The Grimoire and its incantations are everyone's now, granted to every player rather than by an
         // Authority, and kept in the set so no reward pool or unlockall rolls them.
         granted.addAll(MagicContent.BASE_MAGIC);
+        // What a Magic Originator makes of an Authority is not granted by it but is one of its skills.
+        AuthorityContent.all().forEach(authority -> granted.addAll(AuthorityContent.fusedWith(authority.id())));
         assertEquals(granted, Set.copyOf(MagicContent.AUTHORITY_SKILLS),
                 "the authorities grant one list and AUTHORITY_SKILLS names another");
     }
