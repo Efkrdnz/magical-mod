@@ -3901,5 +3901,15 @@
   "message.magical.kinesis.rend.no_gates": "No gate of yours stands.",
   "message.magical.kinesis.rend.gates_shut": "Every gate shut (%s).",
   "container.magical.space_rift_shared": "Between (%s)",
-  "message.magical.kinesis.rend.shared_shut": "The shared slit is shut."
+  "message.magical.kinesis.rend.shared_shut": "The shared slit is shut.",
+  "skill.magical.weigh": "Weigh",
+  "skill.magical.weigh.desc": "Authority of Soul: set the soul you look at on a scale. Sins, debt and every life it has taken make it heavier, and the heavier it is the harder the scale comes down. No armour is in the way.",
+  "message.magical.weigh.nothing": "There is no soul there to weigh.",
+  "message.magical.weigh.ally": "You will not weigh your own.",
+  "message.magical.weigh.slipped": "The soul slipped the scale.",
+  "message.magical.weigh.result": "%s weighs %s (%s)",
+  "message.magical.weigh.verdict.feather": "light as a feather",
+  "message.magical.weigh.verdict.light": "light",
+  "message.magical.weigh.verdict.heavy": "heavy",
+  "message.magical.weigh.verdict.damned": "damned"
 }
