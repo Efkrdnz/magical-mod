@@ -3917,5 +3917,10 @@
   "message.magical.soul_sight.dry": "Your sight of souls fades: no mana left to hold it.",
   "skill.magical.soulfire": "Soulfire",
   "skill.magical.soulfire.desc": "Made of Weigh and Wildfire. The soul you look at burns blue, hurting it every second by what it weighs; water and fire immunity do nothing. If it dies burning, the fire leaps to the nearest enemy, up to three times. Lost if you give up the Authority of Soul.",
-  "screen.magical.fusion.soulfire.requirement": "Requires Magic Originator, the Authority of Soul's Weigh, and Wildfire. Kept only while you hold the Authority of Soul."
+  "screen.magical.fusion.soulfire.requirement": "Requires Magic Originator, the Authority of Soul's Weigh, and Wildfire. Kept only while you hold the Authority of Soul.",
+  "skill.magical.requiem": "Requiem",
+  "skill.magical.requiem.desc": "Made of Soul Sight and Hollow Maw. A bell tolls three times; every enemy soul within 24 blocks, walls or not (48 while Soul Sight is open), is crowned with souls and then struck by what it weighs. Lost if you give up the Authority of Soul.",
+  "screen.magical.fusion.requiem.requirement": "Requires Magic Originator, the Authority of Soul's Soul Sight, and Hollow Maw. Kept only while you hold the Authority of Soul.",
+  "message.magical.requiem.nobody": "No enemy soul is near enough to mourn.",
+  "message.magical.requiem.marked": "The bell tolls for %s."
 }

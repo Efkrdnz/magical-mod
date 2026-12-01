@@ -54,7 +54,9 @@ public final class MagicFusionService {
                     MagicContent.HEAVENS_GAZE, MagicContent.RIP_CURRENT),
             // --- Magic Originator, of an Authority: inputs kept, and what is made goes with the Authority ---
             preserving("soulfire", MagicContent.SOULFIRE, MagicalClasses.MAGIC_ORIGINATOR,
-                    MagicContent.WEIGH, MagicContent.WILDFIRE));
+                    MagicContent.WEIGH, MagicContent.WILDFIRE),
+            preserving("requiem", MagicContent.REQUIEM, MagicalClasses.MAGIC_ORIGINATOR,
+                    MagicContent.SOUL_SIGHT, MagicContent.HOLLOW_MAW));
 
     private MagicFusionService() {}
 

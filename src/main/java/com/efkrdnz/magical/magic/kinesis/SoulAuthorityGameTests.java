@@ -117,4 +117,35 @@ public final class SoulAuthorityGameTests {
             KinesisGameTests.done(helper);
         });
     }
+
+    /** Requiem marks every enemy soul in reach, walls or not, and strikes each by its weight at the last toll. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "soul_authority_4")
+    public static void requiemStrikesEveryEnemySoulInReach(GameTestHelper helper) {
+        ServerPlayer player = wielder(helper, "requiem-test");
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        state.unlock(MagicContent.REQUIEM.id());
+        Husk near = KinesisGameTests.husk(helper, new BlockPos(2, 1, 6));
+        Husk behind = KinesisGameTests.husk(helper, new BlockPos(6, 1, 10));
+        for (Husk husk : new Husk[] {near, behind}) {
+            husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0D);
+            husk.setHealth(200.0F);
+        }
+        // A wall between the wielder and one of them: a soul is mourned through it.
+        for (int x = 4; x <= 8; x++) {
+            for (int y = 2; y <= 5; y++) {
+                helper.setBlock(new BlockPos(x, y, 8), net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        helper.runAtTickTime(4, () -> {
+            com.efkrdnz.magical.magic.soul.RequiemService.cast(player, state);
+            helper.assertTrue(com.efkrdnz.magical.magic.soul.RequiemService.tolling(player), "the bell did not toll");
+        });
+        helper.runAtTickTime(4 + com.efkrdnz.magical.magic.soul.RequiemService.TOLLING - 2, () ->
+                helper.assertTrue(near.getHealth() == 200.0F, "it struck before the last toll"));
+        helper.runAtTickTime(4 + com.efkrdnz.magical.magic.soul.RequiemService.TOLLING + 4, () -> {
+            helper.assertTrue(near.getHealth() < 200.0F, "the near soul was not struck");
+            helper.assertTrue(behind.getHealth() < 200.0F, "the soul behind the wall was not struck");
+            KinesisGameTests.done(helper);
+        });
+    }
 }

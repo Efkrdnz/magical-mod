@@ -69,7 +69,8 @@ public final class AuthorityContent {
      * is held, and goes with it however it goes (a command, another Authority taken).
      */
     private static final Map<ResourceLocation, ResourceLocation> FUSED = Map.of(
-            MagicContent.SOULFIRE.id(), SOUL);
+            MagicContent.SOULFIRE.id(), SOUL,
+            MagicContent.REQUIEM.id(), SOUL);
 
     /** The Authority a made skill belongs to; null for a skill no Authority owns. */
     public static ResourceLocation fusedOf(ResourceLocation skillId) {
