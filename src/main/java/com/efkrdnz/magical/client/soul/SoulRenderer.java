@@ -32,6 +32,8 @@ public final class SoulRenderer {
     private static final int CORD_STEPS = 28;
     private static final double CORD_HALF = 0.2D;
     private static boolean drawing;
+    /** The soul being drawn is Soul Sight's: as its body stands, through walls. */
+    private static boolean seen;
 
     /**
      * How one looks.
@@ -56,6 +58,19 @@ public final class SoulRenderer {
         return Mth.clamp(1.0F - since / BLINK, 0.0F, 1.0F);
     }
 
+    /**
+     * Soul Sight's soul: in the pose its body has, drawn through whatever is in the way, straight to
+     * {@code buffers} (the caller has set the camera up for the frame's last pass itself).
+     */
+    public static void drawSeen(PoseStack pose, MultiBufferSource buffers, Vec3 feet, LivingEntity body, Look look, float partial) {
+        seen = true;
+        try {
+            draw(pose, buffers, feet, body, look, partial);
+        } finally {
+            seen = false;
+        }
+    }
+
     /** {@code pose} is at its feet, which are {@code feet} off the camera. */
     public static void draw(PoseStack pose, MultiBufferSource buffers, Vec3 feet, LivingEntity body, Look look, float partial) {
         if (drawing || look.alpha() <= 0.01F) {
@@ -75,11 +90,30 @@ public final class SoulRenderer {
     private static <S extends EntityRenderState> void draw(EntityRenderer<? super LivingEntity, S> renderer, PoseStack pose, MultiBufferSource buffers,
             Vec3 feet, LivingEntity body, Look look, float partial) {
         S state = renderer.createRenderState(body, partial);
-        stand(state, look);
+        if (seen) {
+            bare(state);
+        } else {
+            stand(state, look);
+        }
         Pen pen = new Pen(buffers, texture(renderer, state), feet, Math.max(0.2F, body.getBbHeight()), look);
         Vec3 offset = renderer.getRenderOffset(state);
         pose.translate(offset.x, offset.y, offset.z);
         renderer.render(state, pose, pen, LightTexture.FULL_BRIGHT);
+    }
+
+    /** As the body stands, without what is hung on it. */
+    private static void bare(EntityRenderState state) {
+        state.nameTag = null;
+        state.leashState = null;
+        state.displayFireAnimation = false;
+        state.isInvisible = false;
+        if (state instanceof LivingEntityRenderState living) {
+            living.hasRedOverlay = false;
+            living.customName = null;
+        }
+        if (state instanceof PlayerRenderState player) {
+            player.scoreText = null;
+        }
     }
 
     /** It stands up and fights, whatever its body is doing. */
@@ -135,7 +169,8 @@ public final class SoulRenderer {
         public VertexConsumer getBuffer(RenderType type) {
             if (first == null) {
                 first = type;
-                ink = new Ink(DeferredWorldShaders.buffer(buffers, SoulRenderTypes.body(texture)), feet, height, look);
+                ink = new Ink(seen ? buffers.getBuffer(SoulRenderTypes.seen(texture))
+                        : DeferredWorldShaders.buffer(buffers, SoulRenderTypes.body(texture)), feet, height, look);
             }
             return type == first ? ink : NOTHING;
         }

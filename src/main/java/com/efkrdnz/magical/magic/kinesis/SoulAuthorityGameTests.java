@@ -66,4 +66,27 @@ public final class SoulAuthorityGameTests {
             KinesisGameTests.done(helper);
         });
     }
+
+    /** Soul Sight opens for its price, keeps itself on mana, and closes when pressed again or when the Authority goes. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "soul_authority_2")
+    public static void soulSightOpensDrainsAndClosesWithItsAuthority(GameTestHelper helper) {
+        ServerPlayer player = wielder(helper, "soul-sight-test");
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        helper.runAtTickTime(2, () -> {
+            com.efkrdnz.magical.magic.soul.SoulSightService.toggle(player, state);
+            helper.assertTrue(com.efkrdnz.magical.magic.soul.SoulSightService.seeing(player), "it did not open");
+            int paid = state.maxMana() - state.mana();
+            helper.assertTrue(paid == MagicContent.SOUL_SIGHT.resolve(MagicSkillTuning.DEFAULT).manaCost(), "opening cost " + paid);
+        });
+        int[] before = new int[1];
+        helper.runAtTickTime(4, () -> before[0] = state.mana());
+        helper.runAtTickTime(50, () -> {
+            helper.assertTrue(state.mana() < before[0], "keeping it open cost nothing");
+            state.clearAuthority();
+        });
+        helper.runAtTickTime(54, () -> {
+            helper.assertTrue(!com.efkrdnz.magical.magic.soul.SoulSightService.seeing(player), "it outlived its Authority");
+            KinesisGameTests.done(helper);
+        });
+    }
 }

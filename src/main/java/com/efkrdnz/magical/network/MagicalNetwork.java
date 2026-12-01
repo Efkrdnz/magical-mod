@@ -26,7 +26,7 @@ public final class MagicalNetwork {
     private MagicalNetwork() {}
 
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("41")
+        event.registrar("42")
                 .playToClient(InscriptionExamplesPayload.TYPE, InscriptionExamplesPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(OpenInscriptionTablePayload.TYPE, OpenInscriptionTablePayload.STREAM_CODEC, (payload, context) ->
@@ -92,6 +92,8 @@ public final class MagicalNetwork {
                 .playToClient(ReadyHandsPayload.TYPE, ReadyHandsPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(RiftPayload.TYPE, RiftPayload.STREAM_CODEC, (payload, context) ->
+                        context.enqueueWork(() -> handleClientPayload(payload)))
+                .playToClient(SoulSightPayload.TYPE, SoulSightPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))
                 .playToClient(HandAnswerPayload.TYPE, HandAnswerPayload.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> handleClientPayload(payload)))

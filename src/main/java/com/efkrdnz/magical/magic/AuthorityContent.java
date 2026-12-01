@@ -25,7 +25,7 @@ public final class AuthorityContent {
     public static final AuthorityDefinition AUTHORITY_OF_SOUL = register(
             SOUL,
             0xD8F0FF,
-            List.of(MagicContent.SOUL_VOW.id(), MagicContent.WEIGH.id()));
+            List.of(MagicContent.SOUL_VOW.id(), MagicContent.WEIGH.id(), MagicContent.SOUL_SIGHT.id()));
 
     // The Grimoire and its incantations left this Authority for everyone (MagicContent.BASE_MAGIC);
     // what it grants beyond them is the next design's (verse sovereignty).

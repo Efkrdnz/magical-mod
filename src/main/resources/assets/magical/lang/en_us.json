@@ -3911,5 +3911,8 @@
   "message.magical.weigh.verdict.feather": "light as a feather",
   "message.magical.weigh.verdict.light": "light",
   "message.magical.weigh.verdict.heavy": "heavy",
-  "message.magical.weigh.verdict.damned": "damned"
+  "message.magical.weigh.verdict.damned": "damned",
+  "skill.magical.soul_sight": "Soul Sight",
+  "skill.magical.soul_sight.desc": "Authority of Soul: open your eyes to souls. Every living soul within 48 blocks shows through walls in the colour of its weight, pale for the innocent and red for the damned. Press again to close; it drains mana while open.",
+  "message.magical.soul_sight.dry": "Your sight of souls fades: no mana left to hold it."
 }

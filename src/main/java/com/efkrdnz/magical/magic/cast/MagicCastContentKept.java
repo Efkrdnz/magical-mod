@@ -55,6 +55,8 @@ public final class MagicCastContentKept {
         SkillCastRegistry.register(MagicContent.SOUL_VOW, SkillCastRegistry.holdHint("message.magical.soul_vow_hold"));
         SkillCastRegistry.register(MagicContent.WEIGH, SkillCastRegistry.selfManaged(ctx ->
                 com.efkrdnz.magical.magic.soul.WeighService.cast(ctx.player(), ctx.state())));
+        SkillCastRegistry.register(MagicContent.SOUL_SIGHT, SkillCastRegistry.selfManaged(ctx ->
+                com.efkrdnz.magical.magic.soul.SoulSightService.toggle(ctx.player(), ctx.state())));
         // A press on Incantation k recites slot k. Self-managed: the service bills the verses it
         // read and sets the cooldown from the beat, so the registry's mana and cooldown never apply.
         SkillCastRegistry.register(MagicContent.INCANTATION_1, SkillCastRegistry.selfManaged(ctx ->

@@ -63,6 +63,10 @@ public final class ClientPayloadHandlers {
         com.efkrdnz.magical.client.screen.sound.ScoreScreen.open();
     }
 
+    public static void handle(com.efkrdnz.magical.network.SoulSightPayload payload) {
+        com.efkrdnz.magical.client.soul.ClientSoulSight.receive(payload);
+    }
+
     public static void handle(com.efkrdnz.magical.network.RiftPayload payload) {
         com.efkrdnz.magical.client.rend.ClientRift.receive(payload);
     }

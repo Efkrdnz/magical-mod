@@ -183,6 +183,7 @@ public final class MagicalRenderTypes {
         event.registerShader(MAGICAL_TOOLTIP_PROGRAM);
         com.efkrdnz.magical.client.rend.RendRenderer.registerShaders(event);
         com.efkrdnz.magical.client.soul.SpiritSight.registerShaders(event);
+        com.efkrdnz.magical.client.soul.SoulSightRenderer.registerShaders(event);
         com.efkrdnz.magical.client.resound.ResoundScene.registerShaders(event);
         com.efkrdnz.magical.client.swordhand.SlitRenderer.registerShaders(event);
         com.efkrdnz.magical.client.puppet.StrandRenderer.registerShaders(event);
