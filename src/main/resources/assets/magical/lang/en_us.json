@@ -3925,5 +3925,9 @@
   "message.magical.requiem.marked": "The bell tolls for %s.",
   "skill.magical.soul_lantern": "Soul Lantern",
   "skill.magical.soul_lantern.desc": "Made of Weigh and Lantern Brand. Hang a soul lantern where you look for 20 seconds: every enemy within 10 blocks of it glows for everyone, heavy souls are slowed, and the damned burn a little each second. Lost if you give up the Authority of Soul.",
-  "screen.magical.fusion.soul_lantern.requirement": "Requires Magic Originator, the Authority of Soul's Weigh, and Lantern Brand. Kept only while you hold the Authority of Soul."
+  "screen.magical.fusion.soul_lantern.requirement": "Requires Magic Originator, the Authority of Soul's Weigh, and Lantern Brand. Kept only while you hold the Authority of Soul.",
+  "skill.magical.tidebound": "Tidebound",
+  "skill.magical.tidebound.desc": "Made of Soul Vow and Rip Current. Bind the enemy you look at to the nearest other enemy for 10 seconds: whatever either takes, the other takes 60% of, and the tide drags them back together when they drift apart. Lost if you give up the Authority of Soul.",
+  "screen.magical.fusion.tidebound.requirement": "Requires Magic Originator, the Authority of Soul's Soul Vow, and Rip Current. Kept only while you hold the Authority of Soul.",
+  "message.magical.tidebound.alone": "There is no other soul near it to bind it to."
 }

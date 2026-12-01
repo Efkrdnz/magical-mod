@@ -71,7 +71,8 @@ public final class AuthorityContent {
     private static final Map<ResourceLocation, ResourceLocation> FUSED = Map.of(
             MagicContent.SOULFIRE.id(), SOUL,
             MagicContent.REQUIEM.id(), SOUL,
-            MagicContent.SOUL_LANTERN.id(), SOUL);
+            MagicContent.SOUL_LANTERN.id(), SOUL,
+            MagicContent.TIDEBOUND.id(), SOUL);
 
     /** The Authority a made skill belongs to; null for a skill no Authority owns. */
     public static ResourceLocation fusedOf(ResourceLocation skillId) {

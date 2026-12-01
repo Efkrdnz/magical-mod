@@ -177,4 +177,35 @@ public final class SoulAuthorityGameTests {
             KinesisGameTests.done(helper);
         });
     }
+
+    /** Tidebound binds the aimed enemy to its nearest neighbour, and a blow on one is felt by the other. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 80, batch = "soul_authority_6")
+    public static void tideboundEchoesABlowOntoTheOther(GameTestHelper helper) {
+        ServerPlayer player = wielder(helper, "tidebound-test");
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        state.unlock(MagicContent.TIDEBOUND.id());
+        Husk aimed = KinesisGameTests.husk(helper, new BlockPos(2, 1, 6));
+        Husk partner = KinesisGameTests.husk(helper, new BlockPos(5, 1, 8));
+        for (Husk husk : new Husk[] {aimed, partner}) {
+            husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0D);
+            husk.setHealth(200.0F);
+        }
+        helper.runAtTickTime(4, () -> {
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, aimed.getBoundingBox().getCenter());
+            com.efkrdnz.magical.magic.soul.TideboundService.cast(player, state);
+            com.efkrdnz.magical.magic.soul.TideboundService.Bond bond = com.efkrdnz.magical.magic.soul.TideboundService.bondOf(aimed);
+            helper.assertTrue(bond != null && (bond.first() == partner || bond.second() == partner), "the husks were not bound");
+        });
+        helper.runAtTickTime(8, () -> {
+            aimed.invulnerableTime = 0;
+            aimed.hurtServer(helper.getLevel(), helper.getLevel().damageSources().magic(), 20.0F);
+            helper.assertTrue(aimed.getHealth() <= 180.0F, "the blow did not land");
+            float felt = 200.0F - partner.getHealth();
+            helper.assertTrue(Math.abs(felt - 20.0F * com.efkrdnz.magical.magic.soul.TideboundService.ECHO) < 0.6F, "the partner felt " + felt);
+        });
+        helper.runAtTickTime(12, () -> {
+            com.efkrdnz.magical.magic.soul.TideboundService.clear();
+            KinesisGameTests.done(helper);
+        });
+    }
 }
