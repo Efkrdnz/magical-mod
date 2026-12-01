@@ -59,6 +59,8 @@ public final class MagicCastContentKept {
                 com.efkrdnz.magical.magic.soul.SoulfireService.cast(ctx.player(), ctx.state())));
         SkillCastRegistry.register(MagicContent.REQUIEM, SkillCastRegistry.selfManaged(ctx ->
                 com.efkrdnz.magical.magic.soul.RequiemService.cast(ctx.player(), ctx.state())));
+        SkillCastRegistry.register(MagicContent.SOUL_LANTERN, SkillCastRegistry.selfManaged(ctx ->
+                com.efkrdnz.magical.magic.soul.LanternService.cast(ctx.player(), ctx.state())));
         SkillCastRegistry.register(MagicContent.SOUL_SIGHT, SkillCastRegistry.selfManaged(ctx ->
                 com.efkrdnz.magical.magic.soul.SoulSightService.toggle(ctx.player(), ctx.state())));
         // A press on Incantation k recites slot k. Self-managed: the service bills the verses it

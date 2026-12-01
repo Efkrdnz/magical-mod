@@ -3922,5 +3922,8 @@
   "skill.magical.requiem.desc": "Made of Soul Sight and Hollow Maw. A bell tolls three times; every enemy soul within 24 blocks, walls or not (48 while Soul Sight is open), is crowned with souls and then struck by what it weighs. Lost if you give up the Authority of Soul.",
   "screen.magical.fusion.requiem.requirement": "Requires Magic Originator, the Authority of Soul's Soul Sight, and Hollow Maw. Kept only while you hold the Authority of Soul.",
   "message.magical.requiem.nobody": "No enemy soul is near enough to mourn.",
-  "message.magical.requiem.marked": "The bell tolls for %s."
+  "message.magical.requiem.marked": "The bell tolls for %s.",
+  "skill.magical.soul_lantern": "Soul Lantern",
+  "skill.magical.soul_lantern.desc": "Made of Weigh and Lantern Brand. Hang a soul lantern where you look for 20 seconds: every enemy within 10 blocks of it glows for everyone, heavy souls are slowed, and the damned burn a little each second. Lost if you give up the Authority of Soul.",
+  "screen.magical.fusion.soul_lantern.requirement": "Requires Magic Originator, the Authority of Soul's Weigh, and Lantern Brand. Kept only while you hold the Authority of Soul."
 }

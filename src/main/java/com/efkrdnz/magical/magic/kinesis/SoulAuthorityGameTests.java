@@ -148,4 +148,33 @@ public final class SoulAuthorityGameTests {
             KinesisGameTests.done(helper);
         });
     }
+
+    /** A Soul Lantern reveals the enemies in its light, slows the heavy among them, and leaves those beyond it alone. */
+    @GameTest(template = TEMPLATE, timeoutTicks = 100, batch = "soul_authority_5")
+    public static void aSoulLanternRevealsAndSlowsTheHeavyInItsLight(GameTestHelper helper) {
+        ServerPlayer player = wielder(helper, "soul-lantern-test");
+        PlayerMagicState state = player.getData(MagicalAttachments.MAGIC_STATE);
+        state.unlock(MagicContent.SOUL_LANTERN.id());
+        for (int x = -6; x <= 10; x++) {
+            for (int y = 2; y <= 6; y++) {
+                helper.setBlock(new BlockPos(x, y, 6), net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        Husk inside = KinesisGameTests.husk(helper, new BlockPos(4, 1, 3));
+        inside.getPersistentData().putInt("magical_soul_kills", 5);
+        Husk outside = KinesisGameTests.husk(helper, new BlockPos(2, 1, 20));
+        helper.runAtTickTime(4, () -> {
+            player.setYRot(0.0F);
+            player.setXRot(0.0F);
+            com.efkrdnz.magical.magic.soul.LanternService.cast(player, state);
+            helper.assertTrue(com.efkrdnz.magical.magic.soul.LanternService.hung(player), "no lantern was hung");
+        });
+        helper.runAtTickTime(4 + 2 * com.efkrdnz.magical.magic.soul.LanternService.EVERY + 2, () -> {
+            helper.assertTrue(inside.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "the husk in its light does not glow");
+            helper.assertTrue(inside.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "the heavy soul is not slowed");
+            helper.assertTrue(!outside.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "a husk beyond its light glows");
+            com.efkrdnz.magical.magic.soul.LanternService.clear();
+            KinesisGameTests.done(helper);
+        });
+    }
 }

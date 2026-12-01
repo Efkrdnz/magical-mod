@@ -178,6 +178,8 @@ public final class MagicContent {
     public static final MagicSkillDefinition SOULFIRE = register("soulfire", MagicSchool.SOUL, MagicSkillType.BURST, -6, 0, 3.0F, 0.0F, 1.0F, 40, 200, 100, 0.0F, 0, 0x4FE3FF, MagicAttribute.SOUL);
     /** Soul Sight + Hollow Maw, kept with the Authority of Soul: every enemy soul in reach struck by its weight (magic/soul/RequiemService). */
     public static final MagicSkillDefinition REQUIEM = register("requiem", MagicSchool.SOUL, MagicSkillType.BURST, -6, 0, 8.0F, 0.0F, 1.0F, 80, 600, 30, 0.0F, 0, 0x6E7FD8, MagicAttribute.SOUL);
+    /** Weigh + Lantern Brand, kept with the Authority of Soul: a lantern that reveals and slows the heavy (magic/soul/LanternService). */
+    public static final MagicSkillDefinition SOUL_LANTERN = register("soul_lantern", MagicSchool.SOUL, MagicSkillType.BURST, -6, 0, 6.0F, 0.0F, 1.0F, 35, 400, 400, 0.0F, 0, 0x7FE8D8, MagicAttribute.SOUL);
     public static final MagicSkillDefinition WEIGH = register("weigh", MagicSchool.SOUL, MagicSkillType.BURST, -6, 0, 14.0F, 0.0F, 1.0F, 30, 160, 20, 0.0F, 0, 0xBFD8FF, MagicAttribute.SOUL);
     public static final MagicSkillDefinition SOUL_VALLEY = register("soul_valley", MagicSchool.SOUL, MagicSkillType.BURST, -6, 0, 0.0F, 0.0F, 1.0F, 74, 1600, 20, 0.0F, 0, 0xD8F0FF, MagicAttribute.SOUL);
 
@@ -312,7 +314,7 @@ public final class MagicContent {
      */
     public static final Set<ResourceLocation> BASE_MAGIC = Set.of(INCANTATION_1.id(), INCANTATION_2.id(),
             INCANTATION_3.id(), INCANTATION_4.id(), GRIMOIRE.id());
-    public static final Set<ResourceLocation> AUTHORITY_SKILLS = Set.of(CREATE_SUBSPACE.id(), MANIPULATE_SPACE.id(), POCKET_DIMENSION.id(), SPATIAL_ARSENAL.id(), SOUL_VOW.id(), WEIGH.id(), SOUL_SIGHT.id(), SOULFIRE.id(), REQUIEM.id(),
+    public static final Set<ResourceLocation> AUTHORITY_SKILLS = Set.of(CREATE_SUBSPACE.id(), MANIPULATE_SPACE.id(), POCKET_DIMENSION.id(), SPATIAL_ARSENAL.id(), SOUL_VOW.id(), WEIGH.id(), SOUL_SIGHT.id(), SOULFIRE.id(), REQUIEM.id(), SOUL_LANTERN.id(),
             INCANTATION_1.id(), INCANTATION_2.id(), INCANTATION_3.id(), INCANTATION_4.id(), GRIMOIRE.id(),
             BURDEN.id(), FRACTURE.id(), LAST_GRAIN.id(), CRITICALITY.id(),
             CAUSAL_BOARD.id(), CAUSAL_ANCHOR.id(), DECREE.id(), RECOMPENSE.id(), SUSPEND.id(),
@@ -616,7 +618,8 @@ public final class MagicContent {
             EQUINOX.id(),
             CYCLONE.id(),
             SOULFIRE.id(),
-            REQUIEM.id());
+            REQUIEM.id(),
+            SOUL_LANTERN.id());
     /**
      * Every skill that can be handed to a player directly, which is not every skill there is.
      *

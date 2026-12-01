@@ -56,7 +56,9 @@ public final class MagicFusionService {
             preserving("soulfire", MagicContent.SOULFIRE, MagicalClasses.MAGIC_ORIGINATOR,
                     MagicContent.WEIGH, MagicContent.WILDFIRE),
             preserving("requiem", MagicContent.REQUIEM, MagicalClasses.MAGIC_ORIGINATOR,
-                    MagicContent.SOUL_SIGHT, MagicContent.HOLLOW_MAW));
+                    MagicContent.SOUL_SIGHT, MagicContent.HOLLOW_MAW),
+            preserving("soul_lantern", MagicContent.SOUL_LANTERN, MagicalClasses.MAGIC_ORIGINATOR,
+                    MagicContent.WEIGH, MagicContent.LANTERN_BRAND));
 
     private MagicFusionService() {}
 
